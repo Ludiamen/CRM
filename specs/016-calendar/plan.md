@@ -1,10 +1,11 @@
 ---
 id: PLAN-016
 вид: план
-статус: черновик
+статус: утверждён
 версия: 1
 зависит_от: SPEC-016, CONST, ADR-0002, ADR-0004, ADR-0020, ADR-0023, REF-CAP, REF-UX, REF-SRC, TGT-ARCH, TGT-NFR, SPEC-002, SPEC-004, SPEC-009, SPEC-012
 основан_на: SPEC-016 sha256:12e927eeead0b76ade6cce54630377fd69f0078aa4fa17f3e0e0cf571c8636ec
+подпись: Максим | 2026-11-28T19:38+03:00 | sha256:ddf04eb5c4b4e4c0c751fed1c4e60e74df65466ce5d1d926715790ed3ab33b5a
 ---
 
 # План среза 016: Календарь, встречи, планёрки
