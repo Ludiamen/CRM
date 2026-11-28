@@ -27,7 +27,7 @@ def test_cancel_keeps_event_and_forbids_edit():
     event.refresh_from_db()
     assert event.state == "cancelled" and event.cancel_reason == "Не нужно"
     with pytest.raises(CalendarError):
-        events.update_event(actor, event, title="Другое")
+        events.update_event(actor, event, expected_revision=event.revision, title="Другое")
     with pytest.raises(CalendarError):
         events.cancel_event(actor, event)
 
