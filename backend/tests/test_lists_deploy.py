@@ -126,7 +126,7 @@ def test_lists_is_in_installed_apps_after_knowledge_and_before_search():
     from django.conf import settings
     from tests.support_feed import APPS_TAIL
 
-    assert list(settings.INSTALLED_APPS)[-10:] == APPS_TAIL + ["apps.automation"]
+    assert list(settings.INSTALLED_APPS)[-11:] == APPS_TAIL + ["apps.automation", "apps.calendar"]
     config = apps.get_app_config("lists")
     assert type(config).__name__ == "ListsConfig"
     assert config.label == "lists"

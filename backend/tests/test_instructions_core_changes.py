@@ -91,7 +91,7 @@ def test_settings_tail_and_instructions_urls_are_guarded():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.automation" and installed[-2] == APP and installed[-3] == "apps.tasks"
+    assert installed[-1] == "apps.calendar" and installed[-2] == "apps.automation" and installed[-3] == APP and installed[-4] == "apps.tasks"
 
     path = support.BACKEND_DIR / "config" / "urls.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -146,4 +146,4 @@ def test_points_stay_19_and_instructions_register_expected_points():
         assert [(func.__module__, func.__name__) for func in own] == [(module, name)], point
     assert _own("search_providers") == [], "поручения не регистрируют поиск"
     assert _own("card_sections") == [], "поручения не регистрируют раздел карточки"
-    assert extensions.registered("stand_reset")[-2].__module__ == "apps.instructions.stand"
+    assert extensions.registered("stand_reset")[-3].__module__ == "apps.instructions.stand"

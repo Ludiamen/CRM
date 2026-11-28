@@ -22,6 +22,17 @@ def test_calendar_path_stays_with_working_calendar():
     assert resolve("/meetings/").view_name == "calendar:index"
 
 
+@pytest.mark.xfail(reason="этап 6: сетка месяца", strict=True)
+def test_month_grid_query_budget(client, django_assert_num_queries):
+    from tests import support
+
+    user = support.make_employee()
+    support.login(client, user)
+    with django_assert_num_queries(12):
+        response = client.get("/meetings/?view=month")
+    assert response.status_code == 200 and "Месяц" in response.content.decode()
+
+
 def test_menu_has_vstrechi_and_keeps_working_calendar():
     from apps.calendar import menu as calendar_menu
     from apps.org import extensions as org_extensions

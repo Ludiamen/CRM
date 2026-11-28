@@ -156,7 +156,7 @@ def test_stand_reset_clears_sla_rows_and_valkey_keys(reset_env):
                                                   "servicedesk:digest:2026-11-24"))
 
 
-def test_installed_apps_tail_keeps_instructions_last():
+def test_installed_apps_tail_keeps_calendar_last():
     """FR-947: после среза 016 хвост INSTALLED_APPS — поручения, автоматика, встречи."""
     from django.conf import settings
 

@@ -130,8 +130,8 @@ def cron_by_name() -> dict[str, dict]:
 
 # --- приложение, адреса, меню --------------------------------------------------------------------
 
-def test_instructions_is_last_in_installed_apps_with_config():
-    """План: `apps.instructions` — последнее приложение, метка `instructions`, класс `InstructionsConfig`,
+def test_instructions_precedes_automation_and_calendar_in_installed_apps():
+    """После среза 016 `apps.instructions` стоит перед автоматикой и встречами, метка `instructions`, класс `InstructionsConfig`,
     `verbose_name` «Поручения»."""
     from django.apps import apps as registry
 

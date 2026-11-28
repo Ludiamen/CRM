@@ -171,12 +171,13 @@ def test_feed_is_in_installed_apps_tail_after_search():
     from django.apps import apps
     from django.conf import settings
 
-    assert list(settings.INSTALLED_APPS)[-10:] == feed.APPS_TAIL + ["apps.automation"]
-    assert list(settings.INSTALLED_APPS)[-5] == "apps.feed"
-    assert list(settings.INSTALLED_APPS)[-4] == "apps.messenger"
-    assert list(settings.INSTALLED_APPS)[-3] == "apps.tasks"
-    assert list(settings.INSTALLED_APPS)[-2] == "apps.instructions"
-    assert list(settings.INSTALLED_APPS)[-1] == "apps.automation"
+    assert list(settings.INSTALLED_APPS)[-11:] == feed.APPS_TAIL + ["apps.automation", "apps.calendar"]
+    assert list(settings.INSTALLED_APPS)[-6] == "apps.feed"
+    assert list(settings.INSTALLED_APPS)[-5] == "apps.messenger"
+    assert list(settings.INSTALLED_APPS)[-4] == "apps.tasks"
+    assert list(settings.INSTALLED_APPS)[-3] == "apps.instructions"
+    assert list(settings.INSTALLED_APPS)[-2] == "apps.automation"
+    assert list(settings.INSTALLED_APPS)[-1] == "apps.calendar"
     config = apps.get_app_config("feed")
     assert type(config).__name__ == "FeedConfig"
     assert config.label == "feed"

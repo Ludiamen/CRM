@@ -373,7 +373,7 @@ def test_messenger_registers_points_and_no_top_bar_items(monkeypatch):
     assert extensions.registered("unit_form_parts")[-1] is parts[0], "поле формы узла не последнее в точке"
 
     stand = _own("stand_reset")
-    assert extensions.registered("stand_reset")[-4] is stand[0], "stand_reset мессенджера не четвёртая с конца запись точки"
+    assert extensions.registered("stand_reset")[-5] is stand[0], "stand_reset мессенджера не пятая с конца запись точки"
     assert (stand[0].__module__, stand[0].__name__) == ("apps.messenger.stand", "stand_reset")
 
     for point in UNUSED_POINTS:

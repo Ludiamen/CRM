@@ -8,11 +8,17 @@ import pytest
 pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 4: реализация ещё не начата", strict=True)]
 
 
-def test_month_page_query_budget(client, django_assert_num_queries):
+def test_planner_query_budget(client):
+    from django.utils import timezone
+
     from tests import support
 
-    user = support.make_employee()
-    support.login(client, user)
-    with django_assert_num_queries(12):
-        response = client.get("/meetings/?view=month")
-    assert response.status_code == 200 and "Месяц" in response.content.decode()
+    actor = support.make_employee()
+    colleague = support.make_employee()
+    support.login(client, actor)
+    start = timezone.now().replace(microsecond=0)
+    end = start + timezone.timedelta(days=1)
+    response = client.get("/meetings/planner/", {"users": colleague.pk, "start": start.isoformat(),
+                                                 "end": end.isoformat()})
+    assert response.status_code == 200
+    assert response.json()["users"][str(colleague.pk)] is not None

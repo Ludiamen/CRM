@@ -9,6 +9,18 @@ pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 5: ре�
 
 
 def test_task_from_agenda_is_idempotent():
-    from apps.calendar.services import meeting_tasks
+    from django.utils import timezone
 
-    assert hasattr(meeting_tasks, "create_from_item")
+    from apps.calendar.services import meeting_tasks
+    from tests import support
+
+    actor = support.make_employee()
+    now = timezone.now()
+    event = support.model("calendar.Event").objects.create(
+        calendar=support.model("calendar.Calendar").objects.create(kind="user", owner_user=actor),
+        title="Планёрка", start_at=now, end_at=now + timezone.timedelta(hours=1), organizer=actor)
+    meeting = support.model("calendar.Meeting").objects.create(event=event)
+    item = support.model("calendar.AgendaItem").objects.create(meeting=meeting, position=1, title="Вопрос")
+    first = meeting_tasks.create_from_item(actor, item)
+    second = meeting_tasks.create_from_item(actor, item)
+    assert first == second

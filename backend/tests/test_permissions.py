@@ -23,7 +23,7 @@ def test_seven_permissions_created_by_migration():
 
 
 def test_three_builtin_roles_with_initial_permissions():
-    """FR-015, FR-020, FR-118: три начальные роли; у администратора все двадцать четыре права (срезы 001–011, без `servicedesk.reports` — SPEC-011, решение 10), у «Руководителя» ровно `staff.view`, `feed.post_all` и `servicedesk.reports`, у «Сотрудника ИТ» `staff.view`, `knowledge.edit`, `feed.post_all`, `tasks.use`, `tasks.assign`, `instructions.use` и `instructions.assign`."""
+    """FR-015, FR-020, FR-118: три начальные роли; у администратора все двадцать пять прав (срезы 001–011, без `servicedesk.reports` — SPEC-011, решение 10), у «Руководителя» ровно `staff.view`, `feed.post_all` и `servicedesk.reports`, у «Сотрудника ИТ» `staff.view`, `knowledge.edit`, `feed.post_all`, `tasks.use`, `tasks.assign`, `instructions.use` и `instructions.assign`."""
     from tests.support_feed import PERMISSIONS_007
     from tests.support_kb import PERMISSIONS_005
     from tests.support_lists import PERMISSIONS_006

@@ -9,6 +9,12 @@ pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 4: ре�
 
 
 def test_busy_intervals_are_half_open():
-    from apps.calendar.services import availability
+    from django.utils import timezone
 
-    assert hasattr(availability, "busy")
+    from apps.calendar.services import availability
+    from tests import support
+
+    actor = support.make_employee()
+    start = timezone.now().replace(hour=9, minute=0, second=0, microsecond=0)
+    result = availability.busy(actor, [actor.pk], start, start + timezone.timedelta(days=1))
+    assert isinstance(result, dict)

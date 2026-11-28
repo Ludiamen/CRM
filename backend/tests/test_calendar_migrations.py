@@ -83,6 +83,35 @@ def test_one_organizer_per_event():
         EventParticipant.objects.create(event=event, user=other, status="organizer")
 
 
+def test_agenda_and_protocol_positions_are_unique():
+    from django.utils import timezone
+
+    from apps.calendar.models import AgendaItem, Calendar, Event, Meeting, ProtocolItem
+
+    user = factories.make_user()
+    calendar = Calendar.objects.create(kind="user", owner_user=user)
+    now = timezone.now()
+    event = Event.objects.create(calendar=calendar, title="Планёрка", start_at=now,
+                                 end_at=now + timezone.timedelta(hours=1), organizer=user)
+    meeting = Meeting.objects.create(event=event)
+    AgendaItem.objects.create(meeting=meeting, position=1, title="Вопрос")
+    ProtocolItem.objects.create(meeting=meeting, position=1, text="Решение")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        AgendaItem.objects.create(meeting=meeting, position=1, title="Дубль")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ProtocolItem.objects.create(meeting=meeting, position=1, text="Дубль")
+
+
+def test_calendar_migration_has_no_irreversible_operations():
+    import importlib
+
+    from django.db import migrations as migration_ops
+
+    module = importlib.import_module("apps.calendar.migrations.0001_initial")
+    assert not [op for op in module.Migration.operations
+                if isinstance(op, (migration_ops.RunPython, migration_ops.RunSQL))]
+
+
 def test_meeting_finished_at_consistency():
     from apps.calendar.models import Calendar, Event, Meeting
     from django.utils import timezone

@@ -348,7 +348,7 @@ def test_cron_notify_retention_at_23_40_utc_queue_maintenance_timeout_600():
 
 # --- настройки ------------------------------------------------------------------------------------------------------
 
-def test_notify_is_last_in_installed_apps():
+def test_notify_is_in_installed_apps_tail():
     """FR-301, CONTRACT-005 (решение 3), CONTRACT-006 (раздел 1.1): `apps.notify` стоит сразу после `apps.servicedesk`;
     за ним — `apps.knowledge`, `apps.lists`, `apps.search`, `apps.feed`, `apps.messenger`, `apps.tasks` и `apps.instructions`
     (CONTRACT-007…010, раздел 1.1). Имя теста прежнее (TASKS-004, T-4130)."""
@@ -356,7 +356,7 @@ def test_notify_is_last_in_installed_apps():
     from tests.support_feed import APPS_TAIL
 
     apps = list(settings.INSTALLED_APPS)
-    assert apps[-10:] == APPS_TAIL + ["apps.automation"]
+    assert apps[-11:] == APPS_TAIL + ["apps.automation", "apps.calendar"]
 
 
 def test_asgi_has_protocol_type_router_origin_validator_and_session_auth():

@@ -9,6 +9,17 @@ pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 5: ре�
 
 
 def test_meeting_states():
-    from apps.calendar.services import meetings
+    from django.utils import timezone
 
-    assert hasattr(meetings, "set_state")
+    from apps.calendar.services import meetings
+    from tests import support
+
+    actor = support.make_employee()
+    now = timezone.now()
+    event = support.model("calendar.Event").objects.create(
+        calendar=support.model("calendar.Calendar").objects.create(kind="user", owner_user=actor),
+        title="Планёрка", start_at=now, end_at=now + timezone.timedelta(hours=1), organizer=actor)
+    meeting = support.model("calendar.Meeting").objects.create(event=event)
+    meetings.set_state(actor, meeting, "ongoing")
+    meeting.refresh_from_db()
+    assert meeting.state == "ongoing"
