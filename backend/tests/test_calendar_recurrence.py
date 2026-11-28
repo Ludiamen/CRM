@@ -1,11 +1,7 @@
-"""FR-907…909: контрактные тесты среза 016 (этап 4).
-
-До реализации этапа помечены `xfail`: тест падает по причине отсутствия службы, а не синтаксиса.
-После задачи этапа маркер снимается вместе с реализацией.
-"""
+"""FR-907…909: вхождения серии в окне (этап 4, расчёт подготовлен на этапе 2)."""
 import pytest
 
-pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 4: реализация ещё не начата", strict=True)]
+pytestmark = pytest.mark.django_db
 
 
 def test_monthly_skips_missing_day():

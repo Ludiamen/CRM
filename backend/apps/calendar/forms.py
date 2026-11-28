@@ -24,6 +24,7 @@ def _bootstrap(form) -> None:
 
 
 class EventForm(forms.Form):
+    expected_revision = forms.IntegerField(required=False, widget=forms.HiddenInput())
     kind = forms.ChoiceField(label="Календарь", choices=(
         ("user", "Личный"), ("unit", "Подразделение"), ("company", "Компания")))
     unit = forms.ModelChoiceField(label="Подразделение", queryset=Unit.objects.none(), required=False)
@@ -62,6 +63,7 @@ class EventForm(forms.Form):
             local_start = event.start_at.astimezone(MOSCOW)
             local_end = event.end_at.astimezone(MOSCOW)
             self.initial.update({
+                "expected_revision": event.revision,
                 "title": event.title, "description": event.description, "place": event.place,
                 "date": local_start.date(), "start_time": local_start.time(),
                 "end_time": local_end.time(), "all_day": event.all_day,

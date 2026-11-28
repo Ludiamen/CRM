@@ -1,7 +1,7 @@
 """Страницы события: создание, карточка, правка и отмена (PLAN-016, T-16013)."""
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 
 from apps.core.views.common import flash, render_page
@@ -12,24 +12,37 @@ from ..services import access, events, participants
 from ..services.errors import CalendarError
 
 
+class EditConflict(Exception):
+    """Событие отменено или ревизия устарела: ответ 409 без потери введённого."""
+
+
 def _event(actor, pk, *, edit=False):
     event = get_object_or_404(Event.objects.select_related("calendar", "organizer"), pk=pk)
-    allowed = access.can_edit_event(actor, event) if edit else access.can_view_event(actor, event)
-    if not allowed:
+    if not access.can_view_event(actor, event):
         raise PermissionDenied
+    if edit and not access.can_edit_event(actor, event):
+        raise EditConflict
     return event
+
+
+FIELD_MAP = {"start_at": "start_time", "end_at": "end_time", "recurrence": "recurrence",
+             "recurrence_until": "recurrence_until", "title": "title", "description": "description",
+             "place": "place", "expected_revision": "expected_revision"}
 
 
 def _save(form, actor, *, event=None):
     data = form.cleaned_data
     common = dict(
         title=data["title"], description=data["description"], place=data["place"],
-        start_at=data["start_at"], end_at=data["end_at"], all_day=data["all_day"],
-        recurrence_rule=data["recurrence_rule"], recurrence_until=data["recurrence_until"] or None)
+        start_at=data["start_at"], end_at=data["end_at"], all_day=data["all_day"])
     if event is None:
-        event = events.create_event(actor, kind=data["kind"], unit=data.get("unit"), **common)
+        event = events.create_event(actor, kind=data["kind"], unit=data.get("unit"),
+                                    recurrence_rule=data["recurrence_rule"],
+                                    recurrence_until=data["recurrence_until"] or None, **common)
     else:
-        event = events.update_event(actor, event, expected_revision=event.revision, **common)
+        event = events.update_event(actor, event, expected_revision=data.get("expected_revision"),
+                                    recurrence=data["recurrence_rule"] or "none",
+                                    recurrence_until=data["recurrence_until"] or None, **common)
     wanted = [user.pk for user in data.get("participants") or ()]
     if wanted:
         participants.invite(actor, event, user_ids=wanted)
@@ -45,7 +58,9 @@ def event_new(request):
         try:
             event = _save(form, request.user)
         except CalendarError as error:
-            form.add_error(error.field or None, error.message)
+            if error.code == "stale":
+                return HttpResponse("Событие изменено, обновите страницу.", status=409)
+            form.add_error(FIELD_MAP.get(error.field), error.message)
         else:
             flash(request, "Встреча создана.")
             return redirect("calendar:event", pk=event.pk)
@@ -65,13 +80,18 @@ def event_card(request, pk):
 
 @login_required
 def event_edit(request, pk):
-    event = _event(request.user, pk, edit=True)
+    try:
+        event = _event(request.user, pk, edit=True)
+    except EditConflict:
+        return HttpResponse("Событие отменено или изменено, обновите страницу.", status=409)
     form = EventForm(request.POST or None, actor=request.user, event=event)
     if request.method == "POST" and form.is_valid():
         try:
             event = _save(form, request.user, event=event)
         except CalendarError as error:
-            form.add_error(error.field or None, error.message)
+            if error.code == "stale":
+                return HttpResponse("Событие изменено, обновите страницу.", status=409)
+            form.add_error(FIELD_MAP.get(error.field), error.message)
         else:
             flash(request, "Встреча изменена.")
             return redirect("calendar:event", pk=event.pk)
@@ -83,7 +103,10 @@ def event_edit(request, pk):
 def event_cancel(request, pk):
     if request.method != "POST":
         raise Http404
-    event = _event(request.user, pk, edit=True)
+    try:
+        event = _event(request.user, pk, edit=True)
+    except EditConflict:
+        return HttpResponse("Событие уже отменено или изменено.", status=409)
     try:
         events.cancel_event(request.user, event, reason=request.POST.get("reason", ""))
     except CalendarError as error:

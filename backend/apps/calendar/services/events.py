@@ -3,7 +3,7 @@
 Проверки полей и времени, ревизия для защиты от гонки, мягкая отмена, журнал и шина. Уведомления
 создаются службой уведомлений отдельно — шина не несёт состав участников.
 """
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
@@ -32,6 +32,8 @@ def _clean_text(value: str, limit: int, field: str, label: str, *, required=Fals
 
 
 def _calendar(actor, kind: str, unit) -> Calendar:
+    if getattr(actor, "state", None) not in ("active", "blocked"):
+        raise CalendarError("forbidden", "Создавать встречи может только действующий сотрудник.")
     if kind == Calendar.Kind.USER:
         return calendars.for_user(actor)
     if kind == Calendar.Kind.UNIT:

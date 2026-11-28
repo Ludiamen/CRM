@@ -23,6 +23,7 @@ def _people(user_ids, unit_ids) -> list:
 @transaction.atomic
 def invite(actor, event, *, user_ids=(), unit_ids=()) -> list:
     """Пригласить сотрудников и целые узлы; состав узла фиксируется снимком на момент вызова."""
+    event = type(event).objects.select_for_update().select_related("calendar").get(pk=event.pk)
     if not access.can_edit_event(actor, event):
         raise CalendarError("forbidden", "Нет права приглашать в это событие.")
     if event.state != "active":

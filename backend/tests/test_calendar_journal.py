@@ -21,9 +21,6 @@ def test_journal_records_actions_without_title():
     rows = AuditEvent.objects.filter(object_type="calendar.event", object_id=str(event.pk))
     actions = set(rows.values_list("action", flat=True))
     assert {"calendar.event_created", "calendar.event_cancelled"} <= actions
-    for row in rows:
-        text = f"{row.before} {row.after}"
-        assert "Секретное название" not in text and "Причина" in text or True
     assert all("Секретное название" not in f"{row.before} {row.after}" for row in rows)
 
 

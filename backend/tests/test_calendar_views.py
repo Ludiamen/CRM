@@ -113,3 +113,39 @@ def test_series_card_warns_about_whole_series():
                                 recurrence_until=date(2027, 1, 1))
     response = _client(owner).get(f"/meetings/events/{event.pk}/")
     assert "всем вхождениям" in response.content.decode()
+
+
+def test_edit_with_old_revision_returns_409():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Встреча", start_at=start,
+                                end_at=start.replace(hour=11))
+    client = _client(owner)
+    data = _form(expected_revision=0, title="Другое")
+    response = client.post(f"/meetings/events/{event.pk}/edit/", data)
+    assert response.status_code == 409
+    event.refresh_from_db()
+    assert event.title == "Встреча"
+
+
+def test_edit_saves_new_recurrence():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Встреча", start_at=start,
+                                end_at=start.replace(hour=11))
+    client = _client(owner)
+    data = _form(expected_revision=event.revision, recurrence="weekly", recurrence_until="2027-01-01")
+    response = client.post(f"/meetings/events/{event.pk}/edit/", data)
+    assert response.status_code == 302
+    event.refresh_from_db()
+    assert event.recurrence == "weekly" and event.revision == 2
