@@ -15,12 +15,13 @@
 <ul class="list-group" data-participants>
   {% for row in participants %}
   <li class="list-group-item d-flex justify-content-between">
-    <span>{{ row.user.full_name }}</span><span class="badge text-bg-light">{{ row.get_status_display }}</span>
+    <span>{{ row.user.full_name }}{% if row.comment %} — <span class="text-muted">{{ row.comment }}</span>{% endif %}</span>
+    <span class="badge text-bg-light">{{ row.get_status_display }}</span>
   </li>
   {% endfor %}
 </ul>
 {% if can_answer %}
-<form method="post" action="/meetings/events/{{ event.pk }}/answer/" class="vstack gap-2 mt-3" data-answer-form>
+<form method="post" action="/meetings/participants/{{ my_participation.pk }}/answer/" class="vstack gap-2 mt-3" data-answer-form>
   {% csrf_token %}
   <label class="form-label" for="answer-comment">Ваш комментарий</label>
   <input class="form-control" id="answer-comment" name="comment" maxlength="500" placeholder="Короткий комментарий к решению">

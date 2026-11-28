@@ -75,6 +75,7 @@ def event_card(request, pk):
     event = _event(request.user, pk)
     return render_page(request, "calendar/events/page.html", {
         "event": event, "participants": event.participants.select_related("user").order_by("invited_at", "pk"),
+        "my_participation": event.participants.filter(user=request.user).first(),
         "can_edit": access.can_edit_event(request.user, event),
         "can_answer": access.can_answer(request.user, event),
         "nav_active": "calendar"})

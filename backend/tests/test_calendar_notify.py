@@ -30,6 +30,8 @@ def test_three_notification_kinds_are_external_safe():
     assert all(kind.module == "Календарь" for kind in kinds)
     assert all("Встреча" in kind.external_text or "пригласили" in kind.external_text for kind in kinds)
     assert all("Секретное" not in kind.external_text for kind in kinds)
+    assert [kind.order for kind in kinds] == [260, 261, 262]
+    assert all(kind.default_channels == ("portal", "email") for kind in kinds)
 
 
 def test_invitation_notification_created_for_guest(django_capture_on_commit_callbacks):

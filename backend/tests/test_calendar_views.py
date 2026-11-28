@@ -279,3 +279,22 @@ def test_invalid_time_error_is_explicit():
     owner = support.make_employee()
     response = _client(owner).post("/meetings/events/new/", _form(start_time="11:00", end_time="10:00"))
     assert "не может переходить на следующий день" in response.content.decode()
+
+
+def test_card_shows_participant_comment_and_invitations_organizer():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.models import EventParticipant
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    guest = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Встреча", start_at=start,
+                                end_at=start.replace(hour=11))
+    EventParticipant.objects.create(event=event, user=guest, status="declined", comment="Не смогу")
+    card = _client(owner).get(f"/meetings/events/{event.pk}/")
+    assert "Не смогу" in card.content.decode()
+    invitations = _client(guest).get("/meetings/invitations/")
+    assert owner.full_name in invitations.content.decode() and "Встреча" in invitations.content.decode()

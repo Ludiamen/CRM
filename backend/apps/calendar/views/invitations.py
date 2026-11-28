@@ -24,23 +24,23 @@ def answer(request, pk):
 
     from apps.core.views.common import flash
 
-    from ..models import Event
-    from ..services import access, participants
+    from ..models import EventParticipant
+    from ..services import participants
     from ..services.errors import CalendarError
 
     if request.method != "POST":
         raise Http404
-    event = get_object_or_404(Event.objects.select_related("calendar"), pk=pk)
-    if not access.can_answer(request.user, event):
+    row = get_object_or_404(EventParticipant.objects.select_related("event", "event__calendar"), pk=pk)
+    if row.user_id != request.user.pk:
         raise PermissionDenied
     try:
-        participants.answer(request.user, event, request.POST.get("status", ""),
+        participants.answer(request.user, row.event, request.POST.get("status", ""),
                             request.POST.get("comment", ""))
     except CalendarError as error:
         flash(request, error.message, error=True)
-        return redirect("calendar:event", pk=event.pk)
+        return redirect("calendar:event", pk=row.event_id)
     flash(request, "Ответ сохранён.")
     target = request.POST.get("next") or ""
     if target.startswith("/meetings/"):
         return redirect(target)
-    return redirect("calendar:event", pk=event.pk)
+    return redirect("calendar:event", pk=row.event_id)

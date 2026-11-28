@@ -7,8 +7,16 @@
   {% for row in rows %}
   <li class="list-group-item">
     <a href="/meetings/events/{{ row.event.pk }}/">{{ row.event.title }}</a>
-    <span class="text-muted">{{ row.event.start_at|date:"d.m.Y H:i" }}</span>
+    <span class="text-muted">{{ row.event.start_at|date:"d.m.Y H:i" }}, организатор {{ row.event.organizer.full_name }}</span>
     <span class="badge text-bg-light">{{ row.get_status_display }}</span>
+    <form method="post" action="/meetings/participants/{{ row.pk }}/answer/" class="d-flex gap-1 mt-2">
+      {% csrf_token %}
+      <input class="form-control form-control-sm" name="comment" maxlength="500" placeholder="Комментарий">
+      <button class="btn btn-sm btn-success" name="status" value="accepted">Да</button>
+      <button class="btn btn-sm btn-outline-secondary" name="status" value="maybe">Возможно</button>
+      <button class="btn btn-sm btn-outline-danger" name="status" value="declined">Нет</button>
+      <input type="hidden" name="next" value="/meetings/invitations/">
+    </form>
   </li>
   {% endfor %}
 </ul>

@@ -21,6 +21,7 @@ FIELDS = {
     "changed": "изменённые поля",
     "reason": "есть причина",
     "status": "ответ",
+    "answer_count": "число ответов",
     "state": "состояние",
     "position": "порядок",
     "task_number": "номер задачи",

@@ -80,10 +80,44 @@ def test_answer_through_view(client):
     from tests import support
 
     _, guest, event = _event_with_guest()
+    row = event.participants.get(user=guest)
     support.login(client, guest)
-    response = client.post(f"/meetings/events/{event.pk}/answer/", {"status": "accepted", "comment": "Буду"})
+    response = client.post(f"/meetings/participants/{row.pk}/answer/", {"status": "accepted", "comment": "Буду"})
     assert response.status_code == 302
-    assert event.participants.get(user=guest).status == "accepted"
+    row.refresh_from_db()
+    assert row.status == "accepted" and row.comment == "Буду"
+
+
+def test_answer_view_rejects_foreign_participant(client):
+    from tests import support
+
+    owner, guest, event = _event_with_guest()
+    row = event.participants.get(user=guest)
+    support.login(client, owner)
+    assert client.post(f"/meetings/participants/{row.pk}/answer/", {"status": "accepted"}).status_code == 403
+
+
+def test_answer_view_requires_csrf():
+    from django.test import Client
+
+    from tests import support
+
+    _, guest, event = _event_with_guest()
+    row = event.participants.get(user=guest)
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(guest)
+    assert client.post(f"/meetings/participants/{row.pk}/answer/", {"status": "accepted"}).status_code == 403
+
+
+def test_journal_answer_has_no_comment():
+    from apps.core.models.audit import AuditEvent
+    from apps.calendar.services import participants
+
+    _, guest, event = _event_with_guest()
+    participants.answer(guest, event, "maybe", comment="Секретный комментарий")
+    row = AuditEvent.objects.filter(action="calendar.answer", object_id=str(event.pk)).latest("pk")
+    assert "Секретный комментарий" not in f"{row.before} {row.after}"
+    assert "maybe" in str(row.after)
 
 
 def test_bus_answer_carries_status_not_comment(django_capture_on_commit_callbacks):
