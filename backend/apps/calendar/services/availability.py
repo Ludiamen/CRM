@@ -16,7 +16,6 @@ from .errors import CalendarError
 MOSCOW = ZoneInfo("Europe/Moscow")
 BUSY = (EventParticipant.Status.PENDING, EventParticipant.Status.ACCEPTED, EventParticipant.Status.MAYBE,
         EventParticipant.Status.ORGANIZER)
-MAX_WINDOW = timedelta(days=31)
 
 
 def _merge(intervals):
@@ -30,26 +29,13 @@ def _merge(intervals):
     return merged
 
 
-def conflicts(actor, user_ids, start_at, end_at, *, exclude_event=None) -> list[int]:
-    """Кого из сотрудников занимает встреча в интервале `[start_at, end_at)`; без названий."""
-    wanted = [int(pk) for pk in user_ids or ()]
-    if not wanted or start_at is None or end_at is None or end_at <= start_at:
-        return []
-    query = (EventParticipant.objects.filter(user_id__in=wanted, status__in=BUSY,
-                                           event__state="active", event__end_at__gt=start_at,
-                                           event__start_at__lt=end_at))
-    if exclude_event is not None:
-        query = query.exclude(event_id=exclude_event.pk)
-    return sorted(set(query.values_list("user_id", flat=True)))
-
-
 def busy(actor, user_ids, start_at, end_at, *, exclude_event=None, max_window_days=31) -> dict:
     """Интервалы занятости по сотрудникам; недоступность считается занятостью на весь день."""
     requested = sorted({int(pk) for pk in user_ids or ()})
     if start_at is None or end_at is None or end_at <= start_at:
         raise CalendarError("window_invalid", "Укажите период планировщика.")
     if end_at - start_at > timedelta(days=max_window_days):
-        raise CalendarError("window_too_long", "Период планировщика — не больше 31 дня.")
+        raise CalendarError("window_too_long", f"Период планировщика — не больше {max_window_days} дней.")
     if not requested:
         return {}
     valid = set(User.objects.filter(pk__in=requested, state__in=("active", "blocked"))

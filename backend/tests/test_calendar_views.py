@@ -332,3 +332,13 @@ def test_series_form_warns_about_later_occurrence():
                                    _form(participants=[guest.pk], recurrence="weekly",
                                          recurrence_until="2026-12-31"), follow=True)
     assert "Не все приглашённые участники доступны" in response.content.decode()
+
+
+def test_max_series_form_does_not_error_after_save():
+    from apps.calendar.models import Event
+
+    owner = support.make_employee()
+    response = _client(owner).post("/meetings/events/new/",
+                                   _form(recurrence="daily", recurrence_until="2027-12-01"))
+    assert response.status_code == 302
+    assert Event.objects.filter(title="Встреча", recurrence="daily").count() == 1

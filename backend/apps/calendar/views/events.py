@@ -58,6 +58,7 @@ def _save(form, actor, *, event=None, request=None):
     if event.recurrence != "none" and event.recurrence_until:
         until = event.recurrence_until + timedelta(days=1)
         warning_end = datetime.combine(until, time(0, 0), tzinfo=ZoneInfo("Europe/Moscow"))
+        warning_end = min(warning_end, event.start_at + timedelta(days=366))
     busy = availability.busy(actor, people, event.start_at, warning_end, exclude_event=event,
                              max_window_days=366)
     if any(busy.values()):
