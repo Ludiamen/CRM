@@ -21,7 +21,9 @@ def _event(actor, pk, *, edit=False):
     if not access.can_view_event(actor, event):
         raise PermissionDenied
     if edit and not access.can_edit_event(actor, event):
-        raise EditConflict
+        if event.state != "active":
+            raise EditConflict
+        raise PermissionDenied
     return event
 
 

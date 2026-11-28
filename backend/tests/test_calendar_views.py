@@ -149,3 +149,56 @@ def test_edit_saves_new_recurrence():
     assert response.status_code == 302
     event.refresh_from_db()
     assert event.recurrence == "weekly" and event.revision == 2
+
+
+def test_edit_without_revision_is_conflict():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Встреча", start_at=start,
+                                end_at=start.replace(hour=11))
+    data = _form()
+    data.pop("expected_revision", None)
+    response = _client(owner).post(f"/meetings/events/{event.pk}/edit/", data)
+    assert response.status_code == 409
+
+
+def test_invited_participant_gets_403_for_edit():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.models import EventParticipant
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    guest = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Встреча", start_at=start,
+                                end_at=start.replace(hour=11))
+    EventParticipant.objects.create(event=event, user=guest, status="pending")
+    assert _client(guest).get(f"/meetings/events/{event.pk}/edit/").status_code == 403
+
+
+def test_company_staff_without_right_gets_403():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    manager = support.make_with_permissions("meetings.manage")
+    staff = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(manager, kind="company", title="Общее", start_at=start,
+                                end_at=start.replace(hour=11))
+    assert _client(staff).get(f"/meetings/events/{event.pk}/edit/").status_code == 403
+
+
+def test_invalid_time_shows_form_error_not_500():
+    owner = support.make_employee()
+    response = _client(owner).post("/meetings/events/new/", _form(start_time="11:00", end_time="10:00"))
+    assert response.status_code == 200
+    assert "следующий день" in response.content.decode() or "Конец" in response.content.decode()

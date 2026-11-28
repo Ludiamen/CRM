@@ -32,8 +32,8 @@ def _clean_text(value: str, limit: int, field: str, label: str, *, required=Fals
 
 
 def _calendar(actor, kind: str, unit) -> Calendar:
-    if getattr(actor, "state", None) not in ("active", "blocked"):
-        raise CalendarError("forbidden", "Создавать встречи может только действующий сотрудник.")
+    if getattr(actor, "state", None) != "active":
+        raise CalendarError("forbidden", "Создавать встречи может только активный сотрудник.")
     if kind == Calendar.Kind.USER:
         return calendars.for_user(actor)
     if kind == Calendar.Kind.UNIT:
@@ -110,13 +110,13 @@ TIME_FIELDS = {"start_at", "end_at", "place", "recurrence", "recurrence_until"}
 
 
 @transaction.atomic
-def update_event(actor, event: Event, *, expected_revision: int | None = None, **fields) -> Event:
+def update_event(actor, event: Event, *, expected_revision: int, **fields) -> Event:
     from . import access
 
     event = Event.objects.select_for_update().select_related("calendar").get(pk=event.pk)
     if not access.can_edit_event(actor, event):
         raise CalendarError("forbidden", "Нет права менять это событие.")
-    if expected_revision is not None and expected_revision != event.revision:
+    if expected_revision is None or int(expected_revision) != event.revision:
         raise CalendarError("stale", "Событие изменено, обновите страницу.", "expected_revision")
     before = {}
     for name in CHANGEABLE:

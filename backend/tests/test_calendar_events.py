@@ -98,3 +98,29 @@ def test_bus_event_carries_no_participants(django_capture_on_commit_callbacks):
     assert seen[0]["revision"] == 1 and seen[0]["calendar_kind"] == "user"
     assert "participant_ids" not in seen[0]
     assert seen[0]["dedupe_key"].startswith(f"calendar-event:{event.pk}:1")
+
+
+def test_bus_changed_and_cancelled(django_capture_on_commit_callbacks):
+    from apps.core import events as bus
+
+    seen = []
+
+    def handler(**data):
+        seen.append(data)
+
+    bus.subscribe("calendar.event_changed", handler)
+    bus.subscribe("calendar.event_cancelled", handler)
+    try:
+        actor = support.make_employee()
+        event = _create(actor)
+        with django_capture_on_commit_callbacks(execute=True):
+            from apps.calendar.services import events
+
+            events.update_event(actor, event, expected_revision=event.revision, title="Новое")
+            events.cancel_event(actor, event)
+    finally:
+        bus.unsubscribe("calendar.event_changed", handler)
+        bus.unsubscribe("calendar.event_cancelled", handler)
+    assert [row["kind"] for row in seen] == ["changed", "cancelled"]
+    assert seen[0]["changed"] == ["title"] and seen[0]["revision"] == 2
+    assert "participant_ids" not in seen[0] and "participant_ids" not in seen[1]

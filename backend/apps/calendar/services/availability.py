@@ -1,6 +1,4 @@
 """Занятость и пересечения встреч (PLAN-016, T-16010; этап 4 расширяет до планировщика)."""
-from django.utils import timezone
-
 from ..models import EventParticipant
 
 BUSY = (EventParticipant.Status.PENDING, EventParticipant.Status.ACCEPTED, EventParticipant.Status.MAYBE,
