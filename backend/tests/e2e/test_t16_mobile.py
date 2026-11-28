@@ -19,3 +19,23 @@ def test_t16_mobile_grid_and_form(admin_page):
     assert labels.count() >= 5
     page.keyboard.press("Tab")
     assert page.evaluate("() => Boolean(document.activeElement && document.activeElement.tagName)")
+
+
+def test_t16_mobile_card_and_meeting(admin_page):
+    import secrets
+
+    page = admin_page
+    page.set_viewport_size({"width": 360, "height": 640})
+    title = f"Мобильная {secrets.token_hex(3)}"
+    page.goto("/meetings/events/new/")
+    page.select_option("select[name=kind]", "user")
+    page.fill("input[name=title]", title)
+    page.fill("input[name=date]", "2030-12-02")
+    page.fill("input[name=start_time]", "10:00")
+    page.fill("input[name=end_time]", "11:00")
+    page.click("button[type=submit]")
+    expect(page.locator("[data-event-card]")).to_be_visible()
+    assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    page.click("text=Сделать планёркой")
+    expect(page.locator("[data-agenda]")).to_be_visible()
+    assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")

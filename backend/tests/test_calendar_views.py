@@ -381,3 +381,61 @@ def test_week_view_and_day_panel():
     page = _client(user).get("/meetings/?view=week&date=2026-12-01")
     assert page.status_code == 200
     assert "Месяц" in page.content.decode() and page.content.decode().count("meeting-day") >= 7
+
+
+def test_grid_visibility_for_parent_manager_and_declined():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.models import EventParticipant
+    from apps.calendar.services import events
+    from tests import support, support_org
+
+    parent = support_org.make_unit("Родитель сетки")
+    child = support_org.make_unit("Дочерний сетки", parent=parent)
+    parent_head = support.make_employee()
+    head = support.make_employee()
+    declined = support.make_employee()
+    support_org.make_member(parent_head, parent, mark="head")
+    other = support_org.make_unit("Соседний сетки")
+    support_org.make_member(head, child, mark="head")
+    support_org.make_member(declined, other)
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(head, kind="unit", unit=child, title="Событие дочернего", start_at=start,
+                                end_at=start.replace(hour=11))
+    EventParticipant.objects.create(event=event, user=declined, status="declined")
+    assert "Событие дочернего" in support.logged_in(parent_head).get(
+        "/meetings/?view=month&date=2026-12-01").content.decode()
+    assert "Событие дочернего" not in support.logged_in(declined).get(
+        "/meetings/?view=month&date=2026-12-01").content.decode()
+
+
+def test_grid_get_does_not_create_personal_calendar():
+    from apps.calendar.models import Calendar
+    from tests import support
+
+    user = support.make_employee()
+    support.logged_in(user).get("/meetings/")
+    assert not Calendar.objects.filter(kind="user", owner_user=user).exists()
+
+
+def test_grid_view_query_budget():
+    from datetime import datetime
+    from unittest import mock
+    from zoneinfo import ZoneInfo
+
+    from django.db import connection
+    from django.test import RequestFactory
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.calendar.views import grid
+    from tests import support
+
+    user = support.make_employee()
+    request = RequestFactory().get("/meetings/")
+    request.user = user
+    with mock.patch("apps.calendar.views.grid.render_page",
+                    side_effect=lambda request, template, context, status=200: context):
+        with CaptureQueriesContext(connection) as queries:
+            grid.index(request)
+    assert len(queries) <= 12

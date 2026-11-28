@@ -1,15 +1,6 @@
 {% extends layout %}
 {% block title %}Встречи{% endblock %}
 {% block content %}
-<style>
-  .meeting-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
-  .meeting-day { border: 1px solid var(--bs-border-color); border-radius: .5rem; padding: .25rem; min-height: 5.5rem; min-width: 0; }
-  .meeting-day.out { opacity: .55; }
-  .meeting-day.today { box-shadow: inset 0 0 0 2px var(--bs-primary); }
-  .meeting-item { display: block; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meeting-scroll { overflow-x: auto; }
-  @media (max-width: 576px) { .meeting-grid { grid-template-columns: 1fr; } .meeting-day { min-height: 0; } }
-</style>
 <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
   <h1 class="page-title mb-0">Встречи</h1>
   <div class="btn-group" role="group" aria-label="Период">
@@ -23,7 +14,7 @@
   <div class="meeting-grid" data-meetings-grid>
     {% for day in days %}
     <div class="meeting-day{% if day.date.month != anchor.month and view == 'month' %} out{% endif %}{% if day.date == today %} today{% endif %}" data-day="{{ day.date|date:'Y-m-d' }}">
-      <div class="small text-muted">{{ day.date|date:"D d.m" }}</div>
+      <a class="small text-muted" href="/meetings/?view=week&date={{ day.date|date:'Y-m-d' }}">{{ day.date|date:"D d.m" }}</a>
       {% for row in day.rows %}
       <a class="meeting-item{% if row.mine %} fw-semibold{% endif %}" href="/meetings/events/{{ row.event.pk }}/" title="{{ row.event.title }}">{{ row.at|date:"H:i" }} {{ row.event.title }}</a>
       {% empty %}
@@ -33,6 +24,12 @@
     {% endfor %}
   </div>
 </div>
+<h2 class="h5 mt-4">Выбранный день: {{ selected|date:"d.m.Y" }}</h2>
+<ul class="list-group" data-selected-day>
+  {% for row in selected_rows %}
+  <li class="list-group-item"><a href="/meetings/events/{{ row.event.pk }}/">{{ row.at|date:"H:i" }} {{ row.event.title }}</a></li>
+  {% empty %}<li class="list-group-item text-muted" data-empty-state="selected">Событий нет.</li>{% endfor %}
+</ul>
 <h2 class="h5 mt-4">Мои календари</h2>
 <ul class="list-unstyled small">
   <li>Мой календарь: <strong>{{ my_calendar.title|default:"личный" }}</strong></li>

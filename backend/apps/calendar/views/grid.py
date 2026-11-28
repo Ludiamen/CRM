@@ -12,7 +12,7 @@ from apps.core.views.common import render_page
 from apps.org.services import structure
 
 from ..models import Calendar, Event
-from ..services import calendars, recurrence
+from ..services import recurrence
 
 MOSCOW = ZoneInfo("Europe/Moscow")
 
@@ -34,11 +34,12 @@ def _window(view: str, anchor: date):
 
 
 def _visible(actor, start_at, end_at):
-    units = structure.unit_chain_ids(actor)
+    units = structure.unit_chain_ids(actor) | structure.managed_units(actor)
     condition = (Q(calendar__kind=Calendar.Kind.COMPANY)
                  | Q(calendar__kind=Calendar.Kind.USER, calendar__owner_user=actor)
                  | Q(calendar__kind=Calendar.Kind.UNIT, calendar__owner_unit_id__in=units)
-                 | Q(participants__user=actor))
+                 | Q(participants__user=actor,
+                     participants__status__in=("pending", "accepted", "maybe", "organizer")))
     return (Event.objects.filter(state=Event.State.ACTIVE)
             .filter(Q(recurrence="none", start_at__lt=end_at, end_at__gt=start_at)
                     | (~Q(recurrence="none") & Q(start_at__lt=end_at)
@@ -70,10 +71,13 @@ def index(request):
     for rows in by_day.values():
         rows.sort(key=lambda row: (row["at"], row["event"].pk))
 
-    my_calendar = calendars.for_user(request.user)
+    my_calendar = Calendar.objects.filter(kind=Calendar.Kind.USER, owner_user=request.user).first()
     return render_page(request, "calendar/grid/page.html", {
         "view": view, "anchor": anchor, "days": [{"date": day, "rows": by_day[day]} for day in days],
         "today": timezone.localdate(), "my_calendar": my_calendar,
-        "unit_calendars": Calendar.objects.filter(kind="unit", owner_unit_id__in=structure.unit_chain_ids(request.user)),
+        "selected": anchor, "selected_rows": by_day.get(anchor, []),
+        "unit_calendars": Calendar.objects.filter(kind="unit", owner_unit_id__in=(
+            structure.unit_chain_ids(request.user) | structure.managed_units(request.user)))
+            .select_related("owner_unit"),
         "company_calendar": Calendar.objects.filter(kind="company").first(),
         "nav_active": "calendar"})
