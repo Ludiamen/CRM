@@ -25,3 +25,5 @@ def test_busy_intervals_are_half_open():
     intervals = result[actor.pk]
     assert any(from_at <= start + timezone.timedelta(hours=2) and to_at >= start + timezone.timedelta(hours=3)
                for from_at, to_at in intervals)
+    later = start + timezone.timedelta(hours=3, minutes=15)
+    assert not any(from_at <= later < to_at for from_at, to_at in intervals)

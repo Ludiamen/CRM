@@ -254,7 +254,7 @@ def test_nginx_has_four_25m_locations_and_instructions_proxy_directives():
 # --- права, Purpose, нагрузка, язык --------------------------------------------------------------
 
 def test_permissions_and_purpose_are_installed():
-    """FR-702, FR-703, NFR-722: два права поручений и назначение `instruction` — последними; всего прав 26 (срезы 001–011)."""
+    """FR-702, FR-703, NFR-722: два права поручений и назначение `instruction` — последними; всего прав 27 (срезы 001–011)."""
     from apps.core.models.files import StoredFile
 
     Permission = support.model("core.Permission")

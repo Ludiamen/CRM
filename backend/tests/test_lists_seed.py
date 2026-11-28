@@ -166,7 +166,7 @@ def test_seed_adds_lists_manage_to_existing_admin_role_and_keeps_its_prior_right
 
 
 def test_portal_has_twenty_permissions_after_seed():
-    """FR-512, CONTRACT-007: до `seed` в портале двадцать пять прав (прежние пятнадцать, два права среза 007,
+    """FR-512, CONTRACT-007: до `seed` в портале двадцать шесть прав (прежние пятнадцать, два права среза 007,
     права задач 009, поручений 010 и сроков заявок 011, которые `_start()` не трогает), после — двадцать шесть, и новое `lists.manage` — последнее по
     порядку создания (раздел 1.4 контракта)."""
     _start()
