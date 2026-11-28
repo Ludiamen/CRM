@@ -102,3 +102,32 @@ def test_planner_view_rejects_bad_window(client):
     assert client.get("/meetings/planner/", {"users": str(actor.pk), "start": "x", "end": "y"}).status_code == 400
     assert client.get("/meetings/planner/", {"users": str(actor.pk), "start": _day().isoformat(),
                                              "end": (_day() + timedelta(days=32)).isoformat()}).status_code == 400
+
+
+def test_long_unavailability_beyond_window_still_marks_days():
+    from apps.calendar.services import availability
+
+    actor = support.make_employee()
+    actor.unavailable_until = _day().date() + timedelta(days=100)
+    actor.save(update_fields=["unavailable_until"])
+    result = availability.busy(actor, [actor.pk], _day(), _day() + timedelta(days=2))
+    assert result[actor.pk] == [(_day(), _day() + timedelta(days=2))]
+
+
+def test_dismissed_and_invited_are_not_in_planner():
+    from apps.calendar.services import availability
+    from tests import factories
+
+    actor = support.make_employee()
+    dismissed = factories.make_user(state="dismissed")
+    invited = factories.make_user(state="invited")
+    result = availability.busy(actor, [actor.pk, dismissed.pk, invited.pk], _day(), _day() + timedelta(days=1))
+    assert actor.pk in result and dismissed.pk not in result and invited.pk not in result
+
+
+def test_31_day_window_is_allowed():
+    from apps.calendar.services import availability
+
+    actor = support.make_employee()
+    result = availability.busy(actor, [actor.pk], _day(), _day() + timedelta(days=31))
+    assert result[actor.pk] == []

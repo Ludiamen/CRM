@@ -71,3 +71,31 @@ def test_weekly_and_all_day_series_occurrences():
     series = _series(actor, all_day=True, start_at=day, end_at=day + timedelta(days=1),
                      recurrence="daily", recurrence_until=__import__("datetime").date(2026, 1, 5))
     assert len(list(recurrence.occurrences(series, day, day + timedelta(days=6)))) == 5
+
+
+def test_weekly_and_monthly_limits():
+    from datetime import date, timedelta
+
+    from apps.calendar.services import recurrence
+    from apps.calendar.services.errors import CalendarError
+
+    actor = support.make_employee()
+    start = _series(actor).start_at
+    recurrence.validate("weekly", start, date(2026, 12, 31))
+    recurrence.validate("monthly", start, date(2026, 12, 31))
+    with __import__("pytest").raises(CalendarError):
+        recurrence.validate("weekly", start, date(2028, 1, 2))
+
+
+def test_series_update_moves_all_occurrences():
+    from datetime import date, timedelta
+
+    from apps.calendar.services import events, recurrence
+
+    actor = support.make_employee()
+    series = _series(actor, recurrence="weekly", recurrence_until=date(2026, 2, 1))
+    series = events.update_event(actor, series, expected_revision=series.revision,
+                                 start_at=series.start_at + timedelta(hours=2),
+                                 end_at=series.end_at + timedelta(hours=2))
+    days = list(recurrence.occurrences(series, series.start_at, series.start_at + timedelta(days=35)))
+    assert days and all(moment.hour == 12 for moment in days)

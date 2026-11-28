@@ -298,3 +298,20 @@ def test_card_shows_participant_comment_and_invitations_organizer():
     assert "Не смогу" in card.content.decode()
     invitations = _client(guest).get("/meetings/invitations/")
     assert owner.full_name in invitations.content.decode() and "Встреча" in invitations.content.decode()
+
+
+def test_form_warns_when_guest_is_busy():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    guest = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    events.create_event(guest, kind="user", title="Занятость", start_at=start,
+                        end_at=start.replace(hour=12))
+    response = _client(owner).post("/meetings/events/new/",
+                                   _form(participants=[guest.pk], start_time="11:00", end_time="12:00"),
+                                   follow=True)
+    assert "Не все приглашённые участники доступны" in response.content.decode()

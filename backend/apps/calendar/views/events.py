@@ -51,7 +51,8 @@ def _save(form, actor, *, event=None, request=None):
     if data.get("units"):
         participants.invite(actor, event, unit_ids=[unit.pk for unit in data["units"]])
     people = list(event.participants.exclude(user_id=actor.pk).values_list("user_id", flat=True))
-    if availability.conflicts(actor, people, event.start_at, event.end_at, exclude_event=event):
+    busy = availability.busy(actor, people, event.start_at, event.end_at, exclude_event=event)
+    if any(busy.values()):
         flash(request, "Не все приглашённые участники доступны в указанный период.", info=True)
     return event
 

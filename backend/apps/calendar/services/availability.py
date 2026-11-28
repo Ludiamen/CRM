@@ -5,6 +5,8 @@
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from django.db.models import Q
+
 from apps.core.models import User
 
 from ..models import EventParticipant
@@ -41,18 +43,30 @@ def conflicts(actor, user_ids, start_at, end_at, *, exclude_event=None) -> list[
     return sorted(set(query.values_list("user_id", flat=True)))
 
 
-def busy(actor, user_ids, start_at, end_at) -> dict:
+def busy(actor, user_ids, start_at, end_at, *, exclude_event=None) -> dict:
     """Интервалы занятости по сотрудникам; недоступность считается занятостью на весь день."""
-    wanted = sorted({int(pk) for pk in user_ids or ()})
+    requested = sorted({int(pk) for pk in user_ids or ()})
     if start_at is None or end_at is None or end_at <= start_at:
         raise CalendarError("window_invalid", "Укажите период планировщика.")
     if end_at - start_at > MAX_WINDOW:
         raise CalendarError("window_too_long", "Период планировщика — не больше 31 дня.")
+    if not requested:
+        return {}
+    valid = set(User.objects.filter(pk__in=requested, state__in=("active", "blocked"))
+                .values_list("pk", flat=True))
+    wanted = [pk for pk in requested if pk in valid]
     result = {pk: [] for pk in wanted}
     if not wanted:
         return result
+    window_start_date = start_at.astimezone(MOSCOW).date()
+    relevant = (Q(event__recurrence="none", event__start_at__lt=end_at, event__end_at__gt=start_at)
+                | (~Q(event__recurrence="none") & Q(event__start_at__lt=end_at)
+                   & (Q(event__recurrence_until__isnull=True)
+                      | Q(event__recurrence_until__gte=window_start_date))))
     rows = (EventParticipant.objects.filter(user_id__in=wanted, status__in=BUSY, event__state="active")
-            .select_related("event"))
+            .filter(relevant).select_related("event"))
+    if exclude_event is not None:
+        rows = rows.exclude(event_id=exclude_event.pk)
     for row in rows:
         event = row.event
         if event.recurrence == "none":
@@ -67,14 +81,14 @@ def busy(actor, user_ids, start_at, end_at) -> dict:
             result[row.user_id].append((max(moment, start_at), min(moment + length, end_at)))
     today = start_at.astimezone(MOSCOW).date()
     horizon = end_at.astimezone(MOSCOW).date()
-    unavailable = User.objects.filter(pk__in=wanted, unavailable_until__gte=today,
-                                      unavailable_until__lte=horizon + timedelta(days=1))
+    unavailable = User.objects.filter(pk__in=wanted, unavailable_until__gte=today)
     for user in unavailable:
-        if user.unavailable_until is None:
-            continue
         day = today
-        while day <= min(user.unavailable_until, horizon):
+        last = min(user.unavailable_until, horizon)
+        while day <= last:
             local = datetime.combine(day, time(0, 0), tzinfo=MOSCOW)
-            result[user.pk].append((max(local, start_at), min(local + timedelta(days=1), end_at)))
+            from_at, to_at = max(local, start_at), min(local + timedelta(days=1), end_at)
+            if from_at < to_at:
+                result[user.pk].append((from_at, to_at))
             day += timedelta(days=1)
     return {pk: _merge(intervals) for pk, intervals in result.items()}
