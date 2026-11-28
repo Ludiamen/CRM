@@ -92,7 +92,14 @@ def event_edit(request, pk):
             event = _save(form, request.user, event=event)
         except CalendarError as error:
             if error.code == "stale":
-                return HttpResponse("Событие изменено, обновите страницу.", status=409)
+                event.refresh_from_db()
+                data = request.POST.copy()
+                data["expected_revision"] = str(event.revision)
+                form = EventForm(data, actor=request.user, event=event)
+                form.add_error(None, "Событие изменили, пока вы его правили. Проверьте данные и сохраните снова.")
+                return render_page(request, "calendar/events/form.html", {
+                    "form": form, "title": "Изменить встречу", "event": event,
+                    "revision_conflict": True, "nav_active": "calendar"}, status=409)
             form.add_error(FIELD_MAP.get(error.field), error.message)
         else:
             flash(request, "Встреча изменена.")

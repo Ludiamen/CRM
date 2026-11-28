@@ -202,3 +202,78 @@ def test_invalid_time_shows_form_error_not_500():
     response = _client(owner).post("/meetings/events/new/", _form(start_time="11:00", end_time="10:00"))
     assert response.status_code == 200
     assert "следующий день" in response.content.decode() or "Конец" in response.content.decode()
+
+
+def test_stale_edit_keeps_entered_data_and_current_revision():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Старое", start_at=start,
+                                end_at=start.replace(hour=11))
+    response = _client(owner).post(f"/meetings/events/{event.pk}/edit/",
+                                   _form(expected_revision=0, title="Введённое"))
+    body = response.content.decode()
+    assert response.status_code == 409 and "Введённое" in body
+    event.refresh_from_db()
+    assert f'value="{event.revision}"' in body
+
+
+def test_blocked_employee_cannot_create_event():
+    import pytest
+
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+    from apps.calendar.services.errors import CalendarError
+    from tests import factories
+
+    user = factories.make_user(state="blocked")
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    with pytest.raises(CalendarError):
+        events.create_event(user, kind="user", title="Встреча", start_at=start,
+                            end_at=start.replace(hour=11))
+
+
+def test_cancel_requires_post_and_rights():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    stranger = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Встреча", start_at=start,
+                                end_at=start.replace(hour=11))
+    assert _client(owner).get(f"/meetings/events/{event.pk}/cancel/").status_code == 404
+    assert _client(stranger).post(f"/meetings/events/{event.pk}/cancel/", {}).status_code == 403
+    assert _client(owner).post(f"/meetings/events/{event.pk}/cancel/", {}).status_code == 302
+    assert _client(owner).post(f"/meetings/events/{event.pk}/cancel/", {}).status_code == 409
+
+
+def test_cancel_without_csrf_is_rejected():
+    from django.test import Client
+
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Встреча", start_at=start,
+                                end_at=start.replace(hour=11))
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(owner)
+    assert client.post(f"/meetings/events/{event.pk}/cancel/", {}).status_code == 403
+
+
+def test_invalid_time_error_is_explicit():
+    owner = support.make_employee()
+    response = _client(owner).post("/meetings/events/new/", _form(start_time="11:00", end_time="10:00"))
+    assert "не может переходить на следующий день" in response.content.decode()
