@@ -2007,3 +2007,46 @@ def _check_approvals_p95(environment, **_kwargs):
     if stats.total.num_failures or over:
         print(f"NFR-746/747 не выполнено: {over}, ошибок {stats.total.num_failures}", file=sys.stderr)
         environment.process_exit_code = 1
+
+
+class CalendarUser(HttpUser):
+    """Срез 016 (NFR-754, NFR-755): календарь месяца и недели, карточка события, планировщик на 20 человек.
+
+    Данные — `crm-work/slice016/load/fill_calendar.py` (2 000 календарей, 50 000 событий, 5 000 серий).
+    Запуск: LOAD_CREDENTIALS=creds.csv locust -f tests/load/locustfile.py --headless -u 100 -r 1 -t 6m
+    --reset-stats --host https://127.0.0.1:8031 CalendarUser
+    """
+
+    wait_time = between(*(float(x) for x in os.environ.get("LOAD_WAIT", "5,15").split(",")))
+
+    def on_start(self):
+        self.client.verify = False
+        self.email, self.password, self.key = _next_credentials()
+        StaffAuditHistoryUser._post_form(self, "/login/", {"email": self.email, "password": self.password})
+        StaffAuditHistoryUser._post_form(self, "/login/code/", {"code": _totp(self.key)})
+        listing = self.client.get("/staff/?state=all", name="setup /staff/").text
+        self.user_ids = sorted(set(re.findall(r'href="/staff/(\d+)/"', listing)))[:20] or ["1"]
+        page = self.client.get("/meetings/?view=month", name="setup /meetings/").text
+        self.event_ids = sorted(set(re.findall(r'href="/meetings/events/(\d+)/"', page)))[:20]
+        if not self.event_ids:
+            self.client.get("/meetings/events/new/", name="setup /meetings/events/new/")
+
+    @task(3)
+    def month(self):
+        self.client.get("/meetings/?view=month", name="/meetings/?view=month")
+
+    @task(2)
+    def week(self):
+        self.client.get("/meetings/?view=week", name="/meetings/?view=week")
+
+    @task(2)
+    def card(self):
+        if self.event_ids:
+            self.client.get(f"/meetings/events/{random.choice(self.event_ids)}/", name="/meetings/events/<id>/")
+
+    @task(1)
+    def planner(self):
+        start = "2026-12-01T00:00:00Z"
+        end = "2026-12-02T00:00:00Z"
+        self.client.get(f"/meetings/planner/?users={','.join(self.user_ids)}&start={start}&end={end}",
+                        name="/meetings/planner/ (20)")

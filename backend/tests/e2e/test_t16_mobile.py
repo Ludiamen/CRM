@@ -37,7 +37,7 @@ def test_t16_mobile_card_and_meeting(admin_page):
     expect(page.locator("[data-event-card]")).to_be_visible()
     assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     page.click("text=Сделать планёркой")
-    expect(page.locator("[data-agenda]")).to_be_visible()
+    expect(page.get_by_role("heading", name="Повестка")).to_be_visible()
     assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
