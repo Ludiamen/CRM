@@ -58,62 +58,62 @@ id: TASKS-015
 
 ## Этап 1 — контракт, модели, красные тесты и права
 
-- [ ] T-15001 [arch] Контракт CONTRACT-015: модели, поля и nullability, статусы процесса и стадий, коды
+- [x] T-15001 [arch] Контракт CONTRACT-015: модели, поля и nullability, статусы процесса и стадий, коды
   ошибок (`stage_required`, `stage_forbidden`, `stage_changed`, `version_conflict`, `template_absent`),
   ключ идемпотентности `(record, base_version, to_stage_key)`, итоговое состояние полей, расписание и ключ
   периода, действия журнала, URL, тест-план — `backend/tests/CONTRACT-015.md` — (FR-851–892, NFR-750–753)
-- [ ] T-15002 [code] Модели `ListProcess`, `ProcessStage`, `ProcessStageAccess`, `ProcessStageField`,
+- [x] T-15002 [code] Модели `ListProcess`, `ProcessStage`, `ProcessStageAccess`, `ProcessStageField`,
   `StageMove`, `ProcessLaunch` и поле `Record.stage`; миграция `lists 0003` только добавляющая; ограничения
   и индексы — `backend/apps/lists/models.py`, `backend/apps/lists/migrations/0003_process.py` — (FR-851–856,
   890, 892)
-- [ ] T-15003 [code] Красные тесты A: настройка процесса, автор, включение и повторное включение, стадии,
+- [x] T-15003 [code] Красные тесты A: настройка процесса, автор, включение и повторное включение, стадии,
   права стадии, обязательные поля, переход, идемпотентность, удаление стадии и история — `backend/tests/test_lists_process.py`,
   `test_lists_process_access.py`, `test_lists_process_required.py`, `test_lists_process_move.py` — (FR-851–874)
-- [ ] T-15004 [code] Красные тесты B: доска, таблица, выгрузка, загрузка, поиск, расписание, журнал —
+- [x] T-15004 [code] Красные тесты B: доска, таблица, выгрузка, загрузка, поиск, расписание, журнал —
   `backend/tests/test_lists_process_board.py`, `test_lists_process_grid.py`, `test_lists_process_schedule.py`,
   `test_lists_process_journal.py` — (FR-875–887, NFR-750–752)
-- [ ] T-15005 [code] Права стадии: `stage_scope`, `record_condition`, `can_read_record`, `can_edit_record`,
+- [x] T-15005 [code] Права стадии: `stage_scope`, `record_condition`, `can_read_record`, `can_edit_record`,
   кэш на запрос; зелёный поднабор `test_lists_process_access` (права и сужение) — `backend/apps/lists/services/access.py`
   — (FR-859–864, 888–889)
 
 ## Этап 2 — настройка процесса и стадии
 
-- [ ] T-15010 [code] Служба процесса и вкладка «Процесс»: `get_or_create`, `save_settings` (название,
+- [x] T-15010 [code] Служба процесса и вкладка «Процесс»: `get_or_create`, `save_settings` (название,
   режим, расписание, шаблон), страница и маршруты, вкладка в заголовке настройки — `backend/apps/lists/services/process.py`,
   `views/settings.py`, `urls.py`, `templates/lists/_settings_head.html`, `settings_process.html`,
   `texts.py` — (FR-851–853, 857–858)
-- [ ] T-15011 [code] Стадии, права и обязательные поля: добавление, правка, порядок, удаление с проверками;
+- [x] T-15011 [code] Стадии, права и обязательные поля: добавление, правка, порядок, удаление с проверками;
   наборы «Читают»/«Правят»; выбор обязательных полей — `backend/apps/lists/services/process.py`,
   `views/settings.py`, `templates/lists/process_stage.html`, `urls.py` — (FR-853, 859–864)
-- [ ] T-15012 [code] Включение и повторное включение: автор, первая стадия только записям без стадии,
+- [x] T-15012 [code] Включение и повторное включение: автор, первая стадия только записям без стадии,
   повышение версии без строк истории, число переведённых и автор в журнале; выключение — `backend/apps/lists/services/process.py`,
   `views/settings.py`, `templates/lists/settings_process.html` — (FR-854–856, 865)
-- [ ] T-15013 [code] Скрытие поля: `schema._set_hidden` вызывает удаление поля из наборов всех стадий списка
+- [x] T-15013 [code] Скрытие поля: `schema._set_hidden` вызывает удаление поля из наборов всех стадий списка
   и пишет журнал; форма стадии больше его не показывает — `backend/apps/lists/services/schema.py`,
   `services/process.py`, `views/settings.py` — (FR-867, 870)
-- [ ] T-15014 [code] Зелёные проверки этапа 2: `test_lists_process` (настройка, стадии, включение, автор) и
+- [x] T-15014 [code] Зелёные проверки этапа 2: `test_lists_process` (настройка, стадии, включение, автор) и
   конфигурационная часть `test_lists_process_required` (выбор и скрытие полей); поведение создания и
   перехода остаётся красным — тесты, правки кода только по отказам — (FR-851–858, 859–861, 864, 867, 870)
 
 ## Этап 3 — права на поверхностях и переходы
 
-- [ ] T-15020 [code] Видимость стадии на всех независимых поверхностях: карточка, GET правки и история —
+- [x] T-15020 [code] Видимость стадии на всех независимых поверхностях: карточка, GET правки и история —
   404 до контекста; подсказка фильтра, показ ссылочных значений, импорт, поиск (`_readable` и `_exact_ids`),
   связи с заявками, «Закреплённое», история, подсказки выбора, этикетки; `role_usage`/`unit_usage` включают
   права стадий в причину запрета удаления роли или узла и объясняют его текстом, регрессия
   `test_lists_links` — `backend/apps/lists/services/access.py`, `views/records.py`, `views/grid.py`,
   `services/values.py`, `services/search.py`, `services/links.py`, `services/history.py`,
   `services/tickets.py`, `views/pickers.py`, `views/labels.py` — (FR-859, 861, 884)
-- [ ] T-15021 [code] Служба перехода: замок, чтение до ответа, повтор по `to_stage_key`, версия, ожидаемая
+- [x] T-15021 [code] Служба перехода: замок, чтение до ответа, повтор по `to_stage_key`, версия, ожидаемая
   стадия, права, итоговые значения, вход/выход обязательных полей, файл, `StageMove`, история, журнал —
   `backend/apps/lists/services/transitions.py`, `services/errors.py`, `services/process.py` — (FR-863,
   867–869, 871–874)
-- [ ] T-15022 [code] Создание, правка, загрузка, файлы, архив: стадия при создании и восстановлении; права
+- [x] T-15022 [code] Создание, правка, загрузка, файлы, архив: стадия при создании и восстановлении; права
   стадии в `save`; обязательные поля на итоговом состоянии; импорт `will_update` без обхода; файлы по праву
   стадии и запрет удалить последний обязательный — `backend/apps/lists/services/records.py`,
   `services/imports.py`, `services/files.py`, `views/files.py`, `services/archive.py`, `views/records.py` —
   (FR-865–870, 883)
-- [ ] T-15023 [code] Карточка и форма перехода: текущая стадия, видимые целевые стадии, скрытый
+- [x] T-15023 [code] Карточка и форма перехода: текущая стадия, видимые целевые стадии, скрытый
   `base_version`, подсветка обязательных полей, кнопки «Перейти» и «Завершить» — `backend/apps/lists/views/records.py`,
   `templates/lists/record.html`, `record_form.html`, `_record_stage.html`, `texts.py` — (FR-862, 867–869,
   873–874)
@@ -124,16 +124,16 @@ id: TASKS-015
 
 ## Этап 4 — доска, таблица, выгрузка
 
-- [ ] T-15030 [code] Доска: колонки по порядку, «Без стадии», счётчики, оконная выборка по 50 с сортировкой
+- [x] T-15030 [code] Доска: колонки по порядку, «Без стадии», счётчики, оконная выборка по 50 с сортировкой
   таблицы, без архива, страницы колонок, маршрут переноса — `backend/apps/lists/services/board.py`,
   `views/board.py`, `urls.py`, `templates/lists/board/page.html`, `_board.html`, `_column.html` — (FR-879–881)
-- [ ] T-15031 [code] Перетаскивание и мобильная раскладка: HTML5 drag-and-drop, POST `base_version`, замена
+- [x] T-15031 [code] Перетаскивание и мобильная раскладка: HTML5 drag-and-drop, POST `base_version`, замена
   доски/колонки, сообщение об отказе, переключатель «Таблица / Стадии», 360 px — `backend/static/js/lists-board.js`,
   `backend/static/lists/board.css`, шаблоны доски, `grid.html` — (FR-879–881, 891, NFR-753)
-- [ ] T-15032 [code] Таблица: системный столбец «Стадия», фильтр по стадиям, сортировка по порядку, «Без
+- [x] T-15032 [code] Таблица: системный столбец «Стадия», фильтр по стадиям, сортировка по порядку, «Без
   стадии» первыми — `backend/apps/lists/services/grid.py`, `views/grid.py`, `templates/lists/grid.html` —
   (FR-882)
-- [ ] T-15033 [code] Выгрузка, поиск, связи и подсказки: колонка «Стадия» в XLSX; поиск не показывает
+- [x] T-15033 [code] Выгрузка, поиск, связи и подсказки: колонка «Стадия» в XLSX; поиск не показывает
   нечитаемые стадии; ссылки, история, «Закреплённое», подсказки выбора и значения фильтра — те же права —
   `backend/apps/lists/services/export.py`, `search.py`, `links.py`, `history.py`, `values.py`,
   `views/pickers.py`, `labels.py` — (FR-883–884)
@@ -145,15 +145,15 @@ id: TASKS-015
 
 ## Этап 5 — расписание, журнал, стенд
 
-- [ ] T-15040 [code] Расчёт периода и плановый запуск: `due`, `period_start` по Москве, строка
+- [x] T-15040 [code] Расчёт периода и плановый запуск: `due`, `period_start` по Москве, строка
   `ProcessLaunch` первой в точке сохранения, `created/skipped/failed`, значения по умолчанию, автор,
   простой без нагона — `backend/apps/lists/services/schedule.py`, `services/process.py` — (FR-875–878)
-- [ ] T-15041 [code] Минутное задание и cron: `process_launch_tick` в `tasks.py`, регистрация в
+- [x] T-15041 [code] Минутное задание и cron: `process_launch_tick` в `tasks.py`, регистрация в
   `config/cron.py` (очередь `maintenance`, `* * * * *`, имя `lists_process_launch`, `job_timeout=300`);
   правка `test_lists_deploy` — 33 регистрации, две функции `apps.lists.tasks`, имя/очередь/cron/timeout —
   `backend/apps/lists/tasks.py`, `backend/config/cron.py`, `backend/tests/test_lists_deploy.py` — (FR-875,
   878, NFR-752)
-- [ ] T-15042 [code] Журнал и история: подписи действий, ручной автор и пустой системный, отсутствие
+- [x] T-15042 [code] Журнал и история: подписи действий, ручной автор и пустой системный, отсутствие
   названия записи и значений полей, история перехода с «Без стадии», удалённая стадия по снимку названия —
   `backend/apps/lists/audit_labels.py`, `services/process.py`, `services/transitions.py`,
   `services/schedule.py`, `services/history.py` — (FR-885–887)
@@ -177,7 +177,7 @@ id: TASKS-015
   доска, расписание, 360 px — `crm-work/slice015/stage6/manual/checklist.md` — (FR-891, NFR-753)
 - [ ] T-15054 [code] Исправления приёмки: дефекты полного прогона, браузеров, нагрузки и ручного прохода;
   повторная проверка исправленного — файлы по находкам — (по находкам)
-- [ ] T-15055 [arch] Финальный прогон и отчёт: повторный полный прогон после исправлений, отчёт
+- [x] T-15055 [arch] Финальный прогон и отчёт: повторный полный прогон после исправлений, отчёт
   `docs/reviews/TASKS-015.md`, обновление HANDOFF; закрытие задач — (все FR/NFR)
 
 ## Трассировка задач к требованиям
