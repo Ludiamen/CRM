@@ -140,7 +140,7 @@ def test_three_new_permissions_and_initial_distribution():
     titles = dict(Permission.objects.values_list("code", "title"))
     assert set(titles) == (set(ALL_PERMISSIONS) | set(sd.PERMISSIONS_003) | set(PERMISSIONS_004) | set(PERMISSIONS_005)
                            | set(PERMISSIONS_006) | set(PERMISSIONS_007) | set(PERMISSIONS_009)
-                           | set(PERMISSIONS_010) | set(PERMISSIONS_011) | {"automation.manage"}), (
+                           | set(PERMISSIONS_010) | set(PERMISSIONS_011) | {"automation.manage", "meetings.manage"}), (
         "ожидалось семь прав среза 001, три среза 002, два среза 003, одно среза 004, два среза 005, одно среза 006, "
         "два среза 007, два среза 009, два среза 010 и три среза 011")
     for code, title in {**NEW_PERMISSIONS, **TITLES_003, **TITLES_004, **TITLES_005, **TITLES_006,
@@ -151,7 +151,7 @@ def test_three_new_permissions_and_initial_distribution():
     assert builtin[support.ADMIN_ROLE] == (
         set(ALL_PERMISSIONS) | set(sd.PERMISSIONS_003) | set(PERMISSIONS_004) | set(PERMISSIONS_005)
         | set(PERMISSIONS_006) | set(PERMISSIONS_007) | set(PERMISSIONS_009) | set(PERMISSIONS_010)
-        | (set(PERMISSIONS_011) - {"servicedesk.reports"}) | {"automation.manage"})
+        | (set(PERMISSIONS_011) - {"servicedesk.reports"}) | {"automation.manage", "meetings.manage"})
     assert builtin[support.MANAGER_ROLE] == {"staff.view", "feed.post_all", "servicedesk.reports"}
     assert builtin[support.STAFF_ROLE] == {"staff.view", "knowledge.edit", "feed.post_all", *PERMISSIONS_009,
                                              *PERMISSIONS_010}
@@ -696,14 +696,14 @@ def test_menu_staff_structure_calendar_items_by_permission():
         assert "/roles/" not in urls(user) and "/audit/" not in urls(user)
 
     items = permissions.menu_for(support.make_admin())
-    assert [i["url"] for i in items] == ["/", "/messenger/", "/tasks/", "/instructions/", "/approvals/my/", "/tickets/",
+    assert [i["url"] for i in items] == ["/", "/messenger/", "/tasks/", "/meetings/", "/instructions/", "/approvals/my/", "/tickets/",
                                          "/servicedesk/sla/", "/kb/", "/lists/", "/staff/", "/structure/",
                                          "/calendar/", "/roles/", "/audit/", "/settings/portal/",
                                          "/settings/notifications/", "/settings/feed/", "/settings/messenger/",
                                          "/settings/tasks/", "/servicedesk/", "/automation/",
                                          "/settings/instructions/", "/settings/security/"]
-    assert [i["order"] for i in items] == [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 20, 30, 40, 50, 60, 62, 63, 64, 65, 65, 66, 66, 70]
-    assert [i["title"] for i in items] == ["Лента", "Мессенджер", "Задачи", "Поручения", "Мои задания", "Заявки",
+    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 10, 20, 30, 40, 50, 60, 62, 63, 64, 65, 65, 66, 66, 70]
+    assert [i["title"] for i in items] == ["Лента", "Мессенджер", "Задачи", "Встречи", "Поручения", "Мои задания", "Заявки",
                                            "Уровни обслуживания", "База знаний", "Списки", "Сотрудники",
                                            "Структура", "Календарь", "Роли и права", "Журнал событий",
                                            "Настройки портала", "Уведомления", "Настройки ленты",
@@ -716,8 +716,9 @@ def test_menu_staff_structure_calendar_items_by_permission():
     assert items[0]["live_badge"] == "feed"
     assert set(items[1]) == {"url", "title", "icon", "order", "badge", "live_badge"}
     assert items[1]["live_badge"] == "messenger"
-    assert set(items[5]) == {"url", "title", "icon", "order", "badge"}
-    assert all(set(i) == {"url", "title", "icon", "order"} for i in items[2:3] + items[4:5] + items[6:])
+    assert set(items[6]) == {"url", "title", "icon", "order", "badge"}
+    assert all(set(i) == {"url", "title", "icon", "order"}
+               for index, i in enumerate(items) if index not in (0, 1, 6))
     icons = {i["url"]: i["icon"] for i in items}
     assert icons["/structure/"] == "icons/structure.html" and icons["/calendar/"] == "icons/calendar.html"
     assert icons["/lists/"] == "icons/lists.html"

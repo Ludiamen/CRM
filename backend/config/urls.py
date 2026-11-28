@@ -33,6 +33,10 @@ if apps.is_installed("apps.automation"):
 if apps.is_installed("apps.approvals"):
     urlpatterns.append(path("", include("apps.approvals.urls")))  # /approvals/…
 
+if apps.is_installed("apps.calendar"):
+    # Встречи среза 016 — только под /meetings/: /calendar/ принадлежит рабочему календарю среза 002.
+    urlpatterns.append(path("", include("apps.calendar.urls")))
+
 handler400 = "apps.core.views.pages.bad_request"
 handler403 = "apps.core.views.pages.forbidden"
 handler404 = "apps.core.views.pages.not_found"
