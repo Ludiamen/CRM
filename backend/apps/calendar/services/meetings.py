@@ -17,10 +17,10 @@ def _meeting(meeting_id: int) -> Meeting:
 
 def ensure(actor, event) -> Meeting:
     """Включить планёрку у активного события (организатор или держатель права правки)."""
+    if not access.can_manage_event(actor, event):
+        raise CalendarError("forbidden", "Включать планёрку может организатор.")
     if event.state != "active":
         raise CalendarError("cancelled", "Встреча отменена: планёрку не включить.")
-    if not access.can_edit_event(actor, event):
-        raise CalendarError("forbidden", "Включать планёрку может организатор.")
     meeting, _ = Meeting.objects.get_or_create(event=event)
     return meeting
 

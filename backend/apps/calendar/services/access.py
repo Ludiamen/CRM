@@ -43,6 +43,15 @@ def can_view_event(actor, event) -> bool:
     return can_view_calendar(actor, event.calendar)
 
 
+def can_manage_event(actor, event) -> bool:
+    """Право правки без учёта состояния события: организатор или держатель права календаря."""
+    if getattr(actor, "state", None) == "dismissed":
+        return False
+    if event.calendar.kind == Calendar.Kind.USER:
+        return event.organizer_id == actor.pk == event.calendar.owner_user_id
+    return can_edit_calendar(actor, event.calendar)
+
+
 def can_edit_event(actor, event) -> bool:
     if event.state != "active" or getattr(actor, "state", None) == "dismissed":
         return False

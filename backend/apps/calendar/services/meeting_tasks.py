@@ -12,7 +12,10 @@ from .errors import CalendarError
 @transaction.atomic
 def create_from_item(actor, item: AgendaItem) -> int:
     item = AgendaItem.objects.select_for_update().select_related("meeting__event__calendar").get(pk=item.pk)
-    event = item.meeting.event
+    from ..models import Event
+
+    event = Event.objects.select_for_update().get(pk=item.meeting.event_id)
+    item.meeting.event = event
     if event.state != "active":
         raise CalendarError("cancelled", "Встреча отменена: задача не ставится.")
     if not access.can_edit_event(actor, event):

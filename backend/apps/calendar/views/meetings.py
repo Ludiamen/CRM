@@ -20,8 +20,6 @@ def _load(actor, pk) -> Meeting:
         Meeting.objects.select_related("event", "event__calendar", "event__organizer"), pk=pk)
     if not access.can_view_event(actor, meeting.event):
         raise PermissionDenied
-    if meeting.event.state != "active" or not access.can_edit_event(actor, meeting.event):
-        return meeting
     return meeting
 
 
@@ -72,7 +70,9 @@ def _item_id(raw):
 def _responsible(actor, raw):
     if not raw:
         return None
-    return _assignable(actor).filter(pk=raw).first()
+    if not str(raw).isdigit():
+        raise CalendarError("responsible_invalid", "Сотрудник не найден.")
+    return _assignable(actor).filter(pk=int(raw)).first()
 
 
 @login_required
@@ -122,10 +122,17 @@ def agenda_save(request, pk):
     if item_id:
         get_object_or_404(AgendaItem, pk=item_id, meeting=meeting)
     raw_responsible = request.POST.get("responsible")
-    if raw_responsible and _responsible(request.user, raw_responsible) is None:
+    try:
+        responsible = _responsible(request.user, raw_responsible)
+    except CalendarError as error:
+        return _failure(request, meeting, error)
+    if raw_responsible and responsible is None:
         return _failure(request, meeting, CalendarError("responsible_forbidden",
                                                         "Этому сотруднику задачу не поставить."))
-    due = parse_date(request.POST.get("due_date", "") or "")
+    raw_due = request.POST.get("due_date", "") or ""
+    due = parse_date(raw_due)
+    if raw_due and due is None:
+        return _failure(request, meeting, CalendarError("due_invalid", "Дата срока неверна."))
     from django.utils import timezone
 
     if due is not None and due < timezone.localdate():
@@ -134,7 +141,7 @@ def agenda_save(request, pk):
         meetings.save_agenda_item(request.user, pk, item_id=item_id,
                                   title=request.POST.get("title", ""),
                                   description=request.POST.get("description", ""),
-                                  responsible=_responsible(request.user, raw_responsible),
+                                  responsible=responsible,
                                   due_date=due)
     except CalendarError as error:
         return _failure(request, meeting, error)
