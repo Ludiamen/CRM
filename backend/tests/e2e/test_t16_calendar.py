@@ -31,3 +31,29 @@ def test_t16_create_event_and_meeting(admin_page):
     page.check("[data-protocol-form] input[name=outside]")
     page.click("[data-protocol-form] button[type=submit]")
     expect(page.locator("[data-protocol]")).to_contain_text("Решение по вопросу")
+
+
+def test_t16_invitation_and_answer(admin_page, mailpit, new_context):
+    import secrets
+
+    from tests.e2e import helpers
+
+    guest = helpers.make_employee(admin_page, mailpit, new_context, full_name="Гость Встречи")
+    title = f"С приглашением {secrets.token_hex(3)}"
+    admin_page.goto("/meetings/events/new/")
+    admin_page.select_option("select[name=kind]", "user")
+    admin_page.fill("input[name=title]", title)
+    admin_page.fill("input[name=date]", "2030-12-03")
+    admin_page.fill("input[name=start_time]", "10:00")
+    admin_page.fill("input[name=end_time]", "11:00")
+    admin_page.select_option("select[name=participants]", label=guest.full_name)
+    admin_page.click("button[type=submit]")
+    expect(admin_page.locator("[data-participants]")).to_contain_text(guest.full_name)
+
+    context = new_context()
+    page = context.new_page()
+    helpers.sign_in(page, guest)
+    page.goto("/meetings/invitations/")
+    page.click(f"text={title}")
+    page.click("button[value=accepted]")
+    expect(page.locator("[data-participants]")).to_contain_text("Да")

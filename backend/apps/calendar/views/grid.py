@@ -45,7 +45,9 @@ def _visible(actor, start_at, end_at):
                     | (~Q(recurrence="none") & Q(start_at__lt=end_at)
                        & (Q(recurrence_until__isnull=True)
                           | Q(recurrence_until__gte=start_at.astimezone(MOSCOW).date()))))
-            .filter(condition).select_related("calendar", "organizer").distinct())
+            .filter(condition)
+            .exclude(participants__user=actor, participants__status="declined")
+            .select_related("calendar", "organizer").distinct())
 
 
 @login_required

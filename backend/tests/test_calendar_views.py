@@ -439,3 +439,24 @@ def test_grid_view_query_budget():
         with CaptureQueriesContext(connection) as queries:
             grid.index(request)
     assert len(queries) <= 12
+
+
+def test_declined_is_hidden_even_for_own_unit_and_company():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.models import EventParticipant
+    from apps.calendar.services import events
+    from tests import support, support_org
+
+    unit = support_org.make_unit("Свой узел")
+    head = support.make_employee()
+    member = support.make_employee()
+    support_org.make_member(head, unit, mark="head")
+    support_org.make_member(member, unit)
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(head, kind="unit", unit=unit, title="Скрыть отклонившемуся",
+                                start_at=start, end_at=start.replace(hour=11))
+    EventParticipant.objects.create(event=event, user=member, status="declined")
+    assert "Скрыть отклонившемуся" not in support.logged_in(member).get(
+        "/meetings/?view=month&date=2026-12-01").content.decode()
