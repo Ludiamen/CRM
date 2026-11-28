@@ -92,9 +92,15 @@ def test_page_permissions_and_forms(client):
 
 
 def test_meeting_is_enabled_from_event_card(client):
-    from tests import support
+    from datetime import datetime
 
-    owner, event, _ = _meeting()
+    from tests import support
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=MOSCOW)
+    event = events.create_event(owner, kind="user", title="Будущая планёрка", start_at=start,
+                                end_at=start.replace(hour=11))
     client = support.logged_in(owner)
     card = client.get(f"/meetings/events/{event.pk}/")
     assert "Сделать планёркой" in card.content.decode()
