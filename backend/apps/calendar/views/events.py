@@ -119,6 +119,8 @@ def event_cancel(request, pk):
     try:
         events.cancel_event(request.user, event, reason=request.POST.get("reason", ""))
     except CalendarError as error:
+        if error.code == "stale":
+            return HttpResponse("Событие уже отменено или изменено.", status=409)
         flash(request, error.message, error=True)
     else:
         flash(request, "Встреча отменена.")

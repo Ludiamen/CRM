@@ -201,7 +201,7 @@ def test_invalid_time_shows_form_error_not_500():
     owner = support.make_employee()
     response = _client(owner).post("/meetings/events/new/", _form(start_time="11:00", end_time="10:00"))
     assert response.status_code == 200
-    assert "следующий день" in response.content.decode() or "Конец" in response.content.decode()
+    assert "не может переходить на следующий день" in response.content.decode()
 
 
 def test_stale_edit_keeps_entered_data_and_current_revision():
@@ -215,9 +215,11 @@ def test_stale_edit_keeps_entered_data_and_current_revision():
     event = events.create_event(owner, kind="user", title="Старое", start_at=start,
                                 end_at=start.replace(hour=11))
     response = _client(owner).post(f"/meetings/events/{event.pk}/edit/",
-                                   _form(expected_revision=0, title="Введённое"))
+                                   _form(expected_revision=0, title="Введённое", place="Мой кабинет",
+                                         date="2026-12-02", start_time="12:00", end_time="13:00"))
     body = response.content.decode()
     assert response.status_code == 409 and "Введённое" in body
+    assert "Мой кабинет" in body and "2026-12-02" in body
     event.refresh_from_db()
     assert f'value="{event.revision}"' in body
 

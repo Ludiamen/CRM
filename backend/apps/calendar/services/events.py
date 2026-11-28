@@ -114,6 +114,8 @@ def update_event(actor, event: Event, *, expected_revision: int, **fields) -> Ev
     from . import access
 
     event = Event.objects.select_for_update().select_related("calendar").get(pk=event.pk)
+    if event.state != "active":
+        raise CalendarError("stale", "Событие отменено, обновите страницу.", "")
     if not access.can_edit_event(actor, event):
         raise CalendarError("forbidden", "Нет права менять это событие.")
     if expected_revision is None or int(expected_revision) != event.revision:
@@ -156,6 +158,8 @@ def cancel_event(actor, event: Event, *, reason: str = "") -> Event:
     from . import access
 
     event = Event.objects.select_for_update().select_related("calendar").get(pk=event.pk)
+    if event.state != "active":
+        raise CalendarError("stale", "Событие уже отменено.", "")
     if not access.can_edit_event(actor, event):
         raise CalendarError("forbidden", "Нет права отменить это событие.")
     reason = _clean_text(reason or "", 300, "cancel_reason", "Причина отмены")
