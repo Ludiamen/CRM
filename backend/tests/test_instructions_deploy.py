@@ -136,7 +136,7 @@ def test_instructions_is_last_in_installed_apps_with_config():
     from django.apps import apps as registry
 
     installed = list(django_settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.automation" and installed[-2] == APP and installed[-3] == "apps.tasks"
+    assert installed[-1] == "apps.calendar" and installed[-2] == "apps.automation" and installed[-3] == APP
     config = registry.get_app_config("instructions")
     assert type(config).__name__ == "InstructionsConfig"
     assert (config.label, config.verbose_name) == ("instructions", "Поручения")
@@ -211,7 +211,7 @@ def test_menu_has_two_items_with_orders_three_and_sixty_six():
         ("/instructions/", "Поручения", 3, ("instructions.use",)),
         ("/settings/instructions/", "Настройки поручений", 66, ("settings.portal",)),
     ]
-    assert len(permissions.menu_for(admin)) == 23
+    assert len(permissions.menu_for(admin)) == 24
 
 
 # --- статика, CSP, nginx -------------------------------------------------------------------------
@@ -260,7 +260,7 @@ def test_permissions_and_purpose_are_installed():
     Permission = support.model("core.Permission")
     assert set(Permission.objects.filter(code__in=("instructions.use", "instructions.assign"))
                .values_list("code", flat=True)) == {"instructions.use", "instructions.assign"}
-    assert Permission.objects.count() == 26
+    assert Permission.objects.count() == 27
     assert tuple(StoredFile.Purpose.values)[-1] == "instruction"
 
 

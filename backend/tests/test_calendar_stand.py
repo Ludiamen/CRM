@@ -30,3 +30,19 @@ def test_stand_reset_clears_calendar_data():
 
     for model in (ProtocolItem, AgendaItem, Meeting, EventParticipant, Event, Calendar):
         assert model.objects.count() == 0
+
+
+def test_stand_reset_uses_migrate_alias_when_available():
+    from contextlib import ExitStack
+
+    from apps.calendar import stand
+    from apps.calendar.models import AgendaItem, Calendar, Event, EventParticipant, Meeting, ProtocolItem
+
+    alias = mock.Mock(databases={"default": None, "migrate": None})
+    models = (ProtocolItem, AgendaItem, Meeting, EventParticipant, Event, Calendar)
+    with ExitStack() as stack:
+        stack.enter_context(mock.patch.object(stand, "connections", alias))
+        managers = [stack.enter_context(mock.patch.object(model, "objects")) for model in models]
+        stand.stand_reset()
+    for manager in managers:
+        manager.using.assert_called_with("migrate")

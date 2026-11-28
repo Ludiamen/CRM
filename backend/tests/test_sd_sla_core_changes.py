@@ -32,7 +32,7 @@ def test_sla_permissions_and_initial_role_grants():
     assert dict(Permission.objects.filter(code__in=PERMISSIONS).values_list("code", "title")) == TITLES
     admin = Role.objects.get(name="Администратор портала", is_builtin=True)
     manager = Role.objects.get(name="Руководитель", is_builtin=True)
-    assert len(admin.permissions.all()) == 25
+    assert len(admin.permissions.all()) == 26
     assert "servicedesk.reports" not in admin.permissions.values_list("code", flat=True)
     assert "servicedesk.reports" in manager.permissions.values_list("code", flat=True)
 
@@ -157,13 +157,14 @@ def test_stand_reset_clears_sla_rows_and_valkey_keys(reset_env):
 
 
 def test_installed_apps_tail_keeps_instructions_last():
-    """FR-756: хвост INSTALLED_APPS не сдвинут: apps.instructions остаётся последним."""
+    """FR-947: после среза 016 хвост INSTALLED_APPS — поручения, автоматика, встречи."""
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.automation"
-    assert installed[-2] == "apps.instructions"
-    assert installed[-3] == "apps.tasks"
+    assert installed[-1] == "apps.calendar"
+    assert installed[-2] == "apps.automation"
+    assert installed[-3] == "apps.instructions"
+    assert installed[-4] == "apps.tasks"
 
 
 def test_servicedesk_0004_depends_on_core_0016():

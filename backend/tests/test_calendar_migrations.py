@@ -13,6 +13,15 @@ def _calendar(kind, **extra):
     return Calendar.objects.create(kind=kind, **extra)
 
 
+def test_calendar_migration_follows_permission():
+    from django.db import connections
+    from django.db.migrations.loader import MigrationLoader
+
+    loader = MigrationLoader(connections["default"], ignore_no_migrations=True)
+    dependencies = loader.disk_migrations[("calendar", "0001_initial")].dependencies
+    assert ("core", "0019_meetings_permission") in dependencies
+
+
 def test_permission_created_and_granted():
     from apps.core.models import Permission, Role
 

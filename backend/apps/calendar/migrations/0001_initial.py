@@ -11,6 +11,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
+        ('core', '0019_meetings_permission'),
         ('org', '0002_initial_data'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

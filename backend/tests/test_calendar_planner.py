@@ -5,7 +5,7 @@
 """
 import pytest
 
-pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 4: реализация ещё не начата", strict=False)]
+pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 4: реализация ещё не начата", strict=True)]
 
 
 def test_busy_intervals_are_half_open():

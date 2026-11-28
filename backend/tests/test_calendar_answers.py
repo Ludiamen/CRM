@@ -5,7 +5,7 @@
 """
 import pytest
 
-pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 3: реализация ещё не начата", strict=False)]
+pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 3: реализация ещё не начата", strict=True)]
 
 
 def test_answer_maybe_with_comment():

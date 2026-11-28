@@ -5,7 +5,7 @@
 """
 import pytest
 
-pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 2: реализация ещё не начата", strict=False)]
+pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 2: реализация ещё не начата", strict=True)]
 
 
 def test_personal_event_is_private():
@@ -14,10 +14,11 @@ def test_personal_event_is_private():
 
     owner = support.make_employee()
     stranger = support.make_employee()
+    from django.utils import timezone
+
+    now = timezone.now()
     event = support.model("calendar.Event").objects.create(
         calendar=support.model("calendar.Calendar").objects.create(kind="user", owner_user=owner),
-        title="Личное", start_at=__import__("django.utils.timezone", fromlist=["now"]).now(),
-        end_at=__import__("django.utils.timezone", fromlist=["now"]).now(),
-        organizer=owner)
+        title="Личное", start_at=now, end_at=now + timezone.timedelta(hours=1), organizer=owner)
     assert access.can_view_event(owner, event)
     assert not access.can_view_event(stranger, event)

@@ -5,7 +5,7 @@
 """
 import pytest
 
-pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 5: реализация ещё не начата", strict=False)]
+pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 5: реализация ещё не начата", strict=True)]
 
 
 def test_meeting_states():
