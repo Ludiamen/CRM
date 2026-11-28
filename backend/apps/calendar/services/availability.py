@@ -43,12 +43,12 @@ def conflicts(actor, user_ids, start_at, end_at, *, exclude_event=None) -> list[
     return sorted(set(query.values_list("user_id", flat=True)))
 
 
-def busy(actor, user_ids, start_at, end_at, *, exclude_event=None) -> dict:
+def busy(actor, user_ids, start_at, end_at, *, exclude_event=None, max_window_days=31) -> dict:
     """Интервалы занятости по сотрудникам; недоступность считается занятостью на весь день."""
     requested = sorted({int(pk) for pk in user_ids or ()})
     if start_at is None or end_at is None or end_at <= start_at:
         raise CalendarError("window_invalid", "Укажите период планировщика.")
-    if end_at - start_at > MAX_WINDOW:
+    if end_at - start_at > timedelta(days=max_window_days):
         raise CalendarError("window_too_long", "Период планировщика — не больше 31 дня.")
     if not requested:
         return {}

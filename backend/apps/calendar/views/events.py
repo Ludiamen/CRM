@@ -51,7 +51,15 @@ def _save(form, actor, *, event=None, request=None):
     if data.get("units"):
         participants.invite(actor, event, unit_ids=[unit.pk for unit in data["units"]])
     people = list(event.participants.exclude(user_id=actor.pk).values_list("user_id", flat=True))
-    busy = availability.busy(actor, people, event.start_at, event.end_at, exclude_event=event)
+    from datetime import datetime, time, timedelta
+    from zoneinfo import ZoneInfo
+
+    warning_end = event.end_at
+    if event.recurrence != "none" and event.recurrence_until:
+        until = event.recurrence_until + timedelta(days=1)
+        warning_end = datetime.combine(until, time(0, 0), tzinfo=ZoneInfo("Europe/Moscow"))
+    busy = availability.busy(actor, people, event.start_at, warning_end, exclude_event=event,
+                             max_window_days=366)
     if any(busy.values()):
         flash(request, "Не все приглашённые участники доступны в указанный период.", info=True)
     return event

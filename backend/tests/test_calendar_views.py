@@ -315,3 +315,20 @@ def test_form_warns_when_guest_is_busy():
                                    _form(participants=[guest.pk], start_time="11:00", end_time="12:00"),
                                    follow=True)
     assert "Не все приглашённые участники доступны" in response.content.decode()
+
+
+def test_series_form_warns_about_later_occurrence():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    guest = support.make_employee()
+    first = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    events.create_event(guest, kind="user", title="Занят позже", start_at=first + timedelta(days=7),
+                        end_at=first + timedelta(days=7, hours=1))
+    response = _client(owner).post("/meetings/events/new/",
+                                   _form(participants=[guest.pk], recurrence="weekly",
+                                         recurrence_until="2026-12-31"), follow=True)
+    assert "Не все приглашённые участники доступны" in response.content.decode()

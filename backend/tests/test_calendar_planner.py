@@ -131,3 +131,19 @@ def test_31_day_window_is_allowed():
     actor = support.make_employee()
     result = availability.busy(actor, [actor.pk], _day(), _day() + timedelta(days=31))
     assert result[actor.pk] == []
+
+
+def test_planner_view_31_days_and_dismissed_target(client):
+    from tests import factories, support
+
+    actor = support.make_employee()
+    dismissed = factories.make_user(state="dismissed")
+    support.login(client, actor)
+    ok = client.get("/meetings/planner/", {"users": f"{actor.pk},{dismissed.pk}",
+                                           "start": _day().isoformat(),
+                                           "end": (_day() + timedelta(days=31)).isoformat()})
+    assert ok.status_code == 200
+    assert str(actor.pk) in ok.json()["users"] and str(dismissed.pk) not in ok.json()["users"]
+    too_long = client.get("/meetings/planner/", {"users": str(actor.pk), "start": _day().isoformat(),
+                                                 "end": (_day() + timedelta(days=32)).isoformat()})
+    assert too_long.status_code == 400
