@@ -39,7 +39,8 @@ def set_state(actor, meeting_id: int, state: str) -> Meeting:
         raise CalendarError("transition", "Такой переход состояния недоступен.")
     meeting.state = state
     if state == "ongoing":
-        meeting.started_at = timezone.now()
+        if meeting.started_at is None:
+            meeting.started_at = timezone.now()
         meeting.finished_at = None
     elif state == "finished":
         meeting.finished_at = timezone.now()
@@ -117,6 +118,22 @@ def move_agenda_item(actor, meeting_id: int, item_id: int, direction: int) -> No
     second.save(update_fields=["position"])
     first.position = second_raw
     first.save(update_fields=["position"])
+    audit.record("calendar.agenda_changed", actor=actor, object_type="calendar.agenda",
+                 object_id=first.pk, after={"action": "move", "position": first.position})
+
+
+@transaction.atomic
+def set_agenda_done(actor, meeting_id: int, item_id: int, done: bool) -> AgendaItem:
+    meeting = _agenda_locked(meeting_id)
+    _check_editable(actor, meeting)
+    if meeting.state == Meeting.State.FINISHED:
+        raise CalendarError("finished", "Собрание завершено: повестка только для чтения.")
+    item = AgendaItem.objects.select_for_update().get(pk=item_id, meeting=meeting)
+    item.done = bool(done)
+    item.save(update_fields=["done"])
+    audit.record("calendar.agenda_changed", actor=actor, object_type="calendar.agenda", object_id=item.pk,
+                 after={"action": "done", "done": item.done})
+    return item
 
 
 @transaction.atomic

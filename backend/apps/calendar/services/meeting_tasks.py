@@ -20,7 +20,7 @@ def create_from_item(actor, item: AgendaItem) -> int:
     if item.task_number:
         return item.task_number
     assignee = item.responsible or actor
-    description = item.description or f"Из повестки встречи «{event.title}»"
+    description = item.description or "Из повестки планёрки"
     task = task_service.create(actor, title=item.title, description=description,
                                deadline=item.due_date, assignee=assignee)
     item.task_number = task.pk

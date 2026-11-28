@@ -20,6 +20,7 @@ urlpatterns = [
     path("meetings/<int:pk>/agenda/<int:item>/delete/", meetings.agenda_delete, name="meeting_agenda_delete"),
     path("meetings/<int:pk>/agenda/<int:item>/move/", meetings.agenda_move, name="meeting_agenda_move"),
     path("meetings/<int:pk>/agenda/<int:item>/task/", meetings.agenda_task, name="meeting_agenda_task"),
+    path("meetings/<int:pk>/agenda/<int:item>/done/", meetings.agenda_done, name="meeting_agenda_done"),
     path("meetings/<int:pk>/protocol/", meetings.protocol_save, name="meeting_protocol"),
     path("meetings/<int:pk>/protocol/<int:item>/delete/", meetings.protocol_delete,
          name="meeting_protocol_delete"),

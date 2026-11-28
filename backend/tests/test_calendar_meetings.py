@@ -109,3 +109,45 @@ def test_meeting_is_enabled_from_event_card(client):
     meeting = event.meeting
     page = client.get(f"/meetings/{meeting.pk}/")
     assert page.status_code == 200 and "Повестка" in page.content.decode()
+
+
+def test_actions_return_404_403_409_422(client):
+    from tests import support
+
+    owner, event, meeting = _meeting()
+    guest = support.make_employee()
+    support.model("calendar.EventParticipant").objects.create(event=event, user=guest, status="pending")
+    assert support.logged_in(owner).post("/meetings/999999/state/", {"state": "ongoing"}).status_code == 404
+    assert support.logged_in(guest).post(f"/meetings/{meeting.pk}/state/", {"state": "ongoing"}).status_code == 403
+    assert support.logged_in(owner).post(f"/meetings/{meeting.pk}/state/", {"state": "finished"}).status_code == 409
+    assert support.logged_in(owner).post(f"/meetings/{meeting.pk}/agenda/", {"title": ""}).status_code == 422
+
+
+def test_done_marker_and_move_are_journaled(client):
+    from apps.core.models.audit import AuditEvent
+    from tests import support
+
+    owner, event, meeting = _meeting()
+    first = support.model("calendar.AgendaItem").objects.create(meeting=meeting, position=1, title="Первый")
+    second = support.model("calendar.AgendaItem").objects.create(meeting=meeting, position=2, title="Второй")
+    client = support.logged_in(owner)
+    assert client.post(f"/meetings/{meeting.pk}/agenda/{first.pk}/done/", {"done": "1"}).status_code == 302
+    first.refresh_from_db()
+    assert first.done
+    client.post(f"/meetings/{meeting.pk}/agenda/{first.pk}/move/", {"direction": "1"})
+    actions = list(AuditEvent.objects.filter(object_type="calendar.agenda").values_list("after", flat=True))
+    assert any("done" in str(row) for row in actions)
+    assert any("move" in str(row) for row in actions)
+
+
+def test_resume_keeps_started_at():
+    from apps.calendar.services import meetings
+
+    owner, event, meeting = _meeting()
+    meetings.set_state(owner, meeting.pk, "ongoing")
+    meeting.refresh_from_db()
+    started = meeting.started_at
+    meetings.set_state(owner, meeting.pk, "finished")
+    meetings.set_state(owner, meeting.pk, "ongoing")
+    meeting.refresh_from_db()
+    assert meeting.started_at == started

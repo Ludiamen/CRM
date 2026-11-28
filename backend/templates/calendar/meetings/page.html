@@ -3,6 +3,7 @@
 {% block content %}
 <h1 class="page-title">Планёрка: {{ event.title }}</h1>
 <p><a href="/meetings/events/{{ event.pk }}/">Карточка встречи</a> · Статус: <strong>{{ meeting.get_state_display }}</strong></p>
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
 {% if event.state == "cancelled" %}<div class="alert alert-warning" role="alert">Встреча отменена: планёрка только для чтения.</div>{% endif %}
 <div class="d-flex gap-2 mb-3">
   {% if can_start %}<form method="post" action="/meetings/{{ meeting.pk }}/state/">{% csrf_token %}<input type="hidden" name="state" value="ongoing"><button class="btn btn-primary">Начать собрание</button></form>{% endif %}
@@ -17,8 +18,12 @@
     {% if item.responsible %} · {{ item.responsible.full_name }}{% endif %}
     {% if item.due_date %} · до {{ item.due_date|date:"d.m.Y" }}{% endif %}
     {% if item.task_number %} · <a href="/tasks/{{ item.task_number }}/">задача №{{ item.task_number }}</a>{% endif %}
+    {% if item.done %} · <span class="badge text-bg-success">исполнено</span>{% endif %}
     {% if editable %}
     <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/task/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Сделать задачей</button></form>
+    <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/move/" class="d-inline">{% csrf_token %}<input type="hidden" name="direction" value="-1"><button class="btn btn-sm btn-outline-secondary">↑</button></form>
+    <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/move/" class="d-inline">{% csrf_token %}<input type="hidden" name="direction" value="1"><button class="btn btn-sm btn-outline-secondary">↓</button></form>
+    <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/done/" class="d-inline">{% csrf_token %}<input type="hidden" name="done" value="{% if item.done %}0{% else %}1{% endif %}"><button class="btn btn-sm btn-outline-success">{% if item.done %}Снять отметку{% else %}Исполнено{% endif %}</button></form>
     <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/delete/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Удалить</button></form>
     {% endif %}
   </li>
@@ -29,6 +34,7 @@
   {% csrf_token %}
   <input class="form-control" name="title" maxlength="300" placeholder="Вопрос повестки" required>
   <textarea class="form-control" name="description" maxlength="2000" rows="2" placeholder="Описание"></textarea>
+  <select class="form-select" name="responsible"><option value="">Ответственный не назначен</option>{% for person in people %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}</select>
   <input class="form-control" type="date" name="due_date">
   <button class="btn btn-outline-primary">Добавить вопрос</button>
 </form>
@@ -36,7 +42,9 @@
 <h2 class="h4 mt-4">Протокол</h2>
 <ul class="list-group" data-protocol>
   {% for item in protocol %}
-  <li class="list-group-item">{% if item.outside %}<span class="badge text-bg-light">вне повестки</span> {% endif %}{{ item.text }}</li>
+  <li class="list-group-item">{% if item.outside %}<span class="badge text-bg-light">вне повестки</span> {% endif %}{{ item.text }}
+    {% if editable %}<form method="post" action="/meetings/{{ meeting.pk }}/protocol/{{ item.pk }}/delete/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Удалить</button></form>{% endif %}
+  </li>
   {% endfor %}
 </ul>
 {% if editable %}
