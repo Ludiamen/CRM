@@ -139,3 +139,37 @@ def test_bus_answer_carries_status_not_comment(django_capture_on_commit_callback
         bus.unsubscribe("calendar.invitation_answered", handler)
     assert seen and seen[0]["status"] == "maybe" and seen[0]["answer_count"] == 1
     assert "participant_ids" not in seen[0] and "Секретный комментарий" not in str(seen[0])
+
+
+def test_organizer_direct_answer_is_forbidden(client):
+    from tests import support
+
+    owner, _, event = _event_with_guest()
+    row = event.participants.get(status="organizer")
+    support.login(client, owner)
+    assert client.post(f"/meetings/participants/{row.pk}/answer/", {"status": "accepted"}).status_code == 403
+
+
+def test_answer_get_is_404(client):
+    from tests import support
+
+    _, guest, event = _event_with_guest()
+    row = event.participants.get(user=guest)
+    support.login(client, guest)
+    assert client.get(f"/meetings/participants/{row.pk}/answer/").status_code == 404
+
+
+def test_change_resets_accepted_and_maybe_but_not_declined():
+    from apps.calendar.services import events, participants
+
+    owner, guest, event = _event_with_guest()
+    third = support.make_employee()
+    event.participants.create(user=third, status="declined")
+    participants.answer(guest, event, "accepted")
+    from datetime import timedelta
+
+    events.update_event(owner, event, expected_revision=event.revision,
+                        start_at=event.start_at + timedelta(hours=1),
+                        end_at=event.end_at + timedelta(hours=1))
+    assert event.participants.get(user=guest).status == "pending"
+    assert event.participants.get(user=third).status == "declined"

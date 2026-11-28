@@ -81,3 +81,23 @@ def test_cancelled_kind_stays_relevant_after_cancel(django_capture_on_commit_cal
     assert not invitation.still_relevant(guest.pk, ref)
     stranger = support.make_employee()
     assert not kind.still_relevant(stranger.pk, ref)
+
+
+def test_only_new_invited_are_notified(django_capture_on_commit_callbacks):
+    from apps.calendar.services import participants
+    from apps.notify.models import Notification
+
+    owner, guest, event = _event()
+    with django_capture_on_commit_callbacks(execute=True):
+        participants.invite(owner, event, user_ids=[guest.pk])
+        participants.invite(owner, event, user_ids=[guest.pk])
+    assert Notification.objects.filter(kind="calendar.invitation", user=guest).count() == 1
+
+
+def test_external_text_has_no_details():
+    from apps.calendar import notify_kinds
+
+    texts = {kind.code: kind.external_text for kind in notify_kinds.notification_kinds()}
+    assert texts == {"calendar.invitation": "Вас пригласили на встречу",
+                     "calendar.changed": "Встреча изменена",
+                     "calendar.cancelled": "Встреча отменена"}

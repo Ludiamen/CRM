@@ -8,7 +8,7 @@ from apps.core.views.common import flash, render_page
 
 from ..forms import EventForm
 from ..models import Event
-from ..services import access, events, participants
+from ..services import access, availability, events, participants
 from ..services.errors import CalendarError
 
 
@@ -32,7 +32,7 @@ FIELD_MAP = {"start_at": "start_time", "end_at": "end_time", "recurrence": "recu
              "place": "place", "expected_revision": "expected_revision"}
 
 
-def _save(form, actor, *, event=None):
+def _save(form, actor, *, event=None, request=None):
     data = form.cleaned_data
     common = dict(
         title=data["title"], description=data["description"], place=data["place"],
@@ -50,6 +50,9 @@ def _save(form, actor, *, event=None):
         participants.invite(actor, event, user_ids=wanted)
     if data.get("units"):
         participants.invite(actor, event, unit_ids=[unit.pk for unit in data["units"]])
+    people = list(event.participants.exclude(user_id=actor.pk).values_list("user_id", flat=True))
+    if availability.conflicts(actor, people, event.start_at, event.end_at, exclude_event=event):
+        flash(request, "Не все приглашённые участники доступны в указанный период.", info=True)
     return event
 
 
@@ -58,7 +61,7 @@ def event_new(request):
     form = EventForm(request.POST or None, actor=request.user)
     if request.method == "POST" and form.is_valid():
         try:
-            event = _save(form, request.user)
+            event = _save(form, request.user, request=request)
         except CalendarError as error:
             if error.code == "stale":
                 return HttpResponse("Событие изменено, обновите страницу.", status=409)
@@ -90,7 +93,7 @@ def event_edit(request, pk):
     form = EventForm(request.POST or None, actor=request.user, event=event)
     if request.method == "POST" and form.is_valid():
         try:
-            event = _save(form, request.user, event=event)
+            event = _save(form, request.user, event=event, request=request)
         except CalendarError as error:
             if error.code == "stale":
                 event.refresh_from_db()

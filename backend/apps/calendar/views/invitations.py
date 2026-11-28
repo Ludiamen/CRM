@@ -25,13 +25,13 @@ def answer(request, pk):
     from apps.core.views.common import flash
 
     from ..models import EventParticipant
-    from ..services import participants
+    from ..services import access, participants
     from ..services.errors import CalendarError
 
     if request.method != "POST":
         raise Http404
     row = get_object_or_404(EventParticipant.objects.select_related("event", "event__calendar"), pk=pk)
-    if row.user_id != request.user.pk:
+    if row.user_id != request.user.pk or not access.can_answer(request.user, row.event):
         raise PermissionDenied
     try:
         participants.answer(request.user, row.event, request.POST.get("status", ""),
