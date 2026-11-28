@@ -1,9 +1,37 @@
-"""Русские подписи журнала встреч (PLAN-016, T-16011; заготовка T-16004).
+"""Русские подписи журнала встреч (PLAN-016, T-16011).
 
-Наполняется в T-16011: создание, изменение, отмена, ответ, состояние собрания, повестка, протокол и
-задача из пункта. В журнал не попадают название, место, состав участников и комментарий.
+В журнал не попадают название, описание, место, состав участников и комментарий ответа.
 """
+
+LABELS = {
+    "calendar.event_created": "Встреча создана",
+    "calendar.event_changed": "Встреча изменена",
+    "calendar.event_cancelled": "Встреча отменена",
+    "calendar.answer": "Ответ на приглашение",
+    "calendar.meeting_state": "Состояние планёрки изменено",
+    "calendar.agenda_changed": "Повестка планёрки изменена",
+    "calendar.protocol_changed": "Протокол планёрки изменён",
+    "calendar.task_from_agenda": "Задача из повестки создана",
+}
+FIELDS = {
+    "calendar_kind": "вид календаря",
+    "start_at": "начало",
+    "recurrence": "повтор",
+    "revision": "ревизия",
+    "changed": "изменённые поля",
+    "reason": "есть причина",
+    "status": "ответ",
+    "state": "состояние",
+    "position": "порядок",
+    "task_number": "номер задачи",
+}
+OBJECT_TYPES = {
+    "calendar.event": "встреча",
+    "calendar.meeting": "планёрка",
+    "calendar.agenda": "пункт повестки",
+    "calendar.protocol": "пункт протокола",
+}
 
 
 def audit_labels() -> dict:
-    return {"actions": {}, "fields": {}, "object_types": {}, "values": {}}
+    return {"actions": dict(LABELS), "fields": dict(FIELDS), "object_types": dict(OBJECT_TYPES), "values": {}}

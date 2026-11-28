@@ -5,7 +5,7 @@
 """
 import pytest
 
-pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 2: реализация ещё не начата", strict=True)]
+pytestmark = pytest.mark.django_db
 
 
 def test_lazy_personal_calendar():
@@ -16,3 +16,15 @@ def test_lazy_personal_calendar():
     calendar = calendars.for_user(user)
     assert calendar.kind == "user" and calendar.owner_user_id == user.pk
     assert calendars.for_user(user).pk == calendar.pk
+
+
+def test_company_and_unit_calendars_are_single():
+    from apps.calendar.services import calendars
+    from tests import support_org
+
+    company = calendars.for_company()
+    assert calendars.for_company().pk == company.pk
+    unit = support_org.make_unit("Отдел календаря")
+    first = calendars.for_unit(unit)
+    assert calendars.for_unit(unit).pk == first.pk
+    assert first.kind == "unit" and first.owner_unit_id == unit.pk

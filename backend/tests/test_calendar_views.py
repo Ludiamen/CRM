@@ -42,3 +42,74 @@ def test_menu_has_vstrechi_and_keeps_working_calendar():
         ("Встречи", "/meetings/", 3)]
     working = [item for item in org_extensions.menu_items() if item["title"] == "Календарь"]
     assert working and working[0]["url"] == "/calendar/"
+
+
+def _client(user):
+    from tests import support
+
+    return support.logged_in(user)
+
+
+def _form(**over):
+    data = {"kind": "user", "title": "Встреча", "description": "", "place": "Кабинет",
+            "date": "2026-12-01", "start_time": "10:00", "end_time": "11:00",
+            "recurrence": "none", "recurrence_until": "", "participants": [], "units": []}
+    data.update(over)
+    return data
+
+
+def test_event_is_created_from_form():
+    from apps.calendar.models import Event
+
+    user = support.make_employee()
+    client = _client(user)
+    response = client.post("/meetings/events/new/", _form())
+    assert response.status_code == 302
+    event = Event.objects.get(title="Встреча")
+    assert response["Location"] == f"/meetings/events/{event.pk}/"
+    assert event.organizer_id == user.pk
+
+
+def test_stranger_cannot_open_event_card():
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    stranger = support.make_employee()
+    start = __import__("datetime").datetime(2026, 12, 1, 10, 0,
+                                            tzinfo=__import__("zoneinfo").ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Личное", start_at=start,
+                                end_at=start.replace(hour=11))
+    response = _client(stranger).get(f"/meetings/events/{event.pk}/")
+    assert response.status_code == 403
+
+
+def test_invitations_page_lists_pending_invitation():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.models import EventParticipant
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    guest = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Приглашение", start_at=start,
+                                end_at=start.replace(hour=11))
+    EventParticipant.objects.create(event=event, user=guest, status="pending")
+    response = _client(guest).get("/meetings/invitations/")
+    assert response.status_code == 200 and "Приглашение" in response.content.decode()
+
+
+def test_series_card_warns_about_whole_series():
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Серия", start_at=start,
+                                end_at=start.replace(hour=11), recurrence_rule="weekly",
+                                recurrence_until=date(2027, 1, 1))
+    response = _client(owner).get(f"/meetings/events/{event.pk}/")
+    assert "всем вхождениям" in response.content.decode()

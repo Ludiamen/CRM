@@ -1,0 +1,31 @@
+{% extends layout %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ event.title }}</h1>
+{% if event.state == "cancelled" %}<div class="alert alert-warning" role="alert">Встреча отменена{% if event.cancel_reason %}: {{ event.cancel_reason }}{% endif %}.</div>{% endif %}
+{% if event.recurrence != "none" %}<div class="alert alert-info" role="status">Это повторяющаяся встреча: правка и отмена относятся ко всем вхождениям.</div>{% endif %}
+<dl class="row" data-event-card>
+  <dt class="col-sm-3">Начало</dt><dd class="col-sm-9">{{ event.start_at|date:"d.m.Y H:i" }}{% if event.all_day %} (весь день){% endif %}</dd>
+  <dt class="col-sm-3">Конец</dt><dd class="col-sm-9">{{ event.end_at|date:"d.m.Y H:i" }}</dd>
+  <dt class="col-sm-3">Место</dt><dd class="col-sm-9">{{ event.place|default:"—" }}</dd>
+  <dt class="col-sm-3">Организатор</dt><dd class="col-sm-9">{{ event.organizer.full_name }}</dd>
+  <dt class="col-sm-3">Описание</dt><dd class="col-sm-9">{{ event.description|linebreaksbr|default:"—" }}</dd>
+</dl>
+<h2 class="h4">Участники</h2>
+<ul class="list-group" data-participants>
+  {% for row in participants %}
+  <li class="list-group-item d-flex justify-content-between">
+    <span>{{ row.user.full_name }}</span><span class="badge text-bg-light">{{ row.get_status_display }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% if can_edit and event.state == "active" %}
+<div class="d-flex gap-2 mt-3">
+  <a class="btn btn-outline-primary" href="/meetings/events/{{ event.pk }}/edit/">Изменить</a>
+  <form method="post" action="/meetings/events/{{ event.pk }}/cancel/">{% csrf_token %}
+    <input class="form-control form-control-sm" name="reason" maxlength="300" placeholder="Причина отмены">
+    <button class="btn btn-outline-danger" type="submit">Отменить встречу</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

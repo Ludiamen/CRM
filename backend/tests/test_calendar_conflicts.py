@@ -1,26 +1,33 @@
-"""FR-906: контрактные тесты среза 016 (этап 2).
+"""FR-906: пересечения — предупреждение, не запрет (этап 2)."""
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-До реализации этапа помечены `xfail`: тест падает по причине отсутствия службы, а не синтаксиса.
-После задачи этапа маркер снимается вместе с реализацией.
-"""
 import pytest
-from django.utils import timezone
 
-pytestmark = [pytest.mark.django_db, pytest.mark.xfail(reason="этап 2: реализация ещё не начата", strict=True)]
+from tests import support
+
+pytestmark = pytest.mark.django_db
 
 
 def test_conflict_is_warning_not_error():
-    from apps.calendar.services import availability
-    from tests import support
+    from apps.calendar.services import availability, events
 
     actor = support.make_employee()
     guest = support.make_employee()
-    now = timezone.now()
-    Calendar, Event, Participant = (support.model("calendar.Calendar"), support.model("calendar.Event"),
-                                     support.model("calendar.EventParticipant"))
-    for owner, title in ((actor, "Организатор"), (guest, "Другая встреча")):
-        calendar = Calendar.objects.create(kind="user", owner_user=owner)
-        event = Event.objects.create(calendar=calendar, title=title, start_at=now,
-                                     end_at=now + timezone.timedelta(hours=1), organizer=owner)
-        Participant.objects.create(event=event, user=guest, status="accepted")
-    assert availability.conflicts(actor, [guest.pk], now, now + timezone.timedelta(hours=2))
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    first = events.create_event(actor, kind="user", title="Своя", start_at=start,
+                                end_at=start.replace(hour=11))
+    support.model("calendar.EventParticipant").objects.create(event=first, user=guest, status="accepted")
+    assert availability.conflicts(actor, [guest.pk], start, start.replace(hour=12))
+
+
+def test_declined_meeting_does_not_conflict():
+    from apps.calendar.services import availability, events
+
+    actor = support.make_employee()
+    guest = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(actor, kind="user", title="Своя", start_at=start,
+                                end_at=start.replace(hour=11))
+    support.model("calendar.EventParticipant").objects.create(event=event, user=guest, status="declined")
+    assert availability.conflicts(actor, [guest.pk], start, start.replace(hour=12)) == []

@@ -1,0 +1,18 @@
+{% extends layout %}
+{% block title %}Приглашения{% endblock %}
+{% block content %}
+<h1 class="page-title">Приглашения</h1>
+{% if rows %}
+<ul class="list-group" data-invitations>
+  {% for row in rows %}
+  <li class="list-group-item">
+    <a href="/meetings/events/{{ row.event.pk }}/">{{ row.event.title }}</a>
+    <span class="text-muted">{{ row.event.start_at|date:"d.m.Y H:i" }}</span>
+    <span class="badge text-bg-light">{{ row.get_status_display }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-muted" data-empty-state="invitations">Приглашений нет.</p>
+{% endif %}
+{% endblock %}

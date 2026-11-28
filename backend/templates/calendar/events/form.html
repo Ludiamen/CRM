@@ -1,0 +1,22 @@
+{% extends layout %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ title }}</h1>
+{% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<form method="post" action="" class="vstack gap-3" data-event-form>
+  {% csrf_token %}
+  {% for field in form %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+    {% for error in field.errors %}<div class="invalid-feedback d-block" role="alert">{{ error }}</div>{% endfor %}
+  </div>
+  {% endfor %}
+  <p class="text-muted">Повтор относится ко всей серии: правка и отмена меняют все вхождения.</p>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    {% if event %}<a class="btn btn-outline-secondary" href="/meetings/events/{{ event.pk }}/">Отмена</a>{% endif %}
+  </div>
+</form>
+{% endblock %}
