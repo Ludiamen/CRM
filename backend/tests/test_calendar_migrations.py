@@ -102,6 +102,31 @@ def test_agenda_and_protocol_positions_are_unique():
         ProtocolItem.objects.create(meeting=meeting, position=1, text="Дубль")
 
 
+def test_agenda_task_number_is_positive():
+    from django.utils import timezone
+
+    from apps.calendar.models import AgendaItem, Calendar, Event, Meeting
+
+    user = factories.make_user()
+    calendar = Calendar.objects.create(kind="user", owner_user=user)
+    now = timezone.now()
+    event = Event.objects.create(calendar=calendar, title="Планёрка", start_at=now,
+                                 end_at=now + timezone.timedelta(hours=1), organizer=user)
+    meeting = Meeting.objects.create(event=event)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        AgendaItem.objects.create(meeting=meeting, position=1, title="Вопрос", task_number=0)
+
+
+def test_meetings_permission_migration_is_reversible():
+    import importlib
+
+    from django.db import migrations as migration_ops
+
+    module = importlib.import_module("apps.core.migrations.0019_meetings_permission")
+    runtime = [op for op in module.Migration.operations if isinstance(op, migration_ops.RunPython)]
+    assert runtime and runtime[0].reverse_code is not None
+
+
 def test_calendar_migration_has_no_irreversible_operations():
     import importlib
 

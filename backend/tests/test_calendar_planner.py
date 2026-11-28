@@ -16,5 +16,12 @@ def test_busy_intervals_are_half_open():
 
     actor = support.make_employee()
     start = timezone.now().replace(hour=9, minute=0, second=0, microsecond=0)
+    event = support.model("calendar.Event").objects.create(
+        calendar=support.model("calendar.Calendar").objects.create(kind="user", owner_user=actor),
+        title="Встреча", start_at=start + timezone.timedelta(hours=2),
+        end_at=start + timezone.timedelta(hours=3), organizer=actor)
+    support.model("calendar.EventParticipant").objects.create(event=event, user=actor, status="accepted")
     result = availability.busy(actor, [actor.pk], start, start + timezone.timedelta(days=1))
-    assert isinstance(result, dict)
+    intervals = result[actor.pk]
+    assert any(from_at <= start + timezone.timedelta(hours=2) and to_at >= start + timezone.timedelta(hours=3)
+               for from_at, to_at in intervals)

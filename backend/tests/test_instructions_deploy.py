@@ -200,7 +200,7 @@ def test_cron_has_27_registers_and_three_instructions_jobs():
 
 def test_menu_has_two_items_with_orders_three_and_sixty_six():
     """План: «Поручения» — `order` 3, право `instructions.use`; «Настройки поручений» — `order` 66, право
-    `settings.portal`; у администратора двадцать пунктов."""
+    `settings.portal`; у администратора двадцать четыре пункта."""
     from apps.core import extensions
     from apps.core.services import permissions
 
@@ -254,7 +254,7 @@ def test_nginx_has_four_25m_locations_and_instructions_proxy_directives():
 # --- права, Purpose, нагрузка, язык --------------------------------------------------------------
 
 def test_permissions_and_purpose_are_installed():
-    """FR-702, FR-703, NFR-722: два права поручений и назначение `instruction` — последними; всего прав 25 (срезы 001–011)."""
+    """FR-702, FR-703, NFR-722: два права поручений и назначение `instruction` — последними; всего прав 26 (срезы 001–011)."""
     from apps.core.models.files import StoredFile
 
     Permission = support.model("core.Permission")

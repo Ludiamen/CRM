@@ -524,7 +524,7 @@ def test_eligible_assignees_queue_people_plus_all_holders_without_dismissed():
 # --- права ---------------------------------------------------------------------------------------------
 
 def test_all_tickets_and_manage_rights_only_for_portal_admin_after_install():
-    """FR-233, FR-275: после установки оба права есть у «Администратора портала» (двадцать четыре кода, срезы 001–011
+    """FR-233, FR-275: после установки оба права есть у «Администратора портала» (двадцать пять кодов, срезы 001–011
     без `servicedesk.reports`), у остальных нет."""
     from apps.core.services import roles
     from tests.support_feed import PERMISSIONS_007
