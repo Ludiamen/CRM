@@ -42,4 +42,39 @@ def invite(actor, event, *, user_ids=(), unit_ids=()) -> list:
             row.answered_at = None
             row.save(update_fields=["status", "answered_at"])
             added.append(row)
+    if added:
+        from . import notify
+
+        notify.after(event, notify.invitation, [row.user_id for row in added])
     return added
+
+
+@transaction.atomic
+def answer(actor, event, status: str, comment: str = ""):
+    """Ответ приглашённого: «Да», «Нет» или «Возможно» с коротким комментарием."""
+    from django.utils import timezone
+
+    from apps.core.services import audit
+
+    from ..models import EventParticipant
+    from . import events_bus, notify
+
+    if status not in (EventParticipant.Status.ACCEPTED, EventParticipant.Status.MAYBE,
+                      EventParticipant.Status.DECLINED):
+        raise CalendarError("status_unknown", "Неизвестный ответ на приглашение.")
+    event = type(event).objects.select_for_update().select_related("calendar").get(pk=event.pk)
+    if not access.can_answer(actor, event):
+        raise CalendarError("forbidden", "Ответить можно только на действующее приглашение.")
+    row = EventParticipant.objects.select_for_update().get(event=event, user=actor)
+    text = (comment or "").strip()
+    if len(text) > 500:
+        raise CalendarError("comment_too_long", "Комментарий длиннее 500 знаков.", "comment")
+    row.status = status
+    row.comment = text
+    row.answered_at = timezone.now()
+    row.answer_count += 1
+    row.save(update_fields=["status", "comment", "answered_at", "answer_count"])
+    audit.record("calendar.answer", actor=actor, object_type="calendar.event", object_id=event.pk,
+                 after={"status": status, "answer_count": row.answer_count})
+    events_bus.answered(row, actor=actor)
+    return row

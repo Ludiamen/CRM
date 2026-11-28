@@ -12,4 +12,5 @@ urlpatterns = [
     path("meetings/events/<int:pk>/edit/", events.event_edit, name="event_edit"),
     path("meetings/events/<int:pk>/cancel/", events.event_cancel, name="event_cancel"),
     path("meetings/invitations/", invitations.invitations, name="invitations"),
+    path("meetings/events/<int:pk>/answer/", invitations.answer, name="answer"),
 ]

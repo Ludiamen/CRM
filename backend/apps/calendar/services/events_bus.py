@@ -38,3 +38,11 @@ def cancelled(event, *, actor) -> None:
     data.update(kind="cancelled", actor_id=getattr(actor, "pk", None), changed=[])
     data["dedupe_key"] = f"{data['event_id']}:cancelled"
     bus.publish("calendar.event_cancelled", **data)
+
+
+def answered(row, *, actor) -> None:
+    data = _common(row.event)
+    data.update(kind="answered", actor_id=getattr(actor, "pk", None), participant_id=row.user_id,
+                status=row.status, answer_count=row.answer_count)
+    data["dedupe_key"] = f"calendar-answer:{row.pk}:{row.answer_count}"
+    bus.publish("calendar.invitation_answered", **data)

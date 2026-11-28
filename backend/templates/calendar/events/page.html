@@ -19,6 +19,18 @@
   </li>
   {% endfor %}
 </ul>
+{% if can_answer %}
+<form method="post" action="/meetings/events/{{ event.pk }}/answer/" class="vstack gap-2 mt-3" data-answer-form>
+  {% csrf_token %}
+  <label class="form-label" for="answer-comment">Ваш комментарий</label>
+  <input class="form-control" id="answer-comment" name="comment" maxlength="500" placeholder="Короткий комментарий к решению">
+  <div class="d-flex gap-2">
+    <button class="btn btn-success" name="status" value="accepted">Да</button>
+    <button class="btn btn-outline-secondary" name="status" value="maybe">Возможно</button>
+    <button class="btn btn-outline-danger" name="status" value="declined">Нет</button>
+  </div>
+</form>
+{% endif %}
 {% if can_edit and event.state == "active" %}
 <div class="d-flex gap-2 mt-3">
   <a class="btn btn-outline-primary" href="/meetings/events/{{ event.pk }}/edit/">Изменить</a>

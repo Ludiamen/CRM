@@ -150,6 +150,9 @@ def update_event(actor, event: Event, *, expected_revision: int, **fields) -> Ev
     audit.record("calendar.event_changed", actor=actor, object_type="calendar.event", object_id=event.pk,
                  before={"changed": changed}, after={"revision": event.revision, "changed": changed})
     events_bus.changed(event, actor=actor, changed=changed)
+    from . import notify
+
+    notify.after(event, notify.changed, actor=actor, changed_fields=changed)
     return event
 
 
@@ -171,4 +174,7 @@ def cancel_event(actor, event: Event, *, reason: str = "") -> Event:
     audit.record("calendar.event_cancelled", actor=actor, object_type="calendar.event", object_id=event.pk,
                  after={"revision": event.revision, "reason": bool(reason)})
     events_bus.cancelled(event, actor=actor)
+    from . import notify
+
+    notify.after(event, notify.cancelled, actor=actor)
     return event
