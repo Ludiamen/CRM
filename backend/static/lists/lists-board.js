@@ -34,7 +34,10 @@
           else window.alert("Не удалось перенести запись");
         });
       }
-      return response.text().then(replaceBoard);
+      return response.text().then(function (html) {
+        if (html.indexOf('role="alert"') >= 0) window.location.reload();
+        else replaceBoard(html);
+      });
     });
   }
 

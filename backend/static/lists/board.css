@@ -4,3 +4,5 @@
 .lists-board-cards { display: flex; flex-direction: column; gap: .5rem; min-height: 2rem; }
 .lists-board-card { background: #fff; border: 1px solid #dee2e6; border-radius: .375rem; padding: .5rem; cursor: grab; }
 @media (max-width: 576px) { .lists-board-column { flex-basis: 15rem; } }
+[data-lists-board-page] { max-width: 100%; min-width: 0; overflow-x: hidden; }
+.lists-board { width: 100%; max-width: 100%; min-width: 0; }
