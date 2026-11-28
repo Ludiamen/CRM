@@ -1,0 +1,50 @@
+{% extends layout %}
+{% block title %}Планёрка: {{ event.title }}{% endblock %}
+{% block content %}
+<h1 class="page-title">Планёрка: {{ event.title }}</h1>
+<p><a href="/meetings/events/{{ event.pk }}/">Карточка встречи</a> · Статус: <strong>{{ meeting.get_state_display }}</strong></p>
+{% if event.state == "cancelled" %}<div class="alert alert-warning" role="alert">Встреча отменена: планёрка только для чтения.</div>{% endif %}
+<div class="d-flex gap-2 mb-3">
+  {% if can_start %}<form method="post" action="/meetings/{{ meeting.pk }}/state/">{% csrf_token %}<input type="hidden" name="state" value="ongoing"><button class="btn btn-primary">Начать собрание</button></form>{% endif %}
+  {% if can_finish %}<form method="post" action="/meetings/{{ meeting.pk }}/state/">{% csrf_token %}<input type="hidden" name="state" value="finished"><button class="btn btn-primary">Завершить собрание</button></form>{% endif %}
+  {% if can_resume %}<form method="post" action="/meetings/{{ meeting.pk }}/state/">{% csrf_token %}<input type="hidden" name="state" value="ongoing"><button class="btn btn-outline-primary">Возобновить собрание</button></form>{% endif %}
+</div>
+<h2 class="h4">Повестка</h2>
+<ul class="list-group" data-agenda>
+  {% for item in agenda %}
+  <li class="list-group-item">
+    <strong>{{ item.position }}. {{ item.title }}</strong>
+    {% if item.responsible %} · {{ item.responsible.full_name }}{% endif %}
+    {% if item.due_date %} · до {{ item.due_date|date:"d.m.Y" }}{% endif %}
+    {% if item.task_number %} · <a href="/tasks/{{ item.task_number }}/">задача №{{ item.task_number }}</a>{% endif %}
+    {% if editable %}
+    <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/task/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Сделать задачей</button></form>
+    <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/delete/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Удалить</button></form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if editable %}
+<form method="post" action="/meetings/{{ meeting.pk }}/agenda/" class="vstack gap-2 mt-3" data-agenda-form>
+  {% csrf_token %}
+  <input class="form-control" name="title" maxlength="300" placeholder="Вопрос повестки" required>
+  <textarea class="form-control" name="description" maxlength="2000" rows="2" placeholder="Описание"></textarea>
+  <input class="form-control" type="date" name="due_date">
+  <button class="btn btn-outline-primary">Добавить вопрос</button>
+</form>
+{% endif %}
+<h2 class="h4 mt-4">Протокол</h2>
+<ul class="list-group" data-protocol>
+  {% for item in protocol %}
+  <li class="list-group-item">{% if item.outside %}<span class="badge text-bg-light">вне повестки</span> {% endif %}{{ item.text }}</li>
+  {% endfor %}
+</ul>
+{% if editable %}
+<form method="post" action="/meetings/{{ meeting.pk }}/protocol/" class="vstack gap-2 mt-3" data-protocol-form>
+  {% csrf_token %}
+  <textarea class="form-control" name="text" maxlength="4000" rows="2" placeholder="Пункт протокола" required></textarea>
+  <label class="form-check"><input class="form-check-input" type="checkbox" name="outside" value="1"> Вопрос вне повестки</label>
+  <button class="btn btn-outline-primary">Добавить пункт протокола</button>
+</form>
+{% endif %}
+{% endblock %}

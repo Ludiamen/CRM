@@ -58,9 +58,9 @@ def _save(form, actor, *, event=None, request=None):
     if event.recurrence != "none" and event.recurrence_until:
         until = event.recurrence_until + timedelta(days=1)
         warning_end = datetime.combine(until, time(0, 0), tzinfo=ZoneInfo("Europe/Moscow"))
-        warning_end = min(warning_end, event.start_at + timedelta(days=366))
+        warning_end = min(warning_end, event.start_at + timedelta(days=367))
     busy = availability.busy(actor, people, event.start_at, warning_end, exclude_event=event,
-                             max_window_days=366)
+                             max_window_days=367)
     if any(busy.values()):
         flash(request, "Не все приглашённые участники доступны в указанный период.", info=True)
     return event
@@ -89,6 +89,7 @@ def event_card(request, pk):
     return render_page(request, "calendar/events/page.html", {
         "event": event, "participants": event.participants.select_related("user").order_by("invited_at", "pk"),
         "my_participation": event.participants.filter(user=request.user).first(),
+        "meeting": getattr(event, "meeting", None),
         "can_edit": access.can_edit_event(request.user, event),
         "can_answer": access.can_answer(request.user, event),
         "nav_active": "calendar"})

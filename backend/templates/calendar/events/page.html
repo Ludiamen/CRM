@@ -32,6 +32,10 @@
   </div>
 </form>
 {% endif %}
+{% if meeting %}<p class="mt-3"><a class="btn btn-outline-primary" href="/meetings/{{ meeting.pk }}/">Открыть планёрку</a></p>
+{% elif can_edit and event.state == "active" %}
+<form method="post" action="/meetings/events/{{ event.pk }}/meeting/" class="mt-3">{% csrf_token %}<button class="btn btn-outline-primary">Сделать планёркой</button></form>
+{% endif %}
 {% if can_edit and event.state == "active" %}
 <div class="d-flex gap-2 mt-3">
   <a class="btn btn-outline-primary" href="/meetings/events/{{ event.pk }}/edit/">Изменить</a>
