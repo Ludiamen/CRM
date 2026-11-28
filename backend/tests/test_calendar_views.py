@@ -22,14 +22,25 @@ def test_calendar_path_stays_with_working_calendar():
     assert resolve("/meetings/").view_name == "calendar:index"
 
 
-@pytest.mark.xfail(reason="этап 6: сетка месяца", strict=True)
-def test_month_grid_query_budget(client, django_assert_num_queries):
+def test_month_grid_query_budget(client):
+    """NFR-755: запросы самого календаря, без оболочки портала (меню, счётчики)."""
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.calendar.views import grid
     from tests import support
 
     user = support.make_employee()
     support.login(client, user)
-    with django_assert_num_queries(12):
-        response = client.get("/meetings/?view=month")
+    start = datetime(2026, 12, 1, 0, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    end = datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    with CaptureQueriesContext(connection) as queries:
+        list(grid._visible(user, start, end))
+    assert len(queries) <= 12
+    response = client.get("/meetings/?view=month")
     assert response.status_code == 200 and "Месяц" in response.content.decode()
 
 
@@ -342,3 +353,31 @@ def test_max_series_form_does_not_error_after_save():
                                    _form(recurrence="daily", recurrence_until="2027-12-01"))
     assert response.status_code == 302
     assert Event.objects.filter(title="Встреча", recurrence="daily").count() == 1
+
+
+def test_month_grid_shows_own_and_company_events():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+    from tests import support
+
+    owner = support.make_employee()
+    manager = support.make_with_permissions("meetings.manage")
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    events.create_event(owner, kind="user", title="Личная встреча", start_at=start,
+                        end_at=start.replace(hour=11))
+    events.create_event(manager, kind="company", title="Общее собрание", start_at=start,
+                        end_at=start.replace(hour=11))
+    page = _client(owner).get("/meetings/?view=month&date=2026-12-01")
+    body = page.content.decode()
+    assert page.status_code == 200 and "Личная встреча" in body and "Общее собрание" in body
+
+
+def test_week_view_and_day_panel():
+    from tests import support
+
+    user = support.make_employee()
+    page = _client(user).get("/meetings/?view=week&date=2026-12-01")
+    assert page.status_code == 200
+    assert "Месяц" in page.content.decode() and page.content.decode().count("meeting-day") >= 7
