@@ -39,3 +39,14 @@ def test_t16_mobile_card_and_meeting(admin_page):
     page.click("text=Сделать планёркой")
     expect(page.locator("[data-agenda]")).to_be_visible()
     assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_t16_mobile_keyboard_focus_is_visible(admin_page):
+    page = admin_page
+    page.set_viewport_size({"width": 360, "height": 640})
+    page.goto("/meetings/events/new/")
+    page.keyboard.press("Tab")
+    focused = page.evaluate("() => document.activeElement && document.activeElement.tagName")
+    assert focused not in (None, "BODY")
+    outline = page.evaluate("() => getComputedStyle(document.activeElement).outlineStyle")
+    assert outline != "none"

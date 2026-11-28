@@ -460,3 +460,44 @@ def test_declined_is_hidden_even_for_own_unit_and_company():
     EventParticipant.objects.create(event=event, user=member, status="declined")
     assert "Скрыть отклонившемуся" not in support.logged_in(member).get(
         "/meetings/?view=month&date=2026-12-01").content.decode()
+
+
+def test_other_declined_does_not_hide_event_from_organizer_or_accepted():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.models import EventParticipant
+    from apps.calendar.services import events
+    from tests import support
+
+    owner = support.make_employee()
+    accepted = support.make_employee()
+    declined = support.make_employee()
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    event = events.create_event(owner, kind="user", title="Видна всем кроме отказавшегося", start_at=start,
+                                end_at=start.replace(hour=11))
+    EventParticipant.objects.create(event=event, user=accepted, status="accepted")
+    EventParticipant.objects.create(event=event, user=declined, status="declined")
+    for person in (owner, accepted):
+        assert "Видна всем кроме отказавшегося" in support.logged_in(person).get(
+            "/meetings/?view=month&date=2026-12-01").content.decode()
+    assert "Видна всем кроме отказавшегося" not in support.logged_in(declined).get(
+        "/meetings/?view=month&date=2026-12-01").content.decode()
+
+
+def test_day_panel_shows_selected_event_and_empty_state():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.services import events
+    from tests import support
+
+    owner = support.make_employee()
+    start = datetime(2026, 12, 2, 10, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    events.create_event(owner, kind="user", title="Панель дня", start_at=start,
+                        end_at=start.replace(hour=11))
+    client = support.logged_in(owner)
+    page = client.get("/meetings/?view=month&date=2026-12-02")
+    assert "Панель дня" in page.content.decode() and "data-selected-day" in page.content.decode()
+    empty = client.get("/meetings/?view=month&date=2026-12-05")
+    assert "Событий нет" in empty.content.decode()

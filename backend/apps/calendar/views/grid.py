@@ -34,6 +34,8 @@ def _window(view: str, anchor: date):
 
 
 def _visible(actor, start_at, end_at):
+    from ..models import EventParticipant
+
     units = structure.unit_chain_ids(actor) | structure.managed_units(actor)
     condition = (Q(calendar__kind=Calendar.Kind.COMPANY)
                  | Q(calendar__kind=Calendar.Kind.USER, calendar__owner_user=actor)
@@ -46,7 +48,8 @@ def _visible(actor, start_at, end_at):
                        & (Q(recurrence_until__isnull=True)
                           | Q(recurrence_until__gte=start_at.astimezone(MOSCOW).date()))))
             .filter(condition)
-            .exclude(participants__user=actor, participants__status="declined")
+            .exclude(pk__in=EventParticipant.objects.filter(user=actor, status="declined")
+                     .values("event_id"))
             .select_related("calendar", "organizer").distinct())
 
 
