@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from apps.core.services import audit
 
-from ..models import AgendaItem, Meeting, ProtocolItem
+from ..models import AgendaItem, Event, Meeting, ProtocolItem
 from . import access
 from .errors import CalendarError
 
@@ -17,6 +17,8 @@ def _meeting(meeting_id: int) -> Meeting:
 
 def ensure(actor, event) -> Meeting:
     """Включить планёрку у активного события (организатор или держатель права правки)."""
+    if event.state != "active":
+        raise CalendarError("cancelled", "Встреча отменена: планёрку не включить.")
     if not access.can_edit_event(actor, event):
         raise CalendarError("forbidden", "Включать планёрку может организатор.")
     meeting, _ = Meeting.objects.get_or_create(event=event)
@@ -24,7 +26,8 @@ def ensure(actor, event) -> Meeting:
 
 
 def _check_editable(actor, meeting: Meeting) -> None:
-    event = meeting.event
+    event = Event.objects.select_for_update().select_related("calendar").get(pk=meeting.event_id)
+    meeting.event = event
     if event.state != "active":
         raise CalendarError("cancelled", "Встреча отменена: планёрка только для чтения.")
     if not access.can_edit_event(actor, event):

@@ -180,3 +180,40 @@ def test_non_numeric_item_is_422(client):
     owner, event, meeting = _meeting()
     response = support.logged_in(owner).post(f"/meetings/{meeting.pk}/agenda/", {"item": "abc", "title": "Вопрос"})
     assert response.status_code == 422
+
+
+def test_agenda_task_codes_and_responsible_filter(client):
+    from apps.calendar.services import events
+    from tests import support
+
+    owner, event, meeting = _meeting()
+    guest = support.make_employee()
+    support.model("calendar.EventParticipant").objects.create(event=event, user=guest, status="pending")
+    item = support.model("calendar.AgendaItem").objects.create(meeting=meeting, position=1, title="Вопрос")
+    assert support.logged_in(guest).post(f"/meetings/{meeting.pk}/agenda/{item.pk}/task/").status_code == 403
+    events.cancel_event(owner, event)
+    assert support.logged_in(owner).post(f"/meetings/{meeting.pk}/agenda/{item.pk}/task/").status_code == 409
+
+
+def test_enable_cancelled_event_is_409(client):
+    from apps.calendar.services import events
+    from tests import support
+
+    owner, event, _ = _meeting()
+    events.cancel_event(owner, event)
+    assert support.logged_in(owner).post(f"/meetings/events/{event.pk}/meeting/").status_code == 409
+
+
+def test_responsible_filter_and_past_deadline(client):
+    from tests import support
+
+    owner, event, meeting = _meeting()
+    stranger = support.make_employee(full_name="Посторонний Сотрудник")
+    response = support.logged_in(owner).post(f"/meetings/{meeting.pk}/agenda/",
+                                             {"title": "Чужому", "responsible": str(stranger.pk)})
+    assert response.status_code == 422
+    page = support.logged_in(owner).get(f"/meetings/{meeting.pk}/")
+    assert stranger.full_name not in page.content.decode()
+    response = support.logged_in(owner).post(f"/meetings/{meeting.pk}/agenda/",
+                                             {"title": "Прошлый срок", "due_date": "2020-01-01"})
+    assert response.status_code == 422

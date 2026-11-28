@@ -25,13 +25,23 @@ def _load(actor, pk) -> Meeting:
     return meeting
 
 
+def _assignable(actor):
+    from apps.core.services import permissions
+    from apps.org.services import structure
+
+    ids = {actor.pk}
+    if permissions.has_permission(actor, "tasks.assign"):
+        ids.update(structure.subtree_member_ids(structure.managed_units(actor)))
+    return User.objects.filter(pk__in=ids, state__in=("active", "blocked")).order_by("full_name", "pk")
+
+
 def _context(request, meeting, error=""):
     editable = (meeting.event.state == "active" and access.can_edit_event(request.user, meeting.event))
     return {
         "meeting": meeting, "event": meeting.event,
         "agenda": meeting.agenda.select_related("responsible").order_by("position", "pk"),
         "protocol": meeting.protocol.order_by("position", "pk"),
-        "people": User.objects.filter(state__in=("active", "blocked")).order_by("full_name", "pk"),
+        "people": _assignable(request.user),
         "editable": editable and meeting.state != Meeting.State.FINISHED,
         "can_edit_event": editable,
         "can_start": editable and meeting.state == Meeting.State.PREPARATION,
@@ -59,10 +69,10 @@ def _item_id(raw):
     return int(raw)
 
 
-def _responsible(raw):
+def _responsible(actor, raw):
     if not raw:
         return None
-    return User.objects.filter(pk=raw, state__in=("active", "blocked")).first()
+    return _assignable(actor).filter(pk=raw).first()
 
 
 @login_required
@@ -111,12 +121,21 @@ def agenda_save(request, pk):
         return _failure(request, meeting, error)
     if item_id:
         get_object_or_404(AgendaItem, pk=item_id, meeting=meeting)
+    raw_responsible = request.POST.get("responsible")
+    if raw_responsible and _responsible(request.user, raw_responsible) is None:
+        return _failure(request, meeting, CalendarError("responsible_forbidden",
+                                                        "Этому сотруднику задачу не поставить."))
+    due = parse_date(request.POST.get("due_date", "") or "")
+    from django.utils import timezone
+
+    if due is not None and due < timezone.localdate():
+        return _failure(request, meeting, CalendarError("deadline_past", "Срок не может быть в прошлом."))
     try:
         meetings.save_agenda_item(request.user, pk, item_id=item_id,
                                   title=request.POST.get("title", ""),
                                   description=request.POST.get("description", ""),
-                                  responsible=_responsible(request.POST.get("responsible")),
-                                  due_date=parse_date(request.POST.get("due_date", "") or ""))
+                                  responsible=_responsible(request.user, raw_responsible),
+                                  due_date=due)
     except CalendarError as error:
         return _failure(request, meeting, error)
     return redirect("calendar:meeting", pk=pk)
@@ -169,8 +188,10 @@ def agenda_task(request, pk, item):
     item_row = get_object_or_404(AgendaItem, pk=item, meeting=meeting)
     try:
         number = meeting_tasks.create_from_item(request.user, item_row)
-    except (CalendarError, TasksError) as error:
-        return _failure(request, meeting, CalendarError("task", getattr(error, "message", "") or str(error)))
+    except CalendarError as error:
+        return _failure(request, meeting, error)
+    except TasksError as error:
+        return _failure(request, meeting, CalendarError("task_refused", error.message or str(error)))
     flash(request, f"Задача №{number} создана.")
     return redirect("calendar:meeting", pk=pk)
 
