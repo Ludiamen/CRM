@@ -9,6 +9,8 @@ from apps.core.models import User
 from apps.core.views.common import flash, render_page
 
 from ..models import AgendaItem, Event, Meeting, ProtocolItem
+from apps.tasks.services.errors import TasksError
+
 from ..services import access, meeting_tasks, meetings
 from ..services.errors import CalendarError
 
@@ -49,6 +51,14 @@ def _failure(request, meeting, error: CalendarError):
                        _context(request, meeting, error.message), status=status)
 
 
+def _item_id(raw):
+    if not raw:
+        return None
+    if not str(raw).isdigit():
+        raise CalendarError("item_invalid", "Пункт не найден.")
+    return int(raw)
+
+
 def _responsible(raw):
     if not raw:
         return None
@@ -68,8 +78,8 @@ def enable(request, event_pk):
     try:
         meeting = meetings.ensure(request.user, event)
     except CalendarError as error:
-        flash(request, error.message, error=True)
-        return redirect("calendar:event", pk=event.pk)
+        status = 403 if error.code == "forbidden" else 409
+        return HttpResponse(error.message, status=status)
     flash(request, "Планёрка включена.")
     return redirect("calendar:meeting", pk=meeting.pk)
 
@@ -79,7 +89,9 @@ def state(request, pk):
     if request.method != "POST":
         raise Http404
     meeting = _load(request.user, pk)
-    if meeting.event.state != "active" or not access.can_edit_event(request.user, meeting.event):
+    if meeting.event.state != "active":
+        return _failure(request, meeting, CalendarError("cancelled", "Встреча отменена: планёрка только для чтения."))
+    if not access.can_edit_event(request.user, meeting.event):
         return _failure(request, meeting, CalendarError("forbidden", "Нет права менять планёрку."))
     try:
         meetings.set_state(request.user, pk, request.POST.get("state", ""))
@@ -93,11 +105,14 @@ def agenda_save(request, pk):
     if request.method != "POST":
         raise Http404
     meeting = _load(request.user, pk)
-    item_id = request.POST.get("item")
+    try:
+        item_id = _item_id(request.POST.get("item"))
+    except CalendarError as error:
+        return _failure(request, meeting, error)
     if item_id:
         get_object_or_404(AgendaItem, pk=item_id, meeting=meeting)
     try:
-        meetings.save_agenda_item(request.user, pk, item_id=item_id or None,
+        meetings.save_agenda_item(request.user, pk, item_id=item_id,
                                   title=request.POST.get("title", ""),
                                   description=request.POST.get("description", ""),
                                   responsible=_responsible(request.POST.get("responsible")),
@@ -154,8 +169,8 @@ def agenda_task(request, pk, item):
     item_row = get_object_or_404(AgendaItem, pk=item, meeting=meeting)
     try:
         number = meeting_tasks.create_from_item(request.user, item_row)
-    except CalendarError as error:
-        return _failure(request, meeting, error)
+    except (CalendarError, TasksError) as error:
+        return _failure(request, meeting, CalendarError("task", getattr(error, "message", "") or str(error)))
     flash(request, f"Задача №{number} создана.")
     return redirect("calendar:meeting", pk=pk)
 
@@ -165,11 +180,14 @@ def protocol_save(request, pk):
     if request.method != "POST":
         raise Http404
     meeting = _load(request.user, pk)
-    item_id = request.POST.get("item")
+    try:
+        item_id = _item_id(request.POST.get("item"))
+    except CalendarError as error:
+        return _failure(request, meeting, error)
     if item_id:
         get_object_or_404(ProtocolItem, pk=item_id, meeting=meeting)
     try:
-        meetings.save_protocol_item(request.user, pk, item_id=item_id or None,
+        meetings.save_protocol_item(request.user, pk, item_id=item_id,
                                     text=request.POST.get("text", ""),
                                     outside=bool(request.POST.get("outside")))
     except CalendarError as error:

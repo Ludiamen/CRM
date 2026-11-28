@@ -24,6 +24,8 @@ FIELDS = {
     "answer_count": "число ответов",
     "state": "состояние",
     "position": "порядок",
+    "action": "действие",
+    "done": "исполнено",
     "task_number": "номер задачи",
 }
 OBJECT_TYPES = {

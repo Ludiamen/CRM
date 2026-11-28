@@ -151,3 +151,32 @@ def test_resume_keeps_started_at():
     meetings.set_state(owner, meeting.pk, "ongoing")
     meeting.refresh_from_db()
     assert meeting.started_at == started
+
+
+def test_cancelled_meeting_state_is_409(client):
+    from apps.calendar.services import events
+    from tests import support
+
+    owner, event, meeting = _meeting()
+    events.cancel_event(owner, event)
+    assert support.logged_in(owner).post(f"/meetings/{meeting.pk}/state/", {"state": "ongoing"}).status_code == 409
+
+
+def test_task_forbidden_assignee_returns_422(client):
+    from tests import support
+
+    owner, event, meeting = _meeting()
+    colleague = support.make_employee()
+    support.model("calendar.EventParticipant").objects.create(event=event, user=colleague, status="pending")
+    item = support.model("calendar.AgendaItem").objects.create(meeting=meeting, position=1,
+                                                               title="Чужому", responsible=colleague)
+    response = support.logged_in(owner).post(f"/meetings/{meeting.pk}/agenda/{item.pk}/task/")
+    assert response.status_code == 422
+
+
+def test_non_numeric_item_is_422(client):
+    from tests import support
+
+    owner, event, meeting = _meeting()
+    response = support.logged_in(owner).post(f"/meetings/{meeting.pk}/agenda/", {"item": "abc", "title": "Вопрос"})
+    assert response.status_code == 422
