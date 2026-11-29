@@ -52,10 +52,12 @@ def list_page(request):
         card = Task.objects.filter(pk=int(card_id)).first()
         if card is not None and not access.visible(request.user, card):
             card = None
+    selected = card_context(request, card) if card else {}
     return render_page(request, "tasks/page.html", {
         "presets": PRESETS, "preset": request.GET.get("preset", "mine"), "filters": _filters(request),
         "sort": request.GET.get("sort", ""), "data": data, "rows": data["rows"], "card": card,
         "categories": TaskCategory.objects.all(),
+        **selected,
     })
 
 
@@ -72,13 +74,25 @@ def list_fragment(request):
 @permissions.require_permission("tasks.use")
 def card_page(request, task_id):
     task = _task_or_404(request.user, task_id)
+    return render_page(request, "tasks/card.html", card_context(request, task))
+
+
+def card_context(request, task):
     from apps.tasks.services.task_links import ticket_for_task
-    return render_page(request, "tasks/card.html", {
+
+    viewer = request.user
+    parent, children = card.visible_relations(viewer, task)
+    can_edit = access.can_edit_fields(viewer, task)
+    return {
         "task": task,
         "feed": task_service.feed(task),
         "comments": task.comments.select_related("author").order_by("created_at", "pk"),
         "reminders": reminders_of(task),
-        "can_edit": access.can_edit_fields(request.user, task),
+        "can_edit": can_edit,
+        "can_mark_checklist": can_edit or viewer.pk == task.assignee_id,
+        "checklists": task.checklists.order_by("pk").prefetch_related("items"),
+        "parent_task": parent,
+        "subtasks": children,
         "can_status": access.can_change_status(request.user, task),
         "can_delete": access.can_delete(request.user, task),
         "can_comment": access.can_comment(request.user, task),
@@ -86,7 +100,7 @@ def card_page(request, task_id):
         "categories": TaskCategory.objects.all(),
         "ticket": ticket_for_task(request.user, task),
         "card_parts": card.card_parts(request, task),
-    })
+    }
 
 
 def reminders_of(task):

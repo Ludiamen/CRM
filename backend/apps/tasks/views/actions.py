@@ -15,7 +15,6 @@ from apps.core.views.common import is_fragment, render_page
 from apps.core.widgets import moscow_today
 from apps.tasks.models import Task, TaskCategory
 from apps.tasks.services import access, boards, plan
-from apps.tasks.services import card
 from apps.tasks.services import tasks as service
 from apps.tasks.services.errors import TasksError
 
@@ -68,7 +67,7 @@ def _people(request):
     return [user for user in (_user(value) for value in request.POST.getlist("members")) if user is not None]
 
 
-def _form(request, error=None, task=None, ticket=None):
+def _form(request, error=None, task=None, ticket=None, parent=None):
     from apps.core.models import User as People
     from apps.tasks.models import TaskCategory as Categories
 
@@ -81,6 +80,7 @@ def _form(request, error=None, task=None, ticket=None):
         "posted": request.POST,
         "error": error,
         "ticket": ticket,
+        "parent": parent,
     }
     return render_page(request, "tasks/new.html" if task is None else "tasks/card.html", context, status=200)
 
@@ -165,17 +165,9 @@ def change_status(request, task_id):
 
 
 def _card(request, task, error=None):
-    return render_page(request, "tasks/_card.html", {
-        "task": task, "feed": service.feed(task), "comments": task.comments.select_related("author"),
-        "reminders": task.reminders.select_related("user").order_by("moment", "pk"),
-        "can_edit": access.can_edit_fields(request.user, task),
-        "can_status": access.can_change_status(request.user, task),
-        "can_delete": access.can_delete(request.user, task),
-        "can_comment": access.can_comment(request.user, task),
-        "columns": plan.columns_of(task.assignee), "categories": TaskCategory.objects.order_by("position", "pk"),
-        "error": error,
-        "card_parts": card.card_parts(request, task),
-    }, status=200)
+    from apps.tasks.views.pages import card_context
+
+    return render_page(request, "tasks/_card.html", {**card_context(request, task), "error": error})
 
 
 @require_POST

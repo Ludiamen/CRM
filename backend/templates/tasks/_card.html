@@ -9,6 +9,24 @@
   {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
   {% for part in card_parts %}{{ part }}{% endfor %}
 
+  {% include "tasks/_checklists.html" %}
+  {% if parent_task or subtasks or can_edit %}
+  <section class="mb-3" data-task-relations>
+    {% if parent_task %}
+      <p>Родительская задача: <a href="{% url 'tasks:card' parent_task.pk %}">№{{ parent_task.pk }} — {{ parent_task.title }}</a></p>
+    {% endif %}
+    <h2 class="h6">Подзадачи</h2>
+    {% if subtasks %}
+      <ul>
+        {% for subtask in subtasks %}
+          <li><a href="{% url 'tasks:card' subtask.pk %}">№{{ subtask.pk }} — {{ subtask.title }}</a> · {{ subtask.get_status_display }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if can_edit %}<a class="btn btn-sm btn-outline-primary" href="{% url 'tasks:subtask_new' task.pk %}">Создать подзадачу</a>{% endif %}
+  </section>
+  {% endif %}
+
   {% if can_status %}
   <form method="post" action="/tasks/{{ task.pk }}/status/" class="d-flex gap-2 mb-3" data-form="task-status" data-task-field="status">
     {% csrf_token %}

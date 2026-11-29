@@ -1,0 +1,68 @@
+{% url 'tasks:checklists' task.pk as checklist_url %}
+<section class="mb-3" data-task-checklists hx-target="closest article" hx-swap="outerHTML">
+  <h2 class="h6">Чек-листы</h2>
+  {% for checklist in checklists %}
+    <section class="border rounded p-2 mb-2" data-checklist-id="{{ checklist.pk }}">
+      <h3 class="h6">{{ checklist.title }}</h3>
+      <ul class="list-unstyled">
+        {% for item in checklist.items.all %}
+          <li class="mb-2" data-checklist-item-id="{{ item.pk }}">
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+              <span>{{ item.title }} — {% if item.done %}выполнен{% else %}не выполнен{% endif %}</span>
+              {% if can_mark_checklist %}
+                <form method="post" action="{{ checklist_url }}" hx-post="{{ checklist_url }}">
+                  {% csrf_token %}
+                  <input type="hidden" name="operation" value="mark_item">
+                  <input type="hidden" name="item_id" value="{{ item.pk }}">
+                  <input type="hidden" name="done" value="{% if item.done %}0{% else %}1{% endif %}">
+                  <button type="submit" class="btn btn-sm btn-outline-primary" aria-label="{% if item.done %}Снять отметку{% else %}Отметить выполненным{% endif %}: {{ item.title }}">{% if item.done %}Снять отметку{% else %}Отметить выполненным{% endif %}</button>
+                </form>
+              {% endif %}
+              {% if can_edit %}
+                <details>
+                  <summary>Изменить пункт</summary>
+                  <form method="post" action="{{ checklist_url }}" hx-post="{{ checklist_url }}" class="d-flex gap-2 flex-wrap">
+                    {% csrf_token %}
+                    <input type="hidden" name="item_id" value="{{ item.pk }}">
+                    <input class="form-control" name="title" maxlength="300" value="{{ item.title }}" aria-label="Название пункта" required>
+                    <button type="submit" class="btn btn-sm btn-outline-primary" name="operation" value="rename_item">Сохранить</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger" name="operation" value="delete_item" formnovalidate>Удалить пункт</button>
+                  </form>
+                </details>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if can_edit %}
+        <form method="post" action="{{ checklist_url }}" hx-post="{{ checklist_url }}" class="d-flex gap-2 flex-wrap mb-2">
+          {% csrf_token %}
+          <input type="hidden" name="operation" value="add_item">
+          <input type="hidden" name="checklist_id" value="{{ checklist.pk }}">
+          <input class="form-control" name="title" maxlength="300" aria-label="Новый пункт" required>
+          <button type="submit" class="btn btn-sm btn-outline-primary">Добавить пункт</button>
+        </form>
+        <details>
+          <summary>Изменить чек-лист</summary>
+          <form method="post" action="{{ checklist_url }}" hx-post="{{ checklist_url }}" class="d-flex gap-2 flex-wrap">
+            {% csrf_token %}
+            <input type="hidden" name="checklist_id" value="{{ checklist.pk }}">
+            <input class="form-control" name="title" maxlength="300" value="{{ checklist.title }}" aria-label="Название чек-листа" required>
+            <button type="submit" class="btn btn-sm btn-outline-primary" name="operation" value="rename_checklist">Сохранить</button>
+            <button type="submit" class="btn btn-sm btn-outline-danger" name="operation" value="delete_checklist" formnovalidate>Удалить чек-лист</button>
+          </form>
+        </details>
+      {% endif %}
+    </section>
+  {% empty %}
+    <p class="text-muted">Чек-листов пока нет.</p>
+  {% endfor %}
+  {% if can_edit %}
+    <form method="post" action="{{ checklist_url }}" hx-post="{{ checklist_url }}" class="d-flex gap-2 flex-wrap">
+      {% csrf_token %}
+      <input type="hidden" name="operation" value="create_checklist">
+      <input class="form-control" name="title" maxlength="300" aria-label="Новый чек-лист" required>
+      <button type="submit" class="btn btn-sm btn-outline-primary">Добавить чек-лист</button>
+    </form>
+  {% endif %}
+</section>

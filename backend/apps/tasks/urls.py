@@ -1,7 +1,7 @@
 """Адреса раздела «Задачи» (срез 009; CONTRACT-009, 6.2)."""
 from django.urls import path
 
-from apps.tasks.views import actions, comments, files, pages, plan, reminders, settings
+from apps.tasks.views import actions, comments, depth, files, pages, plan, reminders, settings
 
 app_name = "tasks"
 
@@ -14,6 +14,8 @@ urlpatterns = [
     path("tasks/board/category/", pages.board_category, name="board_category"),
     path("tasks/new/", pages.new_page, name="new"),
     path("tasks/<int:task_id>/", actions.task_detail, name="card"),
+    path("tasks/<int:task_id>/checklists/", depth.checklist_action, name="checklists"),
+    path("tasks/<int:task_id>/subtasks/new/", depth.subtask_new, name="subtask_new"),
     path("tasks/<int:task_id>/status/", actions.change_status, name="status"),
     path("tasks/<int:task_id>/move/", actions.move, name="move"),
     path("tasks/<int:task_id>/delete/", actions.delete, name="delete"),
