@@ -1,7 +1,22 @@
 """Части карточки задачи (PLAN-014, T-14014)."""
 from django.utils.html import format_html
+from django.db.models import Q
 
 from apps.core import extensions
+from apps.tasks.services import list as task_list
+
+
+def visible_relations(viewer, task):
+    """Доступный родитель и доступные непосредственные подзадачи."""
+    related = task_list._base(viewer).filter(Q(pk=task.parent_id) | Q(parent_id=task.pk)).order_by("pk")
+    parent = None
+    children = []
+    for related_task in related:
+        if related_task.pk == task.parent_id:
+            parent = related_task
+        else:
+            children.append(related_task)
+    return parent, children
 
 
 def card_parts(request, task) -> list:

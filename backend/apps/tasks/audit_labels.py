@@ -10,6 +10,7 @@ def audit_labels() -> dict:
     return {
         "actions": {
             "tasks.created": "Задача создана",
+            "tasks.subtask_linked": "Подзадача связана с родительской задачей",
             "tasks.checklist_created": "Чек-лист создан",
             "tasks.checklist_renamed": "Чек-лист переименован",
             "tasks.checklist_deleted": "Чек-лист удалён",
@@ -27,6 +28,7 @@ def audit_labels() -> dict:
         },
         "fields": {
             "title": "название",
+            "parent_id": "родительская задача",
             "deadline": "срок",
             "members": "состав",
             "category": "категория",
@@ -45,6 +47,7 @@ def audit_labels() -> dict:
         },
         "object_types": {
             "tasks.task": "задача",
+            "tasks.subtask_link": "связь подзадачи",
             "tasks.comment": "комментарий задачи",
             "tasks.settings": "настройки задач",
         },

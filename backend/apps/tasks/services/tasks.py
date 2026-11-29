@@ -121,6 +121,23 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
     return task
 
 
+@transaction.atomic
+def create_subtask(actor, parent_id, *, title, assignee, description="", deadline=None, members=()) -> Task:
+    parent = Task.objects.select_for_update().filter(pk=parent_id, deleted_at__isnull=True).first()
+    if parent is None or not access.visible(actor, parent):
+        raise TasksError("task_parent_missing")
+    if not access.can_edit_fields(actor, parent):
+        raise TasksError("edit_forbidden")
+
+    child = create(actor, title=title, assignee=assignee, description=description,
+                   deadline=deadline, members=members)
+    child.parent = parent
+    child.save(update_fields=["parent"])
+    audit.record("tasks.subtask_linked", actor=actor, object_type="tasks.subtask_link", object_id=child.pk,
+                 before={"parent_id": None}, after={"parent_id": parent.pk})
+    return child
+
+
 def _iso(day) -> str:
     return day.isoformat() if day else ""
 
