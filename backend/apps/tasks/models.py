@@ -110,6 +110,31 @@ class TaskCategory(models.Model):
         return self.title
 
 
+class TaskTemplate(models.Model):
+    owner = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="task_templates")
+    title = models.CharField("название", max_length=300)
+    description = models.TextField("описание", max_length=10_000, blank=True, default="")
+    assignee = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="assigned_task_templates")
+    category = models.ForeignKey(TaskCategory, on_delete=models.SET_NULL, null=True, blank=True)
+    checklist_data = models.JSONField(default=list, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        indexes = [models.Index(fields=["owner", "deleted_at"], name="tasks_template_owner_deleted")]
+
+
+class TaskTemplateMember(models.Model):
+    template = models.ForeignKey(TaskTemplate, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="task_template_memberships")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["template", "user"], name="tasks_template_member_unique"),
+        ]
+
+
 class PlanColumn(models.Model):
     """Личная колонка «Моего плана» сотрудника."""
 

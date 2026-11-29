@@ -150,6 +150,8 @@ def test_stand_reset_wipes_tables_and_task_files_after_commit(protected_root, dj
     data = _stand_data(author, reader, protected_root)
     checklist = _on("tasks.TaskChecklist").create(task=data["task"], title="Список")
     _on("tasks.TaskChecklistItem").create(checklist=checklist, title="Пункт")
+    template = _on("tasks.TaskTemplate").create(owner=author, assignee=reader, title="Шаблон")
+    _on("tasks.TaskTemplateMember").create(template=template, user=author)
     assert _counts() == {"TaskFile": 4, "TaskComment": 1, "TaskReminder": 1, "TaskMember": 1, "Task": 1,
                          "PlanColumn": 1, "TaskCategory": 1, "TaskSettings": 1}
     assert [item["path"].exists() for item in data["files"]] == [True, True, True, False]
@@ -160,6 +162,8 @@ def test_stand_reset_wipes_tables_and_task_files_after_commit(protected_root, dj
         stand_reset()
         assert not _on("tasks.TaskChecklist").exists()
         assert not _on("tasks.TaskChecklistItem").exists()
+        assert not _on("tasks.TaskTemplate").exists()
+        assert not _on("tasks.TaskTemplateMember").exists()
         assert _counts() == {"TaskFile": 0, "TaskComment": 0, "TaskReminder": 0, "TaskMember": 0, "Task": 0,
                              "PlanColumn": 0, "TaskCategory": 0, "TaskSettings": 1}, "остались строки задач"
         assert not _on("core.StoredFile").filter(purpose="task").exists(), "StoredFile задачи остался"

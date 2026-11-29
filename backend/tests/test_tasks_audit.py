@@ -189,6 +189,9 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
     labels = importlib.import_module("apps.tasks.audit_labels").audit_labels()
     actions = {
         "tasks.created": "Задача создана",
+        "tasks.template_created": "Шаблон задачи создан",
+        "tasks.template_updated": "Шаблон задачи изменён",
+        "tasks.template_deleted": "Шаблон задачи удалён",
         "tasks.subtask_linked": "Подзадача связана с родительской задачей",
         "tasks.checklist_created": "Чек-лист создан",
         "tasks.checklist_renamed": "Чек-лист переименован",
@@ -215,7 +218,8 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
         "checklist_id": "чек-лист", "item_id": "пункт", "done": "выполнен",
     }
     object_types = {"tasks.task": "задача", "tasks.comment": "комментарий задачи",
-                    "tasks.settings": "настройки задач", "tasks.subtask_link": "связь подзадачи"}
+                    "tasks.settings": "настройки задач", "tasks.subtask_link": "связь подзадачи",
+                    "tasks.template": "шаблон задачи"}
     assert labels["actions"] == actions
     assert labels["fields"] == fields
     assert labels["object_types"] == object_types
