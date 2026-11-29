@@ -29,8 +29,8 @@ id: TASKS-018
 
 ## Этап 2. Расчёт моментов расписания
 
-- [ ] T-18005 [code] Реализовать в `services/template_recurrence.py` валидацию и чистые `latest_due(rule, *, after, now)` / `next_due(rule, *, after)`. Проверить арифметику дня/недели, месяцы без нужного числа, конец по включительной дате, московскую дату, исключительный курсор, невозможные правила и длительные простои. `tests/test_task_template_recurrence.py`: `test_first_day_and_monday_anchor`, `test_month_missing_day_and_leap_year`, `test_inclusive_end_and_exclusive_cursor`, `test_moscow_date_roundtrip`, `test_long_gap_returns_only_latest`, `test_impossible_monthly_rule_is_bounded` — (FR-956 / FR-957 / NFR-762).
-- [ ] T-18006 [arch] Ворота: `tests/test_task_template_recurrence.py`; сверка ограниченности вычислений, независимое ревью и коммит — (FR-956 / FR-957 / NFR-762).
+- [x] T-18005 [code] Реализовать в `services/template_recurrence.py` валидацию и чистые `latest_due(rule, *, after, now)` / `next_due(rule, *, after)`. Проверить арифметику дня/недели, месяцы без нужного числа, конец по включительной дате, московскую дату, исключительный курсор, невозможные правила и длительные простои. `tests/test_task_template_recurrence.py`: `test_first_day_and_monday_anchor`, `test_month_missing_day_and_leap_year`, `test_inclusive_end_and_exclusive_cursor`, `test_moscow_date_roundtrip`, `test_long_gap_returns_only_latest`, `test_impossible_monthly_rule_is_bounded` — (FR-956 / FR-957 / NFR-762).
+- [x] T-18006 [arch] Ворота: `tests/test_task_template_recurrence.py`; сверка ограниченности вычислений, независимое ревью и коммит — (FR-956 / FR-957 / NFR-762).
 
 ## Этап 3. Расписания и фоновые запуски
 
