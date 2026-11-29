@@ -163,12 +163,20 @@ def _run_one(schedule_id, now):
             schedule.next_run_at = None
             schedule.save(update_fields=["state", "next_run_at"])
             return 0
-        due = latest_due(rule, after=schedule.processed_at or schedule.enabled_since, now=now)
+        cursor = schedule.processed_at or schedule.enabled_since
+        due = latest_due(rule, after=cursor, now=now)
         if due is None:
-            _deny(owner, schedule, planned, "template_schedule_missing")
+            # Нет момента после курсора: поправить указатель, не наказывая владельца паузой.
+            schedule.next_run_at = _next(schedule, rule, cursor)
+            if schedule.next_run_at is None:
+                schedule.state = TaskTemplateSchedule.State.FINISHED
+            schedule.save(update_fields=["next_run_at", "state"])
             return 0
         if not templates._can_use(owner):
             _deny(owner, schedule, due, "template_forbidden")
+            return 0
+        if template.assignee.state == "dismissed":
+            _deny(owner, schedule, due, "assignee_dismissed")
             return 0
         try:
             task = _create(owner, template, schedule, due, rule)

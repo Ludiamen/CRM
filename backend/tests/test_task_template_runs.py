@@ -187,3 +187,38 @@ def test_locks_template_before_schedule(monkeypatch):
     template_at = next(i for i, sql in enumerate(locked) if '"tasks_tasktemplate"' in sql)
     schedule_at = next(i for i, sql in enumerate(locked) if '"tasks_tasktemplateschedule"' in sql)
     assert template_at < schedule_at, locked
+
+
+def test_stale_pointer_is_corrected_without_pause(monkeypatch):
+    """Указатель в прошлом, но после курсора: расписание просто сдвигается, без паузы и задачи."""
+    from apps.tasks.services import template_runs
+
+    owner, template, schedule = setup_schedule(monkeypatch)
+    support.model("tasks.TaskTemplateSchedule").objects.filter(pk=schedule.pk).update(
+        processed_at=START, next_run_at=START - timedelta(days=2))
+    assert template_runs.run_due(now=START + timedelta(hours=1)) == 0
+    schedule.refresh_from_db()
+    assert schedule.state == "active"
+    assert schedule.pause_reason == ""
+    assert schedule.next_run_at == START + timedelta(days=1)
+    assert not schedule.runs.exists()
+
+
+def test_dismissed_assignee_pauses_with_reason(monkeypatch):
+    from apps.tasks.services import template_runs
+
+    owner = staff_user()
+    assignee = staff_user()
+    template = templates.save_template(owner, title="С уволенным", assignee=owner)
+    # Исполнителя задаём напрямую: сценарий проверяет увольнение уже настроенного шаблона.
+    support.model("tasks.TaskTemplate").objects.filter(pk=template.pk).update(assignee=assignee)
+    template.refresh_from_db()
+    monkeypatch.setattr(template_runs, "_now", lambda: START - timedelta(days=1))
+    schedule = template_runs.save_schedule(owner, template.pk, rule=template_recurrence.Rule(
+        start_date=date(2027, 1, 6), at=time(9), frequency="daily"))
+    support.model("core.User").objects.filter(pk=assignee.pk).update(state="dismissed")
+    assert template_runs.run_due(now=START) == 0
+    schedule.refresh_from_db()
+    assert schedule.state == "paused"
+    assert schedule.pause_reason == "assignee_dismissed"
+    assert not support.model("tasks.Task").objects.filter(author=owner).exists()

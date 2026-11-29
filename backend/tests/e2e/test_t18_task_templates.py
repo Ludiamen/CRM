@@ -27,6 +27,16 @@ def _tick():
                   "print(run_due(now=timezone.now()))")
 
 
+def _make_due():
+    # Имитация простоя: ближайший момент расписания уже наступил, тик не выполнялся.
+    return _shell("from datetime import timedelta; from django.utils import timezone; "
+                  "from apps.tasks.models import TaskTemplateSchedule as S; "
+                  "s=S.objects.order_by('-pk').first(); now=timezone.now(); "
+                  "s.enabled_since=now-timedelta(days=3); s.processed_at=None; "
+                  "s.next_run_at=now-timedelta(days=2); s.state='active'; s.retry_not_before=None; "
+                  "s.save(); print(s.pk)")
+
+
 @pytest.fixture
 def cast(browser, admin_page, mailpit, new_context):
     if not hasattr(browser, "task_template_cast"):
@@ -86,6 +96,7 @@ def test_schedule_and_latest_catchup(cast, new_context):
     form.get_by_label("Время (Москва)").fill("00:01")
     form.get_by_role("button", name="Сохранить расписание").click()
     expect(page.locator("[data-template-schedule]")).to_contain_text("Следующий запуск")
+    _make_due()
     _tick()
     _tick()
     page.reload()
@@ -115,6 +126,7 @@ def test_pause_on_denial_and_delete_keeps_task(cast, new_context, admin_page):
     form.get_by_label("Время (Москва)").fill("00:01")
     form.get_by_role("button", name="Сохранить расписание").click()
     expect(page.locator("[data-template-schedule]")).to_contain_text("Включено")
+    _make_due()
 
     _dismiss(admin_page, cast.peer.id)
     _tick()
