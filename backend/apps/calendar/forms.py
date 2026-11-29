@@ -19,6 +19,11 @@ class UnitChoiceField(forms.ModelChoiceField):
         return obj.name
 
 
+class UnitsChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return obj.name
+
+
 def _bootstrap(form) -> None:
     for field in form.fields.values():
         widget = field.widget
@@ -47,8 +52,7 @@ class EventForm(forms.Form):
     recurrence_until = forms.DateField(label="Повторять до", required=False, widget=PortalDateInput())
     participants = forms.ModelMultipleChoiceField(label="Участники", queryset=User.objects.none(),
                                                   required=False)
-    units = forms.ModelMultipleChoiceField(label="Пригласить подразделения",
-                                           queryset=Unit.objects.none(), required=False)
+    units = UnitsChoiceField(label="Пригласить подразделения", queryset=Unit.objects.none(), required=False)
 
     def __init__(self, *args, event=None, actor=None, **kwargs):
         super().__init__(*args, **kwargs)

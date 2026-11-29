@@ -22,7 +22,7 @@ def test_t16_manual_checklist(admin_page):
     page.goto("/meetings/events/new/")
     page.select_option("select[name=kind]", "user")
     page.fill("input[name=title]", title)
-    page.fill("input[name=date]", "2030-12-10")
+    page.fill("input[name=date]", "10.12.2030")
     page.fill("input[name=start_time]", "10:00")
     page.fill("input[name=end_time]", "11:00")
     page.select_option("select[name=recurrence]", "weekly")
