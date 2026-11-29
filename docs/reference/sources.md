@@ -1,8 +1,8 @@
 ---
 id: REF-SRC
 вид: эталон
-статус: утверждён
-версия: 11
+статус: на-проверке
+версия: 12
 зависит_от: SDD-PROCESS
 подпись: Максим | 2026-09-30T08:43+03:00 | sha256:b072d1f3cc0d04b2ac82cfbd9e432e7d90f03ce01c0fbccab60e590c21ab79c5
 подпись: Максим | 2026-10-01T07:09+03:00 | sha256:a526613c9e64e899d71e00936f99a3f3fc00cc582a28931159030d0de08578d0
@@ -239,6 +239,9 @@ id: REF-SRC
 | SRC-385 | Календарь: приглашение скачать файл ICS, чтобы добавить встречу во внешний календарь | calendar/lang/ru/classes/general/calendar.php ($MESS['EC_MESS_STATUS_NOTIFY_DOWNLOAD_ICS']) | коробка | 2026-11-28 | «Чтобы добавить встречу [B]#TITLE#[/B] во внешний календарь, скачайте файл ICS» |
 | SRC-386 | Календарь: занятость переговорной — пометка «Занято» и предупреждение о занятости переговорной на датах повторяющейся встречи с возможностью сохранить встречу с текущей переговорной | calendar/lang/ru/classes/general/editeventform_js.php ($MESS['EC_LOCATION_RESERVED']); calendar/lang/ru/classes/general/calendar.php ($MESS['EC_LOCATION_REPEAT_BUSY'], ['EC_LOCATION_REPEAT_BUSY_TOO_MANY']) | коробка | 2026-11-28 | «Занято»; «В эти даты переговорная занята: #DATES#. Укажите другое место проведения или сохраните встречу с текущей переговорной.» |
 | SRC-276 | Мессенджер: пользователь сам выбирает каналы уведомлений | im/lang/ru/js_im.php (IM_SETTINGS_NC_1_NEW, IM_SETTINGS_NC_2, IM_SETTINGS_NC_4) | коробка | 2026-09-30 | «Получать стандартные уведомления на:» |
+| SRC-387 | Задачи: поля шаблона для чек-листа, прав доступа и базового шаблона; ошибка при сочетании базового шаблона и повторения | tasks/lang/ru/lib/item/task/template.php (`TASKS_ITEM_TASK_TEMPLATE_FIELD_SE_CHECKLIST`, `TASKS_ITEM_TASK_TEMPLATE_FIELD_SE_ACCESS`, `TASKS_ITEM_TASK_TEMPLATE_FIELD_BASE_TEMPLATE_ID`, `TASKS_ITEM_TASK_TEMPLATE_NO_BASE_TEMPLATE_ALLOWED_ERROR_BECAUSE_REPLICATION`) | коробка | 2026-11-29 | «Чек-лист»; «Права доступа»; «Невозможно задать базовый шаблон при включенном параметре повторения» |
+| SRC-388 | Задачи: настройки регулярной задачи — период, интервал, дата начала, время, завершение, срок и выходные | tasks/install/js/tasks/v2/component/fields/replication/lang/ru/config.php (`TASKS_V2_REPLICATION_SETTINGS_TAB_DAY`, `TASKS_V2_REPLICATION_SETTINGS_TAB_WEEK`, `TASKS_V2_REPLICATION_SETTINGS_TAB_MONTH`, `TASKS_V2_REPLICATION_SETTINGS_TAB_YEAR`, `TASKS_V2_REPLICATION_SETTINGS_INTERVAL`, `TASKS_V2_REPLICATION_START`, `TASKS_V2_REPLICATION_FINISH_HAND`, `TASKS_V2_REPLICATION_AFTER_COUNT_REPETITIONS`, `TASKS_V2_REPLICATION_FINISH_DATE`, `TASKS_V2_REPLICATION_CREATE_AT`, `TASKS_V2_REPLICATION_DEADLINE`, `TASKS_V2_REPLICATION_ON_WEEKEND_DO`) | коробка | 2026-11-29 | «Начало повторения [date/]»; «Создавать задачу в [time/]»; «После [count/] повторений»; «Крайний срок задач» |
+| SRC-389 | Задачи: отказ при отсутствии права создать задачу из шаблона | tasks/lang/ru/lib/V2/Internal/Service/Template/Task/Add/TaskFromTemplateCreator.php (`TASKS_CREATE_TASK_FROM_TEMPLATE_ACCESS_DENIED`) | коробка | 2026-11-29 | «Недостаточно прав для создания задачи» |
 
 ## Снимки экранов тестового портала
 

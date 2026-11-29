@@ -1,7 +1,7 @@
 ---
 id: REF-MOD-TASK-TEMPLATES
 вид: эталон
-статус: черновик
+статус: на-проверке
 версия: 1
 зависит_от: REF-SRC, REF-MOD-TASKS, REF-MOD-GROUP-D
 ---
@@ -9,7 +9,7 @@ id: REF-MOD-TASK-TEMPLATES
 # Срез 018: сверка источников о шаблонах и повторах
 
 Рабочая сверка CAP-47. Основа: ADR-0024, REF-MOD-TASKS и
-`docs/reference/group-d-source-notes.md`. Утверждённые документы не изменены.
+`docs/reference/group-d-source-notes.md`.
 
 ## Что подтверждено зарегистрированными источниками
 
@@ -19,25 +19,25 @@ id: REF-MOD-TASK-TEMPLATES
 - SRC-250 указывает поле чек-листа в языковом файле шаблона. Это
   подтверждает наличие поля, но не правила переноса отметок.
 
-## Кандидаты для следующей редакции реестра
+## Дистрибутив коробки
 
 Файлы сверены в локальной коробке, пути относительно `bitrix/modules/`.
 Языковые строки подтверждают видимые варианты, но не определяют результат
 простоя, гонок, удаления шаблона или изменения прав.
 
-- `tasks/lang/ru/lib/item/task/template.php`: язык полей чек-листа,
+- SRC-387: `tasks/lang/ru/lib/item/task/template.php`: язык полей чек-листа,
   доступа и базового шаблона; базовый шаблон и повторы несовместимы
   в описанной ошибке. Ключи `TASKS_ITEM_TASK_TEMPLATE_FIELD_SE_CHECKLIST`,
   `TASKS_ITEM_TASK_TEMPLATE_FIELD_SE_ACCESS`,
   `TASKS_ITEM_TASK_TEMPLATE_NO_BASE_TEMPLATE_ALLOWED_ERROR_BECAUSE_REPLICATION`.
-- `tasks/install/js/tasks/v2/component/fields/replication/lang/ru/config.php`:
+- SRC-388: `tasks/install/js/tasks/v2/component/fields/replication/lang/ru/config.php`:
   выбор дня, недели, месяца и года, интервалы и время запуска; окончание
   вручную, по дате или по количеству; срок относительно создания,
   настройка выходных и праздников. Опорные ключи:
   `TASKS_V2_REPLICATION_SETTINGS_TAB_DAY`, `TASKS_V2_REPLICATION_FINISH_HAND`,
   `TASKS_V2_REPLICATION_AFTER_COUNT_REPETITIONS`, `TASKS_V2_REPLICATION_CREATE_AT`,
   `TASKS_V2_REPLICATION_DEADLINE` и `TASKS_V2_REPLICATION_ON_WEEKEND_DO`.
-- `tasks/lang/ru/lib/V2/Internal/Service/Template/Task/Add/TaskFromTemplateCreator.php`:
+- SRC-389: `tasks/lang/ru/lib/V2/Internal/Service/Template/Task/Add/TaskFromTemplateCreator.php`:
   предусмотрен отказ при отсутствии права создать задачу
   (`TASKS_CREATE_TASK_FROM_TEMPLATE_ACCESS_DENIED`). Строка не даёт матрицу прав.
 
@@ -52,7 +52,7 @@ id: REF-MOD-TASK-TEMPLATES
 - `backend/apps/tasks/services/checklists.py`: проверка права на изменение
   и запись аудита. Для шаблона необходимо определить, какие поля списка
   копируются и в каком состоянии появляются пункты.
-- `backend/config/cron.py:89`: задания задач выполняются через очередь
+- `backend/config/cron.py:92`: задания задач выполняются через очередь
   `maintenance`; стоит опереться на этот способ запуска. Обязательные
   сценарии для спецификации: повторный тик, конкурирующие воркеры,
   потеря права после настройки расписания и различие между сбоем
