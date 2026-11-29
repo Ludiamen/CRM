@@ -1,7 +1,8 @@
 """Сброс данных задач на стенде (срез 009, T-9010; CONTRACT-009, 1.3).
 
 `stand_reset()` приводит данные задач к состоянию сразу после миграций:
-- стирает таблицы по `TABLES` (зависимые раньше: `TaskFile`, `TaskComment`, `TaskReminder`, `TaskMember`, `Task`,
+- стирает таблицы по `TABLES` (зависимые раньше: `TaskChecklistItem`, `TaskChecklist`,
+  `TaskFile`, `TaskComment`, `TaskReminder`, `TaskMember`, `Task`,
   `PlanColumn`, `TaskCategory`, `TaskSettings`); вместе с `Task` уходит и `ticket_number` связи с заявкой
   (SPEC-012, FR-776) — отдельной очистки не нужно;
 - стирает строки `core.StoredFile` назначения `task`, собранные по строкам `TaskFile` до их удаления;
@@ -23,6 +24,8 @@ REFUSAL = "Команда работает только на стенде при
 
 # Порядок стирания: зависимые раньше (файл — до комментария и задачи: `PROTECT` на `StoredFile`).
 TABLES = (
+    "tasks_taskchecklistitem",
+    "tasks_taskchecklist",
     "tasks_taskfile",
     "tasks_taskcomment",
     "tasks_taskreminder",
@@ -50,8 +53,8 @@ def stand_reset() -> None:
     from apps.core.services import files as core_files
 
     try:
-        from apps.tasks.models import (PlanColumn, Task, TaskCategory, TaskComment, TaskFile, TaskMember,
-                                       TaskReminder, TaskSettings)
+        from apps.tasks.models import (PlanColumn, Task, TaskCategory, TaskChecklist, TaskChecklistItem,
+                                       TaskComment, TaskFile, TaskMember, TaskReminder, TaskSettings)
     except ImportError:
         # Каркас T-9010 до моделей T-9201: таблиц задач ещё нет, стирать нечего. Ветку снимает T-9201.
         return
@@ -71,7 +74,8 @@ def stand_reset() -> None:
                 paths.append(core_files.attachment_path(stored))
             except Exception:  # noqa: BLE001
                 pass
-        for model in (TaskFile, TaskComment, TaskReminder, TaskMember, Task, PlanColumn, TaskCategory, TaskSettings):
+        for model in (TaskChecklistItem, TaskChecklist, TaskFile, TaskComment, TaskReminder, TaskMember,
+                      Task, PlanColumn, TaskCategory, TaskSettings):
             model.objects.using(alias).all().delete()
         StoredFile.objects.using(alias).filter(purpose=FILE_PURPOSE).delete()
         TaskSettings.objects.using(alias).get_or_create(pk=1, defaults={"retention_years": 3})

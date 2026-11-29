@@ -148,6 +148,8 @@ def test_stand_reset_wipes_tables_and_task_files_after_commit(protected_root, dj
 
     author, reader = _person("Автор Стенда"), _person("Читатель Стенда")
     data = _stand_data(author, reader, protected_root)
+    checklist = _on("tasks.TaskChecklist").create(task=data["task"], title="Список")
+    _on("tasks.TaskChecklistItem").create(checklist=checklist, title="Пункт")
     assert _counts() == {"TaskFile": 4, "TaskComment": 1, "TaskReminder": 1, "TaskMember": 1, "Task": 1,
                          "PlanColumn": 1, "TaskCategory": 1, "TaskSettings": 1}
     assert [item["path"].exists() for item in data["files"]] == [True, True, True, False]
@@ -156,6 +158,8 @@ def test_stand_reset_wipes_tables_and_task_files_after_commit(protected_root, dj
 
     with _commit_callbacks(django_capture_on_commit_callbacks) as (on_default, on_migrate):
         stand_reset()
+        assert not _on("tasks.TaskChecklist").exists()
+        assert not _on("tasks.TaskChecklistItem").exists()
         assert _counts() == {"TaskFile": 0, "TaskComment": 0, "TaskReminder": 0, "TaskMember": 0, "Task": 0,
                              "PlanColumn": 0, "TaskCategory": 0, "TaskSettings": 1}, "остались строки задач"
         assert not _on("core.StoredFile").filter(purpose="task").exists(), "StoredFile задачи остался"

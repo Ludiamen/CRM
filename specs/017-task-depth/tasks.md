@@ -26,9 +26,9 @@ id: TASKS-017
 
 ## Этап 1. Хранение и очистка
 
-- [ ] T-17001 [code] Добавить nullable `Task.parent` (`SET_NULL`, обратная связь `subtasks`), `TaskChecklist` и `TaskChecklistItem`, миграцию после `0002_ticket_number`; не заполнять родителя старым задачам. `backend/tests/test_tasks_depth_models.py`: `test_old_task_without_parent`, `test_deleting_checklist_cascades_items` — (FR-948 / FR-951 / FR-952).
-- [ ] T-17002 [code] Проверить ветку физической очистки в `services/retention.py`, дополнить `stand.py` и `backend/tests/test_tasks_stand.py` для списков и пунктов. В `test_tasks_depth_models.py::test_purging_parent_keeps_child` проверить именно штатную очистку: ребёнок остаётся, `parent_id` очищается, данные списков родителя удалены — (FR-948 / FR-951 / FR-952).
-- [ ] T-17003 [arch] Ворота: `tests/test_tasks_depth_models.py tests/test_tasks_models.py tests/test_tasks_retention.py tests/test_tasks_stand.py`; проверка миграций приложения `tasks`, независимое ревью и коммит — (FR-948 / FR-951 / FR-952).
+- [x] T-17001 [code] Добавить nullable `Task.parent` (`SET_NULL`, обратная связь `subtasks`), `TaskChecklist` и `TaskChecklistItem`, миграцию после `0002_ticket_number`; не заполнять родителя старым задачам. `backend/tests/test_tasks_depth_models.py`: `test_old_task_without_parent`, `test_deleting_checklist_cascades_items` — (FR-948 / FR-951 / FR-952).
+- [x] T-17002 [code] Проверить ветку физической очистки в `services/retention.py`, дополнить `stand.py` и `backend/tests/test_tasks_stand.py` для списков и пунктов. В `test_tasks_depth_models.py::test_purging_parent_keeps_child` проверить именно штатную очистку: ребёнок остаётся, `parent_id` очищается, данные списков родителя удалены — (FR-948 / FR-951 / FR-952).
+- [x] T-17003 [arch] Ворота: `tests/test_tasks_depth_models.py tests/test_tasks_models.py tests/test_tasks_retention.py tests/test_tasks_stand.py`; проверка миграций приложения `tasks`, независимое ревью и коммит — (FR-948 / FR-951 / FR-952).
 
 ## Этап 2. Сервисы чек-листов
 

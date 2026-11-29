@@ -37,6 +37,8 @@ class Task(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
     # Связь с заявкой сервис-деска — номером без внешнего ключа (SPEC-012, FR-776).
     ticket_number = models.PositiveIntegerField("номер заявки", null=True, blank=True)
+    parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="subtasks")
 
     class Meta:
         default_permissions = ()
@@ -56,6 +58,24 @@ class Task(models.Model):
 
     def __str__(self):
         return f"#{self.pk} {self.title}"
+
+
+class TaskChecklist(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="checklists")
+    title = models.CharField("название", max_length=300)
+
+    class Meta:
+        default_permissions = ()
+
+
+class TaskChecklistItem(models.Model):
+    checklist = models.ForeignKey(TaskChecklist, on_delete=models.CASCADE, related_name="items")
+    title = models.CharField("название", max_length=300)
+    done = models.BooleanField("выполнен", default=False)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("pk",)
 
 
 class TaskMember(models.Model):
