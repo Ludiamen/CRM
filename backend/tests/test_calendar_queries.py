@@ -92,3 +92,48 @@ def test_grid_and_card_budget_do_not_grow_with_data():
     card_big = _capture_queries(lambda: _card_view(user, big_event))
     assert big_queries <= 12 and card_big <= 15
     assert big_queries == small_queries and card_big == card_small
+
+
+def _page_queries(client, url):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as queries:
+        response = client.get(url)
+    assert response.status_code == 200, (url, response.status_code)
+    return len(queries)
+
+
+def test_rendered_page_budget_includes_template_and_participants(client):
+    """Разница с общей оболочкой: сетка ≤12, карточка ≤15, включая запросы шаблона и участников."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    from apps.calendar.models import EventParticipant
+    from apps.calendar.services import events
+    from tests import support
+
+    user = support.make_employee()
+    support.login(client, user)
+    _page_queries(client, "/me/")
+    baseline = _page_queries(client, "/me/")
+    start = datetime(2026, 12, 1, 9, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    small = events.create_event(user, kind="user", title="Малая", start_at=start,
+                                end_at=start + timedelta(hours=1))
+    grid_small = _page_queries(client, "/meetings/?view=month&date=2026-12-01") - baseline
+    card_small = _page_queries(client, f"/meetings/events/{small.pk}/") - baseline
+    assert grid_small <= 12 and card_small <= 15, (grid_small, card_small)
+    for index in range(120):
+        moment = start + timedelta(minutes=index % 600)
+        event = events.create_event(user, kind="user", title=f"Событие {index}", start_at=moment,
+                                    end_at=moment + timedelta(minutes=30))
+        for _ in range(3):
+            EventParticipant.objects.create(event=event, user=support.make_employee(), status="accepted")
+    big = events.create_event(user, kind="user", title="Большая", start_at=start,
+                              end_at=start + timedelta(hours=1))
+    for _ in range(40):
+        EventParticipant.objects.create(event=big, user=support.make_employee(), status="pending")
+    grid_big = _page_queries(client, "/meetings/?view=month&date=2026-12-01") - baseline
+    card_big = _page_queries(client, f"/meetings/events/{big.pk}/") - baseline
+    assert grid_big <= 12 and card_big <= 15, (grid_big, card_big)
+    assert grid_big == grid_small and card_big == card_small, (grid_small, grid_big, card_small, card_big)
