@@ -82,10 +82,13 @@ def index(request):
         rows.sort(key=lambda row: (row["at"], row["event"].pk))
 
     my_calendar = Calendar.objects.filter(kind=Calendar.Kind.USER, owner_user=request.user).first()
+    step = timedelta(days=7 if view == "week" else 31)
+    prev_date, next_date = anchor - step, anchor + step
     return render_page(request, "calendar/grid/page.html", {
         "view": view, "anchor": anchor, "days": [{"date": day, "rows": by_day[day]} for day in days],
         "today": timezone.localdate(), "my_calendar": my_calendar,
         "selected": anchor, "selected_rows": by_day.get(anchor, []),
+        "prev_date": prev_date, "next_date": next_date,
         "unit_calendars": Calendar.objects.filter(kind="unit", owner_unit_id__in=(
             structure.unit_chain_ids(request.user) | structure.managed_units(request.user)))
             .select_related("owner_unit"),

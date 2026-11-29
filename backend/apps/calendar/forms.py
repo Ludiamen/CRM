@@ -14,6 +14,11 @@ from .models import Event
 MOSCOW = ZoneInfo("Europe/Moscow")
 
 
+class UnitChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return obj.name
+
+
 def _bootstrap(form) -> None:
     for field in form.fields.values():
         widget = field.widget
@@ -29,7 +34,7 @@ class EventForm(forms.Form):
     expected_revision = forms.IntegerField(required=False, widget=forms.HiddenInput())
     kind = forms.ChoiceField(label="Календарь", choices=(
         ("user", "Личный"), ("unit", "Подразделение"), ("company", "Компания")))
-    unit = forms.ModelChoiceField(label="Подразделение", queryset=Unit.objects.none(), required=False)
+    unit = UnitChoiceField(label="Подразделение", queryset=Unit.objects.none(), required=False)
     title = forms.CharField(label="Название", max_length=300)
     description = forms.CharField(label="Описание", max_length=10_000, required=False,
                                   widget=forms.Textarea(attrs={"rows": 4}))

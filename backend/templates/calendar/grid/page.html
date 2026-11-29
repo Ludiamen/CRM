@@ -7,6 +7,9 @@
     <a class="btn btn-outline-secondary{% if view == 'month' %} active{% endif %}" href="/meetings/?view=month&date={{ anchor|date:'Y-m-d' }}">Месяц</a>
     <a class="btn btn-outline-secondary{% if view == 'week' %} active{% endif %}" href="/meetings/?view=week&date={{ anchor|date:'Y-m-d' }}">Неделя</a>
   </div>
+  <span class="ms-2 fw-semibold">{{ anchor|date:"F Y" }}</span>
+  <a class="btn btn-outline-secondary" aria-label="Предыдущий период" href="/meetings/?view={{ view }}&date={{ prev_date|date:'Y-m-d' }}">←</a>
+  <a class="btn btn-outline-secondary" aria-label="Следующий период" href="/meetings/?view={{ view }}&date={{ next_date|date:'Y-m-d' }}">→</a>
   <a class="btn btn-primary ms-auto" href="/meetings/events/new/">Создать событие</a>
   <a class="btn btn-outline-secondary" href="/meetings/invitations/">Приглашения</a>
 </div>

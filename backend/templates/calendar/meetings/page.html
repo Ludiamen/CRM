@@ -20,6 +20,26 @@
     {% if item.task_number %} · <a href="/tasks/{{ item.task_number }}/">задача №{{ item.task_number }}</a>{% endif %}
     {% if item.done %} · <span class="badge text-bg-success">исполнено</span>{% endif %}
     {% if editable %}
+    <details class="mt-1">
+      <summary class="small text-muted">Изменить пункт</summary>
+      <form method="post" action="/meetings/{{ meeting.pk }}/agenda/" class="vstack gap-1 mt-1">
+        {% csrf_token %}<input type="hidden" name="item" value="{{ item.pk }}">
+        <label class="visually-hidden" for="agenda-title-{{ item.pk }}">Вопрос</label>
+        <input class="form-control form-control-sm" id="agenda-title-{{ item.pk }}" name="title" value="{{ item.title }}" required>
+        <label class="visually-hidden" for="agenda-desc-{{ item.pk }}">Описание</label>
+        <textarea class="form-control form-control-sm" id="agenda-desc-{{ item.pk }}" name="description">{{ item.description }}</textarea>
+        <label class="form-label small mb-0" for="agenda-resp-{{ item.pk }}">Ответственный</label>
+        <select class="form-select form-select-sm" id="agenda-resp-{{ item.pk }}" name="responsible">
+          <option value="">Не назначен</option>
+          {% for person in people %}<option value="{{ person.pk }}"{% if person.pk == item.responsible_id %} selected{% endif %}>{{ person.full_name }}</option>{% endfor %}
+        </select>
+        <label class="form-label small mb-0" for="agenda-due-{{ item.pk }}">Срок</label>
+        <input class="form-control form-control-sm" id="agenda-due-{{ item.pk }}" name="due_date"
+               type="text" data-datefield-input inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"
+               value="{{ item.due_date|date:'d.m.Y' }}">
+        <button class="btn btn-sm btn-primary" type="submit">Сохранить пункт</button>
+      </form>
+    </details>
     <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/task/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Сделать задачей</button></form>
     <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/move/" class="d-inline">{% csrf_token %}<input type="hidden" name="direction" value="-1"><button class="btn btn-sm btn-outline-secondary">↑</button></form>
     <form method="post" action="/meetings/{{ meeting.pk }}/agenda/{{ item.pk }}/move/" class="d-inline">{% csrf_token %}<input type="hidden" name="direction" value="1"><button class="btn btn-sm btn-outline-secondary">↓</button></form>
@@ -32,9 +52,13 @@
 {% if editable %}
 <form method="post" action="/meetings/{{ meeting.pk }}/agenda/" class="vstack gap-2 mt-3" data-agenda-form>
   {% csrf_token %}
-  <input class="form-control" name="title" maxlength="300" placeholder="Вопрос повестки" required>
-  <textarea class="form-control" name="description" maxlength="2000" rows="2" placeholder="Описание"></textarea>
-  <select class="form-select" name="responsible"><option value="">Ответственный не назначен</option>{% for person in people %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}</select>
+  <label class="form-label" for="new-agenda-title">Вопрос повестки</label>
+  <input class="form-control" id="new-agenda-title" name="title" maxlength="300" required>
+  <label class="form-label" for="new-agenda-desc">Описание</label>
+  <textarea class="form-control" id="new-agenda-desc" name="description" maxlength="2000" rows="2"></textarea>
+  <label class="form-label" for="new-agenda-resp">Ответственный</label>
+  <select class="form-select" id="new-agenda-resp" name="responsible"><option value="">Ответственный не назначен</option>{% for person in people %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}</select>
+  <label class="form-label" for="id_due_date">Срок</label>
   {{ due_field|safe }}
   <button class="btn btn-outline-primary" type="submit">Добавить вопрос</button>
 </form>
@@ -43,14 +67,25 @@
 <ul class="list-group" data-protocol>
   {% for item in protocol %}
   <li class="list-group-item">{% if item.outside %}<span class="badge text-bg-light">вне повестки</span> {% endif %}{{ item.text }}
-    {% if editable %}<form method="post" action="/meetings/{{ meeting.pk }}/protocol/{{ item.pk }}/delete/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Удалить</button></form>{% endif %}
+    {% if editable %}
+    <details class="mt-1"><summary class="small text-muted">Изменить пункт</summary>
+      <form method="post" action="/meetings/{{ meeting.pk }}/protocol/" class="vstack gap-1 mt-1">
+        {% csrf_token %}<input type="hidden" name="item" value="{{ item.pk }}">
+        <label class="visually-hidden" for="proto-{{ item.pk }}">Текст пункта протокола</label>
+        <textarea class="form-control form-control-sm" id="proto-{{ item.pk }}" name="text" required>{{ item.text }}</textarea>
+        <label class="form-check small"><input class="form-check-input" type="checkbox" name="outside" value="1"{% if item.outside %} checked{% endif %}> Вне повестки</label>
+        <button class="btn btn-sm btn-primary" type="submit">Сохранить пункт</button>
+      </form>
+    </details>
+    <form method="post" action="/meetings/{{ meeting.pk }}/protocol/{{ item.pk }}/delete/" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Удалить</button></form>{% endif %}
   </li>
   {% endfor %}
 </ul>
 {% if editable %}
 <form method="post" action="/meetings/{{ meeting.pk }}/protocol/" class="vstack gap-2 mt-3" data-protocol-form>
   {% csrf_token %}
-  <textarea class="form-control" name="text" maxlength="4000" rows="2" placeholder="Пункт протокола" required></textarea>
+  <label class="form-label" for="new-protocol-text">Пункт протокола</label>
+  <textarea class="form-control" id="new-protocol-text" name="text" maxlength="4000" rows="2" required></textarea>
   <label class="form-check"><input class="form-check-input" type="checkbox" name="outside" value="1"> Вопрос вне повестки</label>
   <button class="btn btn-outline-primary" type="submit">Добавить пункт протокола</button>
 </form>
