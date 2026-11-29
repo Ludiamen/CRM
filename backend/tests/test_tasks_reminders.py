@@ -379,7 +379,8 @@ def test_deadline_change_recomputes_autos_and_days_keeps_on_date_and_removal_can
 
     manual_on = moscow_today() + timedelta(days=40)
     service.set_manual(assignee, days_task, days=2)
-    service.set_manual(assignee, date_task, on=manual_on)
+    # «На дату» может быть сдвинуто на рабочий день: сверяем сохранённый момент, а не календарную дату.
+    on_moment = service.set_manual(assignee, date_task, on=manual_on).moment
     for task in (days_task, date_task):
         service.plan(task)
 
@@ -403,7 +404,7 @@ def test_deadline_change_recomputes_autos_and_days_keeps_on_date_and_removal_can
     manual_days = [row for row in _rows(days_task) if row.kind == "manual"]
     assert [row.moment for row in manual_days] == [moments(manual_day)]
     manual_date = [row for row in _rows(date_task) if row.kind == "manual"]
-    assert [row.moment for row in manual_date] == [moments(manual_on)], (
+    assert [row.moment for row in manual_date] == [on_moment], (
         "ручное «на дату» пересчитано вместе со сроком")
 
     task_service.update(author, days_task, deadline=None)

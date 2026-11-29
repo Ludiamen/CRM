@@ -24,6 +24,8 @@ REFUSAL = "Команда работает только на стенде при
 
 # Порядок стирания: зависимые раньше (файл — до комментария и задачи: `PROTECT` на `StoredFile`).
 TABLES = (
+    "tasks_tasktemplaterun",
+    "tasks_tasktemplateschedule",
     "tasks_tasktemplatemember",
     "tasks_tasktemplate",
     "tasks_taskchecklistitem",
@@ -57,7 +59,7 @@ def stand_reset() -> None:
     try:
         from apps.tasks.models import (PlanColumn, Task, TaskCategory, TaskChecklist, TaskChecklistItem,
                                        TaskComment, TaskFile, TaskMember, TaskReminder, TaskSettings,
-                                       TaskTemplate, TaskTemplateMember)
+                                       TaskTemplate, TaskTemplateMember, TaskTemplateRun, TaskTemplateSchedule)
     except ImportError:
         # Каркас T-9010 до моделей T-9201: таблиц задач ещё нет, стирать нечего. Ветку снимает T-9201.
         return
@@ -77,7 +79,8 @@ def stand_reset() -> None:
                 paths.append(core_files.attachment_path(stored))
             except Exception:  # noqa: BLE001
                 pass
-        for model in (TaskTemplateMember, TaskTemplate, TaskChecklistItem, TaskChecklist,
+        for model in (TaskTemplateRun, TaskTemplateSchedule, TaskTemplateMember, TaskTemplate,
+                      TaskChecklistItem, TaskChecklist,
                       TaskFile, TaskComment, TaskReminder, TaskMember, Task, PlanColumn,
                       TaskCategory, TaskSettings):
             model.objects.using(alias).all().delete()

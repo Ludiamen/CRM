@@ -1,0 +1,20 @@
+{% extends layout %}
+{% block title %}Шаблоны задач{% endblock %}
+{% block content %}
+<div data-templates-page="list">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">Шаблоны задач</h1>
+    <a class="btn btn-outline-secondary" href="{% url 'tasks:list' %}">К задачам</a>
+  </header>
+  <p class="text-muted">Шаблон создаётся из карточки задачи кнопкой «Сохранить как шаблон».</p>
+  {% if templates %}
+    <ul class="list-unstyled" data-template-list>
+      {% for item in templates %}
+        <li class="mb-2"><a href="{% url 'tasks:template' item.pk %}">{{ item.title }}</a> · исполнитель {{ item.assignee.full_name }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p data-templates-empty>Личных шаблонов пока нет.</p>
+  {% endif %}
+</div>
+{% endblock %}

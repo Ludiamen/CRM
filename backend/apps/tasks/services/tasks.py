@@ -90,15 +90,20 @@ def _allowed_assignee(actor, assignee, *, ticket_number=None, assignee_authorize
 
 @transaction.atomic
 def create(actor, *, title, description="", deadline=None, assignee, members=(), category=None,
-           plan_column=None, assignee_authorized=False, ticket_number=None) -> Task:
-    """Создать задачу; проверки текста, срока, исполнителя, состава и прав."""
+           plan_column=None, assignee_authorized=False, ticket_number=None,
+           suppress_notification=False, past_deadline_ok=False) -> Task:
+    """Создать задачу; проверки текста, срока, исполнителя, состава и прав.
+
+    `suppress_notification` и `past_deadline_ok` — только для планового создания
+    по шаблону: форма и HTTP их не передают; уведомление ставит планировщик.
+    """
     _allowed_assignee(actor, assignee, ticket_number=ticket_number,
                       assignee_authorized=assignee_authorized)
     _active(assignee, "assignee_dismissed", "assignee")
     now = timezone.now()
     task = Task.objects.create(
         title=_clean_title(title), description=_clean_description(description),
-        deadline=_clean_deadline(deadline), author=actor, assignee=assignee,
+        deadline=_clean_deadline(deadline, allow_past=past_deadline_ok), author=actor, assignee=assignee,
         status=Task.Status.NEW, category=category, plan_column=plan_column, created_at=now, updated_at=now)
     task.ticket_number = ticket_number
     if ticket_number is not None:
@@ -113,11 +118,12 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
         from apps.tasks.services import reminders
 
         reminders.plan(task)
-    from apps.tasks.services import notify_rules
-    from apps.tasks import tasks as jobs
+    if not suppress_notification:
+        from apps.tasks.services import notify_rules
+        from apps.tasks import tasks as jobs
 
-    jobs.notify(task, "tasks.assigned", [user for user in notify_rules.targets(task, "assigned")
-                                         if user.pk != actor.pk])
+        jobs.notify(task, "tasks.assigned", [user for user in notify_rules.targets(task, "assigned")
+                                             if user.pk != actor.pk])
     return task
 
 

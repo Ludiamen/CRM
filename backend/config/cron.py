@@ -88,10 +88,13 @@ if apps.is_installed("apps.messenger"):
 # заданий и три записи — под одной проверкой `apps.is_installed` (T-9009, CONTRACT-009 1.2).
 if apps.is_installed("apps.tasks"):
     from apps.tasks.tasks import tasks_digest, tasks_reminders, tasks_retention  # noqa: E402
+    from apps.tasks.tasks import tasks_templates_due  # noqa: E402
 
     register(tasks_reminders, queue_name="maintenance", cron="*/5 * * * *", name="tasks_reminders", job_timeout=300)
     register(tasks_digest, queue_name="maintenance", cron="*/15 * * * *", name="tasks_digest", job_timeout=300)
     register(tasks_retention, queue_name="maintenance", cron="42 23 * * *", name="tasks_retention", job_timeout=600)
+    register(tasks_templates_due, queue_name="maintenance", cron="*/5 * * * *", name="tasks_templates_due",
+             job_timeout=300)
 
 # Поручения (срез 010): напоминания и сводка в `maintenance`, ночная уборка — 23:43 UTC (02:43 МСК), между
 # `tasks_retention` (23:42) и `purge_trash` (23:45). Модуль отключаемый и требует `apps.tasks`.

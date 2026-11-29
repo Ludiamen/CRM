@@ -12,6 +12,7 @@ TEXTS = {
     "template_assignee_required": "Выберите исполнителя",
     "template_checklists_invalid": "Некорректный состав чек-листов",
     "template_rule_invalid": "Некорректное значение параметра расписания",
+    "template_schedule_missing": "Расписание не найдено",
     "checklist_missing": "Чек-лист или пункт не найден",
     "task_parent_missing": "Родительская задача не найдена",
     "checklist_title_range": "Название — от 1 до 300 знаков",

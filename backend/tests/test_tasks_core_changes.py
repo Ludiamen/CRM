@@ -226,9 +226,9 @@ def test_settings_tail_and_tasks_urls_are_guarded():
 
 
 def test_cron_has_27_registers_and_three_guarded_tasks_jobs():
-    """FR-670 (CONTRACT-009, 1.2, 1.4): в `config/cron.py` двадцать семь вызовов `register`; три задания задач —
-    `tasks_reminders` `*/5` (300 с), `tasks_digest` `*/15` (300 с), `tasks_retention` `42 23` (600 с) в очереди
-    `maintenance`, каждое под `apps.is_installed("apps.tasks")`; прежние записи те же, срез 010 добавил три."""
+    """FR-670 (CONTRACT-009, 1.2, 1.4), CAP-47: в `config/cron.py` тридцать четыре вызова `register`; задания
+    задач — три среза 009 и `tasks_templates_due` `*/5` (300 с) среза 018 в очереди `maintenance`, каждое под
+    `apps.is_installed("apps.tasks")`; прежние записи те же."""
     source = (support.BACKEND_DIR / "config" / "cron.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
@@ -239,7 +239,7 @@ def test_cron_has_27_registers_and_three_guarded_tasks_jobs():
                 aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
              and isinstance(node.func, ast.Name) and node.func.id == "register"]
-    assert len(calls) == 33, f"вызовов register {len(calls)}, ожидается 32"
+    assert len(calls) == 34, f"вызовов register {len(calls)}, ожидается 34"
     found = {}
     for node in calls:
         options = {kw.arg: (ast.literal_eval(kw.value) if isinstance(kw.value, ast.Constant) else None)
@@ -250,6 +250,8 @@ def test_cron_has_27_registers_and_three_guarded_tasks_jobs():
     assert found["tasks_reminders"] == ("apps.tasks.tasks.tasks_reminders", "maintenance", "*/5 * * * *", 300, True)
     assert found["tasks_digest"] == ("apps.tasks.tasks.tasks_digest", "maintenance", "*/15 * * * *", 300, True)
     assert found["tasks_retention"] == ("apps.tasks.tasks.tasks_retention", "maintenance", "42 23 * * *", 600, True)
+    assert found["tasks_templates_due"] == ("apps.tasks.tasks.tasks_templates_due", "maintenance",
+                                            "*/5 * * * *", 300, True)
     imports = [node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
                and node.module == "apps.tasks.tasks"]
     assert imports and all(_guarded(node, parents, APP) for node in imports), "импорт заданий вне проверки"

@@ -28,6 +28,13 @@ def notify(task, code: str, users) -> list[int]:
     return dispatch.create(code, drafts) if drafts else []
 
 
+def tasks_templates_due(now=None) -> int:
+    """Обработать наступившие расписания личных шаблонов (срез 018)."""
+    from apps.tasks.services.template_runs import run_due
+
+    return run_due(now)
+
+
 def tasks_reminders(now=None) -> int:
     """Отправить созревшие напоминания; вернуть число отправленных."""
     from django.utils import timezone

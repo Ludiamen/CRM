@@ -10,6 +10,12 @@
   {% for part in card_parts %}{{ part }}{% endfor %}
 
   {% include "tasks/_checklists.html" %}
+  {% if can_edit %}
+  <form method="post" action="{% url 'tasks:template_from_task' task.pk %}" class="mb-3" data-form="template-from-task">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-outline-secondary">Сохранить как шаблон</button>
+  </form>
+  {% endif %}
   {% if parent_task or subtasks or can_edit %}
   <section class="mb-3" data-task-relations>
     {% if parent_task %}

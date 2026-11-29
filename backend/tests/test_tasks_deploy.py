@@ -35,6 +35,7 @@ TASKS_JOBS = {
     "tasks_reminders": ("tasks_reminders", "maintenance", "*/5 * * * *", 300),
     "tasks_digest": ("tasks_digest", "maintenance", "*/15 * * * *", 300),
     "tasks_retention": ("tasks_retention", "maintenance", "42 23 * * *", 600),
+    "tasks_templates_due": ("tasks_templates_due", "maintenance", "*/5 * * * *", 300),
 }
 
 # 25 адресов контракта 6.2 (у `/tasks/` и `/tasks/<id>/` GET и POST — один путь)
@@ -234,13 +235,13 @@ def test_post_only_routes_reject_get_with_405():
 
 # --- cron (CONTRACT-009, 1.2, 1.4) ------------------------------------------------------------------------
 
-def test_cron_has_27_registers_and_three_tasks_jobs_under_is_installed():
-    """FR-670 (CONTRACT-009, 1.2): в `config/cron.py` двадцать семь вызовов `register`; три задания задач —
-    `tasks_reminders` (`*/5`, 300 с), `tasks_digest` (`*/15`, 300 с), `tasks_retention` (`42 23`, 600 с), все в
-    очереди `maintenance`, под `apps.is_installed("apps.tasks")` вместе со своим импортом; `42 23` ни у кого
-    больше нет; прежние двадцать одна запись та же."""
+def test_cron_has_34_registers_and_four_tasks_jobs_under_is_installed():
+    """FR-670 (CONTRACT-009, 1.2), CAP-47: в `config/cron.py` тридцать четыре вызова `register`; четыре задания
+    задач — `tasks_reminders` (`*/5`, 300 с), `tasks_digest` (`*/15`, 300 с), `tasks_retention` (`42 23`, 600 с)
+    и `tasks_templates_due` (`*/5`, 300 с), все в очереди `maintenance`, под `apps.is_installed("apps.tasks")`
+    вместе со своим импортом; `42 23` ни у кого больше нет; прежние записи те же."""
     entries = cron_registrations()
-    assert len(entries) == 33, f"вызовов register {len(entries)}, ожидается 32"
+    assert len(entries) == 34, f"вызовов register {len(entries)}, ожидается 34"
     by_name = cron_by_name()
     for name, (function, queue, cron, timeout) in TASKS_JOBS.items():
         item = by_name.get(name)

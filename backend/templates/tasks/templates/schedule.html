@@ -1,0 +1,53 @@
+{% extends layout %}
+{% block title %}Расписание шаблона{% endblock %}
+{% block content %}
+<div data-template-schedule-form>
+  <header class="page-head"><h1 class="page-title">Расписание: {{ template.title }}</h1></header>
+  {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+  <form method="post" action="{% url 'tasks:template_schedule' template.pk %}" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="schedule-frequency">Повторять</label>
+      <select class="form-select" id="schedule-frequency" name="frequency">
+        {% for value, title in frequencies %}<option value="{{ value }}"{% if rule and rule.frequency == value %} selected{% endif %}>{{ title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="schedule-interval">Интервал</label>
+      <input class="form-control" id="schedule-interval" name="interval" type="number" min="1" max="365" value="{{ rule.interval|default:1 }}">
+    </div>
+    <fieldset class="mb-3">
+      <legend class="form-label">Дни недели</legend>
+      {% for value, title in weekdays %}
+        <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="{{ value }}"{% if rule and value|add:"0" in rule.weekdays %} checked{% endif %}> {{ title }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="mb-3">
+      <label class="form-label" for="schedule-month-day">Число месяца</label>
+      <input class="form-control" id="schedule-month-day" name="month_day" type="number" min="1" max="31" value="{{ rule.month_day|default:'' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="schedule-start">Начало</label>
+      <input class="form-control" id="schedule-start" name="start_date" type="text" data-datefield-input inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ rule.start_date|date:'d.m.Y'|default:today }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="schedule-at">Время (Москва)</label>
+      <input class="form-control" id="schedule-at" name="at" type="time" value="{{ rule.at|time:'H:i'|default:'09:00' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="schedule-end">Окончание по дате</label>
+      <input class="form-control" id="schedule-end" name="end_date" type="text" data-datefield-input inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ rule.end_date|date:'d.m.Y'|default:'' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="schedule-max">Или после числа созданий</label>
+      <input class="form-control" id="schedule-max" name="max_runs" type="number" min="1" max="10000" value="{{ rule.max_runs|default:'' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="schedule-deadline">Срок задачи через дней</label>
+      <input class="form-control" id="schedule-deadline" name="deadline_days" type="number" min="0" max="3650" value="{{ rule.deadline_days|default:'' }}">
+    </div>
+    <button type="submit" class="btn btn-primary">Сохранить расписание</button>
+    <a class="btn btn-outline-secondary" href="{% url 'tasks:template' template.pk %}">Отмена</a>
+  </form>
+</div>
+{% endblock %}

@@ -192,6 +192,11 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
         "tasks.template_created": "Шаблон задачи создан",
         "tasks.template_updated": "Шаблон задачи изменён",
         "tasks.template_deleted": "Шаблон задачи удалён",
+        "tasks.template_schedule_saved": "Расписание шаблона сохранено",
+        "tasks.template_schedule_paused": "Расписание шаблона приостановлено",
+        "tasks.template_schedule_resumed": "Расписание шаблона возобновлено",
+        "tasks.template_run_created": "Задача создана по расписанию",
+        "tasks.template_run_denied": "Плановый запуск приостановлен",
         "tasks.subtask_linked": "Подзадача связана с родительской задачей",
         "tasks.checklist_created": "Чек-лист создан",
         "tasks.checklist_renamed": "Чек-лист переименован",
@@ -209,7 +214,7 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
         "tasks.retention_purged": "Задачи удалены по сроку",
     }
     fields = {
-        "title": "название",
+        "title": "название", "deleted": "удалён", "changed_fields": "изменённые поля",
         "parent_id": "родительская задача",
         "deadline": "срок", "members": "состав", "category": "категория", "plan_column": "колонка плана",
         "years": "срок хранения, лет", "tasks": "Удалено по сроку, задач",
@@ -219,7 +224,8 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
     }
     object_types = {"tasks.task": "задача", "tasks.comment": "комментарий задачи",
                     "tasks.settings": "настройки задач", "tasks.subtask_link": "связь подзадачи",
-                    "tasks.template": "шаблон задачи"}
+                    "tasks.template": "шаблон задачи",
+                    "tasks.template_schedule": "расписание шаблона", "tasks.template_run": "плановый запуск"}
     assert labels["actions"] == actions
     assert labels["fields"] == fields
     assert labels["object_types"] == object_types

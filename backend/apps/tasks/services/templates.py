@@ -67,6 +67,11 @@ def save_template(actor, *, template_id=None, **fields):
     template.description = tasks._clean_description(template.description)
     if template.assignee_id is None:
         raise TasksError("template_assignee_required", "assignee")
+    assignee = template.assignee
+    if getattr(assignee, "state", None) == "dismissed":
+        raise TasksError("assignee_dismissed", "assignee")
+    if not access.can_set_task(actor, assignee):
+        raise TasksError("assignee_forbidden", "assignee")
     if "checklist_data" in fields:
         template.checklist_data = _checklist_snapshot(fields["checklist_data"])
 
@@ -114,8 +119,13 @@ def save_from_task(actor, task_id):
 @transaction.atomic
 def delete_template(actor, template_id):
     template = get_template(actor, template_id, lock=True)
+    from apps.tasks.models import TaskTemplateSchedule
+
     template.deleted_at = timezone.now()
     template.save(update_fields=["deleted_at"])
+    TaskTemplateSchedule.objects.filter(template=template, state=TaskTemplateSchedule.State.ACTIVE).update(
+        state=TaskTemplateSchedule.State.FINISHED, next_run_at=None, retry_not_before=None,
+    )
     audit.record("tasks.template_deleted", actor=actor, object_type="tasks.template", object_id=template.pk,
                  after={"deleted": True})
 

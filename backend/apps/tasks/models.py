@@ -135,6 +135,45 @@ class TaskTemplateMember(models.Model):
         ]
 
 
+class TaskTemplateSchedule(models.Model):
+    class State(models.TextChoices):
+        ACTIVE = "active", "Включено"
+        PAUSED = "paused", "Приостановлено"
+        FINISHED = "finished", "Завершено"
+
+    template = models.OneToOneField(TaskTemplate, on_delete=models.CASCADE, related_name="schedule")
+    rule_data = models.JSONField()
+    state = models.CharField(max_length=8, choices=State.choices)
+    enabled_since = models.DateTimeField()
+    processed_at = models.DateTimeField(null=True, blank=True)
+    next_run_at = models.DateTimeField(null=True, blank=True)
+    retry_not_before = models.DateTimeField(null=True, blank=True)
+    success_count = models.PositiveIntegerField(default=0)
+    pause_reason = models.CharField(max_length=48, blank=True, default="")
+
+    class Meta:
+        default_permissions = ()
+        indexes = [models.Index(fields=["state", "next_run_at"], name="tasks_schedule_next")]
+
+
+class TaskTemplateRun(models.Model):
+    class Result(models.TextChoices):
+        CREATED = "created", "Создана задача"
+        DENIED = "denied", "Запуск приостановлен"
+
+    schedule = models.ForeignKey(TaskTemplateSchedule, on_delete=models.CASCADE, related_name="runs")
+    scheduled_at = models.DateTimeField()
+    result = models.CharField(max_length=8, choices=Result.choices)
+    task = models.ForeignKey(Task, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    reason = models.CharField(max_length=48, blank=True, default="")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["schedule", "scheduled_at"], name="tasks_template_run_unique"),
+        ]
+
+
 class PlanColumn(models.Model):
     """Личная колонка «Моего плана» сотрудника."""
 

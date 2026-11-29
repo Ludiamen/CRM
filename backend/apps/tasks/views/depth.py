@@ -6,9 +6,25 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core.services import permissions
 from apps.core.views.common import is_fragment, render_page
-from apps.tasks.services import access, checklists, tasks
+from apps.tasks.services import access, checklists, tasks, templates
 from apps.tasks.services.errors import TasksError
 from apps.tasks.views import actions, pages
+
+
+@require_POST
+@permissions.require_permission("tasks.use")
+def template_from_task(request, task_id):
+    pages._task_or_404(request.user, task_id)
+    try:
+        template = templates.save_from_task(request.user, task_id)
+    except TasksError as exc:
+        if exc.code == "template_source_missing":
+            raise Http404 from exc
+        if exc.code == "template_forbidden":
+            raise PermissionDenied from exc
+        task = pages._task_or_404(request.user, task_id)
+        return actions._card(request, task, actions._error(exc))
+    return redirect("tasks:template", template_id=template.pk)
 
 
 @require_POST

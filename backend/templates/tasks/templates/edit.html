@@ -1,0 +1,132 @@
+{% extends layout %}
+{% block title %}{{ template.title }}{% endblock %}
+{% block content %}
+<div data-template-page="{{ template.pk }}">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">{{ template.title }}</h1>
+    <a class="btn btn-outline-secondary" href="{% url 'tasks:templates' %}">Шаблоны</a>
+  </header>
+  {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+
+  <form method="post" action="{% url 'tasks:template' template.pk %}" class="mb-4" data-form="template-edit" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="template-title">Название</label>
+      <input class="form-control" id="template-title" name="title" maxlength="300" value="{{ posted.title|default:template.title }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="template-description">Описание</label>
+      <textarea class="form-control" id="template-description" name="description" rows="3">{{ posted.description|default:template.description }}</textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="template-assignee">Исполнитель</label>
+      <select class="form-select" id="template-assignee" name="assignee">
+        {% for person in people %}<option value="{{ person.pk }}"{% if person.pk == template.assignee_id %} selected{% endif %}>{{ person.full_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="template-members">Соисполнители</label>
+      <select class="form-select" id="template-members" name="members" multiple>
+        {% for person in people %}<option value="{{ person.pk }}"{% if person in template.members.all %} selected{% endif %}>{{ person.full_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="template-category">Категория</label>
+      <select class="form-select" id="template-category" name="category">
+        <option value="">Без категории</option>
+        {% for category in categories %}<option value="{{ category.pk }}"{% if category.pk == template.category_id %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+  </form>
+
+  <section class="mb-4" data-template-checklists>
+    <h2 class="h6">Чек-листы</h2>
+    {% for group in template.checklist_data %}
+      <div class="border rounded p-2 mb-2" data-template-group="{{ forloop.counter0 }}">
+        <h3 class="h6">{{ group.title }}</h3>
+        <ul class="list-unstyled">
+          {% for item in group.items %}
+            <li class="d-flex gap-2 align-items-center mb-1">
+              <span>{{ item }}</span>
+              <form method="post" action="{% url 'tasks:template_checklists' template.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="operation" value="delete_item">
+                <input type="hidden" name="group" value="{{ forloop.parentloop.counter0 }}">
+                <input type="hidden" name="item" value="{{ forloop.counter0 }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Удалить пункт</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{% url 'tasks:template_checklists' template.pk %}" class="d-flex gap-2 flex-wrap mb-1">
+          {% csrf_token %}
+          <input type="hidden" name="operation" value="add_item">
+          <input type="hidden" name="group" value="{{ forloop.counter0 }}">
+          <input class="form-control" name="title" maxlength="300" aria-label="Новый пункт" required>
+          <button type="submit" class="btn btn-sm btn-outline-primary">Добавить пункт</button>
+        </form>
+        <form method="post" action="{% url 'tasks:template_checklists' template.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="operation" value="delete_group">
+          <input type="hidden" name="group" value="{{ forloop.counter0 }}">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Удалить чек-лист</button>
+        </form>
+      </div>
+    {% endfor %}
+    <form method="post" action="{% url 'tasks:template_checklists' template.pk %}" class="d-flex gap-2 flex-wrap">
+      {% csrf_token %}
+      <input type="hidden" name="operation" value="add_group">
+      <input class="form-control" name="title" maxlength="300" aria-label="Новый чек-лист" required>
+      <button type="submit" class="btn btn-sm btn-outline-primary">Добавить чек-лист</button>
+    </form>
+  </section>
+
+  <section class="mb-4" data-template-schedule>
+    <h2 class="h6">Расписание</h2>
+    {% if schedule %}
+      <p>Состояние: {{ schedule.get_state_display }}{% if schedule.pause_reason %} · причина: {{ schedule.pause_reason }}{% endif %}</p>
+      <p>Следующий запуск: {{ schedule.next_run_at|date:"d.m.Y H:i"|default:"—" }} · создано задач: {{ schedule.success_count }}</p>
+      <form method="post" action="{% url 'tasks:template_schedule' template.pk %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Изменить расписание</button>
+      </form>
+      {% if schedule.state == "active" %}
+        <form method="post" action="{% url 'tasks:template_pause' template.pk %}" class="d-inline">
+          {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Приостановить</button>
+        </form>
+      {% elif schedule.state == "paused" %}
+        <form method="post" action="{% url 'tasks:template_resume' template.pk %}" class="d-inline">
+          {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary">Возобновить</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'tasks:template_schedule' template.pk %}">Настроить расписание</a>
+    {% endif %}
+  </section>
+
+  <section class="mb-4" data-template-runs>
+    <h2 class="h6">История запусков</h2>
+    {% if runs %}
+      <ol>
+        {% for entry in runs %}
+          <li>{{ entry.run.scheduled_at|date:"d.m.Y H:i" }} — {{ entry.run.get_result_display }}
+            {% if entry.task %} · <a href="{% url 'tasks:card' entry.task.pk %}">№{{ entry.task.pk }} {{ entry.task.title }}</a>{% endif %}
+            {% if entry.run.reason %} · {{ entry.run.reason }}{% endif %}</li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="text-muted">Запусков пока нет.</p>
+    {% endif %}
+  </section>
+
+  <form method="post" action="{% url 'tasks:template_create' template.pk %}" class="d-inline" data-form="template-create">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Создать задачу из шаблона</button>
+  </form>
+  <form method="post" action="{% url 'tasks:template_delete' template.pk %}" class="d-inline">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-danger">Удалить шаблон</button>
+  </form>
+</div>
+{% endblock %}
