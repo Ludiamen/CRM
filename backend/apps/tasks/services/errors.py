@@ -6,6 +6,8 @@
 from apps.tasks.models import Task
 
 TEXTS = {
+    "checklist_missing": "Чек-лист или пункт не найден",
+    "checklist_title_range": "Название — от 1 до 300 знаков",
     "title_range": "Название задачи — от 1 до 300 знаков",
     "description_long": "Описание — не длиннее 10 000 знаков",
     "deadline_past": "Срок не может быть раньше сегодняшнего дня",

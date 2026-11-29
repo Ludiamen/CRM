@@ -10,6 +10,13 @@ def audit_labels() -> dict:
     return {
         "actions": {
             "tasks.created": "Задача создана",
+            "tasks.checklist_created": "Чек-лист создан",
+            "tasks.checklist_renamed": "Чек-лист переименован",
+            "tasks.checklist_deleted": "Чек-лист удалён",
+            "tasks.checklist_item_added": "Пункт чек-листа добавлен",
+            "tasks.checklist_item_renamed": "Пункт чек-листа переименован",
+            "tasks.checklist_item_deleted": "Пункт чек-листа удалён",
+            "tasks.checklist_item_marked": "Отметка пункта чек-листа изменена",
             "tasks.changed": "Задача изменена",
             "tasks.comment_changed": "Комментарий изменён или удалён",
             "tasks.deleted": "Задача удалена",
@@ -19,6 +26,7 @@ def audit_labels() -> dict:
             "tasks.retention_purged": "Задачи удалены по сроку",
         },
         "fields": {
+            "title": "название",
             "deadline": "срок",
             "members": "состав",
             "category": "категория",
@@ -31,6 +39,9 @@ def audit_labels() -> dict:
             "user": "сотрудник",
             "moment": "момент",
             "task": "задача",
+            "checklist_id": "чек-лист",
+            "item_id": "пункт",
+            "done": "выполнен",
         },
         "object_types": {
             "tasks.task": "задача",

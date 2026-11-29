@@ -185,11 +185,17 @@ def test_ordinary_comment_creation_and_reads_write_no_tasks_journal():
 # --- 10.2: подписи ---------------------------------------------------------------------------------------------
 
 def test_audit_labels_cover_all_actions_fields_and_object_types():
-    """CONTRACT-009 10.2: `apps.tasks.audit_labels.audit_labels()` содержит все восемь действий, десять полей и три
-    вида объектов с русскими подписями; `values` пуст (значения службы пишут сами)."""
+    """Подписи журнала задач и чек-листов (CONTRACT-009 10.2, PLAN-017)."""
     labels = importlib.import_module("apps.tasks.audit_labels").audit_labels()
     actions = {
         "tasks.created": "Задача создана",
+        "tasks.checklist_created": "Чек-лист создан",
+        "tasks.checklist_renamed": "Чек-лист переименован",
+        "tasks.checklist_deleted": "Чек-лист удалён",
+        "tasks.checklist_item_added": "Пункт чек-листа добавлен",
+        "tasks.checklist_item_renamed": "Пункт чек-листа переименован",
+        "tasks.checklist_item_deleted": "Пункт чек-листа удалён",
+        "tasks.checklist_item_marked": "Отметка пункта чек-листа изменена",
         "tasks.changed": "Задача изменена",
         "tasks.comment_changed": "Комментарий изменён или удалён",
         "tasks.deleted": "Задача удалена",
@@ -199,10 +205,12 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
         "tasks.retention_purged": "Задачи удалены по сроку",
     }
     fields = {
+        "title": "название",
         "deadline": "срок", "members": "состав", "category": "категория", "plan_column": "колонка плана",
         "years": "срок хранения, лет", "tasks": "Удалено по сроку, задач",
         "comments": "Удалено по сроку, комментариев", "files": "Удалено по сроку, файлов",
         "reminder": "напоминание", "user": "сотрудник", "moment": "момент", "task": "задача",
+        "checklist_id": "чек-лист", "item_id": "пункт", "done": "выполнен",
     }
     object_types = {"tasks.task": "задача", "tasks.comment": "комментарий задачи",
                     "tasks.settings": "настройки задач"}
