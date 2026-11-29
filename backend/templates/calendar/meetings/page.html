@@ -35,8 +35,8 @@
   <input class="form-control" name="title" maxlength="300" placeholder="Вопрос повестки" required>
   <textarea class="form-control" name="description" maxlength="2000" rows="2" placeholder="Описание"></textarea>
   <select class="form-select" name="responsible"><option value="">Ответственный не назначен</option>{% for person in people %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}</select>
-  <input class="form-control" type="date" name="due_date">
-  <button class="btn btn-outline-primary">Добавить вопрос</button>
+  {{ due_field|safe }}
+  <button class="btn btn-outline-primary" type="submit">Добавить вопрос</button>
 </form>
 {% endif %}
 <h2 class="h4 mt-4">Протокол</h2>
@@ -52,7 +52,7 @@
   {% csrf_token %}
   <textarea class="form-control" name="text" maxlength="4000" rows="2" placeholder="Пункт протокола" required></textarea>
   <label class="form-check"><input class="form-check-input" type="checkbox" name="outside" value="1"> Вопрос вне повестки</label>
-  <button class="btn btn-outline-primary">Добавить пункт протокола</button>
+  <button class="btn btn-outline-primary" type="submit">Добавить пункт протокола</button>
 </form>
 {% endif %}
 {% endblock %}

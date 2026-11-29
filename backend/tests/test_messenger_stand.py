@@ -277,15 +277,15 @@ def test_stand_reset_runs_last_and_before_feed():
     registered = list(extensions.registered("stand_reset"))
     names = [func.__module__ for func in registered]
     assert registered.count(stand_reset) == 1, "stand_reset модуля messenger не зарегистрирован ровно один раз"
-    assert registered[-4] is stand_reset, "stand_reset модуля messenger не четвёртый с конца"
-    assert names[-5] == "apps.feed.stand", f"перед messenger стоит {names[-5]}, а не feed"
-    assert names[-3:] == ["apps.tasks.stand", "apps.instructions.stand", "apps.automation.stand"], f"после messenger: {names[-3:]}"
+    assert registered[-5] is stand_reset, "stand_reset модуля messenger не пятый с конца"
+    assert names[-6] == "apps.feed.stand", f"перед messenger стоит {names[-6]}, а не feed"
+    assert names[-4:] == ["apps.tasks.stand", "apps.instructions.stand", "apps.automation.stand", "apps.calendar.stand"], f"после messenger: {names[-4:]}"
     call_order = [func.__module__ for func in reversed(registered)]
-    assert call_order[0] == "apps.automation.stand", "automation вызывается первым"
-    assert call_order[1] == "apps.instructions.stand", "instructions вызывается не вторым"
-    assert call_order[2] == "apps.tasks.stand", "tasks вызывается не третьим"
-    assert call_order[3] == "apps.messenger.stand", "messenger вызывается не четвёртым"
-    assert call_order[4] == "apps.feed.stand", "feed вызывается не пятым"
+    assert call_order[0] == "apps.calendar.stand", "calendar вызывается первым"
+    assert call_order[1] == "apps.automation.stand", "automation вызывается не вторым"
+    assert call_order[2] == "apps.instructions.stand", "instructions вызывается не третьим"
+    assert call_order[3] == "apps.tasks.stand", "tasks вызывается не четвёртым"
+    assert call_order[4] == "apps.messenger.stand", "messenger вызывается не пятым"
 
 
 # --- команда e2e_messenger_age (контракт 14.1) --------------------------------------------------------------------

@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo
 
 from django import forms
 
+from apps.core.widgets import PortalDateInput
+
 from apps.core.models import User
 from apps.org.models import Unit
 
@@ -32,13 +34,12 @@ class EventForm(forms.Form):
     description = forms.CharField(label="Описание", max_length=10_000, required=False,
                                   widget=forms.Textarea(attrs={"rows": 4}))
     place = forms.CharField(label="Место", max_length=255, required=False)
-    date = forms.DateField(label="Дата", widget=forms.DateInput(attrs={"type": "date"}))
+    date = forms.DateField(label="Дата", widget=PortalDateInput())
     start_time = forms.TimeField(label="Начало", widget=forms.TimeInput(attrs={"type": "time"}), required=False)
     end_time = forms.TimeField(label="Конец", widget=forms.TimeInput(attrs={"type": "time"}), required=False)
     all_day = forms.BooleanField(label="Весь день", required=False)
     recurrence = forms.ChoiceField(label="Повтор", choices=Event.Recurrence.choices, required=False)
-    recurrence_until = forms.DateField(label="Повторять до", required=False,
-                                       widget=forms.DateInput(attrs={"type": "date"}))
+    recurrence_until = forms.DateField(label="Повторять до", required=False, widget=PortalDateInput())
     participants = forms.ModelMultipleChoiceField(label="Участники", queryset=User.objects.none(),
                                                   required=False)
     units = forms.ModelMultipleChoiceField(label="Пригласить подразделения",

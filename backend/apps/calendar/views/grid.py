@@ -37,20 +37,21 @@ def _visible(actor, start_at, end_at):
     from ..models import EventParticipant
 
     units = structure.unit_chain_ids(actor) | structure.managed_units(actor)
-    condition = (Q(calendar__kind=Calendar.Kind.COMPANY)
-                 | Q(calendar__kind=Calendar.Kind.USER, calendar__owner_user=actor)
-                 | Q(calendar__kind=Calendar.Kind.UNIT, calendar__owner_unit_id__in=units)
-                 | Q(participants__user=actor,
-                     participants__status__in=("pending", "accepted", "maybe", "organizer")))
-    return (Event.objects.filter(state=Event.State.ACTIVE)
-            .filter(Q(recurrence="none", start_at__lt=end_at, end_at__gt=start_at)
-                    | (~Q(recurrence="none") & Q(start_at__lt=end_at)
-                       & (Q(recurrence_until__isnull=True)
-                          | Q(recurrence_until__gte=start_at.astimezone(MOSCOW).date()))))
-            .filter(condition)
-            .exclude(pk__in=EventParticipant.objects.filter(user=actor, status="declined")
-                     .values("event_id"))
-            .select_related("calendar", "organizer").distinct())
+    window = (Q(recurrence="none", start_at__lt=end_at, end_at__gt=start_at)
+              | (~Q(recurrence="none") & Q(start_at__lt=end_at)
+                 & (Q(recurrence_until__isnull=True)
+                    | Q(recurrence_until__gte=start_at.astimezone(MOSCOW).date()))))
+    base = Event.objects.filter(state=Event.State.ACTIVE).filter(window)
+    audience = base.filter(Q(calendar__kind=Calendar.Kind.COMPANY)
+                           | Q(calendar__kind=Calendar.Kind.USER, calendar__owner_user=actor)
+                           | Q(calendar__kind=Calendar.Kind.UNIT, calendar__owner_unit_id__in=units))
+    mine = EventParticipant.objects.filter(user=actor, status__in=("pending", "accepted", "maybe", "organizer"))
+    invited = base.filter(pk__in=mine.values("event_id"))
+    rows = {event.pk: event for event in audience.select_related("calendar", "organizer")}
+    for event in invited.select_related("calendar", "organizer"):
+        rows.setdefault(event.pk, event)
+    declined = set(EventParticipant.objects.filter(user=actor, status="declined").values_list("event_id", flat=True))
+    return [event for pk, event in rows.items() if pk not in declined]
 
 
 @login_required
@@ -64,15 +65,19 @@ def index(request):
     end_at = datetime.combine(end_day, time(0, 0), tzinfo=MOSCOW)
 
     by_day = {day: [] for day in days}
-    for event in _visible(request.user, start_at, end_at).prefetch_related("participants"):
+    events = _visible(request.user, start_at, end_at)
+    from ..models import EventParticipant
+
+    mine_ids = set(EventParticipant.objects.filter(event_id__in=[event.pk for event in events],
+                                                    user=request.user).values_list("event_id", flat=True))
+    for event in events:
         moments = [event.start_at] if event.recurrence == "none" else list(
             recurrence.occurrences(event, start_at, end_at))
         for moment in moments:
             local = moment.astimezone(MOSCOW)
             if local.date() in by_day:
                 by_day[local.date()].append({"event": event, "at": local,
-                                             "mine": any(row.user_id == request.user.pk
-                                                         for row in event.participants.all())})
+                                             "mine": event.pk in mine_ids})
     for rows in by_day.values():
         rows.sort(key=lambda row: (row["at"], row["event"].pk))
 

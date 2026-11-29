@@ -35,8 +35,11 @@ def _assignable(actor):
 
 def _context(request, meeting, error=""):
     editable = (meeting.event.state == "active" and access.can_edit_event(request.user, meeting.event))
+    from apps.core.widgets import PortalDateInput
+
     return {
         "meeting": meeting, "event": meeting.event,
+        "due_field": PortalDateInput().render("due_date", "", attrs={"id": "id_due_date"}),
         "agenda": meeting.agenda.select_related("responsible").order_by("position", "pk"),
         "protocol": meeting.protocol.order_by("position", "pk"),
         "people": _assignable(request.user),

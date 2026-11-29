@@ -65,7 +65,7 @@ def count_in_range(first: date, until: date, rule: str) -> int:
 
 
 def occurrences(event, window_start: datetime, window_end: datetime):
-    """Вхождения события в окне `[window_start, window_end)`; московское время сохраняется."""
+    """Вхождения события в окне `[window_start, window_end)`; без перебора каждого дня."""
     start_local = event.start_at.astimezone(MOSCOW)
     first = start_local.date()
     if event.recurrence == "none":
@@ -73,16 +73,30 @@ def occurrences(event, window_start: datetime, window_end: datetime):
             yield event.start_at
         return
     until = event.recurrence_until
+    length = event.end_at - event.start_at
     day = first
     produced = 0
     while day <= until and produced < MAX_OCCURRENCES:
-        if event.recurrence == "daily" or (event.recurrence == "weekly" and (day - first).days % 7 == 0) \
-                or (event.recurrence == "monthly" and day.day == first.day):
-            moment = datetime.combine(day, start_local.time(), tzinfo=MOSCOW)
-            end = moment + (event.end_at - event.start_at)
-            if moment < window_end and end > window_start:
-                yield moment
-            produced += 1
-        day += timedelta(days=1)
-        if (day - first).days > MAX_DAYS:
-            break
+        moment = datetime.combine(day, start_local.time(), tzinfo=MOSCOW)
+        if moment < window_end and moment + length > window_start:
+            yield moment
+        produced += 1
+        if event.recurrence == "daily":
+            day += timedelta(days=1)
+        elif event.recurrence == "weekly":
+            day += timedelta(days=7)
+        else:
+            year, month = day.year, day.month + 1
+            if month == 13:
+                year, month = year + 1, 1
+            candidate = _month_day(first, year, month)
+            if candidate is None:
+                # Месяца без нужного числа нет: идём к следующему, не сдвигая день серии.
+                month += 1
+                if month == 13:
+                    year, month = year + 1, 1
+                candidate = _month_day(first, year, month)
+            if candidate is None:
+                break
+            day = candidate
+    return

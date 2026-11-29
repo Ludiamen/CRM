@@ -109,6 +109,13 @@ TABLE = [
      "Приближается срок задания согласования"),
     ("approvals.overdue", "Просроченное задание согласования", "Согласования", 254, False, ("portal", "email"), (),
      "Срок задания согласования наступил"),
+    # три вида встреч (срез 016, CONTRACT-016): order 260–262, каналы «На портале» и «Почта»
+    ("calendar.invitation", "Приглашение на встречу", "Календарь", 260, False, ("portal", "email"), (),
+     "Вас пригласили на встречу"),
+    ("calendar.changed", "Встреча изменена", "Календарь", 261, False, ("portal", "email"), (),
+     "Встреча изменена"),
+    ("calendar.cancelled", "Встреча отменена", "Календарь", 262, False, ("portal", "email"), (),
+     "Встреча отменена"),
 ]
 MANDATORY_CODES = {row[0] for row in TABLE if row[4]}
 
@@ -172,7 +179,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     catalog = _kinds().catalog()
     assert [kind.code for kind in catalog] == [row[0] for row in TABLE]
     assert {kind.module for kind in catalog} == {"Сервис-деск", "Ядро", "Уведомления", "База знаний", "Списки", "Лента",
-                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования"}
+                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь"}
     assert [kind.module for kind in catalog].count("Сервис-деск") == 7
     assert [kind.module for kind in catalog].count("Ядро") == 3
     assert [kind.module for kind in catalog].count("Уведомления") == 1
@@ -183,6 +190,8 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     assert [kind.module for kind in catalog].count("Задачи") == 8
     assert [kind.module for kind in catalog].count("Поручения") == 10
     assert [kind.module for kind in catalog].count("Автоматизация") == 1
+    assert [kind.module for kind in catalog].count("Согласования") == 5
+    assert [kind.module for kind in catalog].count("Календарь") == 3
 
 
 def test_catalog_kind_codes_titles_and_modules_match_plan_table():
