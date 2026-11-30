@@ -214,7 +214,7 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
         "tasks.retention_purged": "Задачи удалены по сроку",
     }
     fields = {
-        "title": "название", "deleted": "удалён", "changed_fields": "изменённые поля",
+        "title": "название", "changed_fields": "изменённые поля",
         "parent_id": "родительская задача",
         "deadline": "срок", "members": "состав", "category": "категория", "plan_column": "колонка плана",
         "years": "срок хранения, лет", "tasks": "Удалено по сроку, задач",

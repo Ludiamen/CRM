@@ -36,7 +36,6 @@ def audit_labels() -> dict:
         },
         "fields": {
             "title": "название",
-            "deleted": "удалён",
             "changed_fields": "изменённые поля",
             "parent_id": "родительская задача",
             "deadline": "срок",

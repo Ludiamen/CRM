@@ -126,8 +126,7 @@ def delete_template(actor, template_id):
     TaskTemplateSchedule.objects.filter(template=template, state=TaskTemplateSchedule.State.ACTIVE).update(
         state=TaskTemplateSchedule.State.FINISHED, next_run_at=None, retry_not_before=None,
     )
-    audit.record("tasks.template_deleted", actor=actor, object_type="tasks.template", object_id=template.pk,
-                 after={"deleted": True})
+    audit.record("tasks.template_deleted", actor=actor, object_type="tasks.template", object_id=template.pk)
 
 
 @transaction.atomic
