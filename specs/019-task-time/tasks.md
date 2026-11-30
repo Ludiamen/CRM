@@ -2,7 +2,7 @@
 id: TASKS-019
 вид: задачи
 статус: черновик
-версия: 4
+версия: 5
 зависит_от: PLAN-019
 основан_на: PLAN-019 sha256:b965cb63e643280c0c4c82587db361dbe1a5e6d57f5a344ab9e8be925fdad097
 ---
@@ -43,7 +43,7 @@ RED фиксируется как падение именно ожидаемог
   `test_stale_start_and_stop_after_switch_change_nothing` и `test_stale_confirmation_after_switch_changes_nothing` — 409, без записей;
   `test_stop_vs_start_no_double_close` — одна закрытая запись, один факт;
   `test_done_vs_start_both_orders` — старт до «Готово» закрыт на моменте завершения (одно событие), старт после «Готово» разрешён и остаётся активным: завершение не запрещает новое время;
-  `test_delete_vs_start_both_orders` — **ноль** активных таймеров, точные минуты, одно событие;
+  `test_delete_vs_start_both_orders` — **ноль** активных таймеров; если старт успел первым — закрытая запись и одно событие стопа, если первым было удаление — ни записи времени, ни события старта или стопа;
   `test_member_removal_vs_start_both_orders` — закрыт только таймер исключённого участника, таймеры других сотрудников на этой задаче остаются;
   `test_toggle_off_vs_start_both_orders` — ноль активных таймеров **у всей задачи**, чужие задачи не тронуты;
   `test_delete_vs_manual_entry_both_orders` — запись либо сохранена скрытой, либо отклонена, без частичной;
@@ -51,7 +51,7 @@ RED фиксируется как падение именно ожидаемог
   `test_manual_entry_vs_mass_revocation` — ввод после отзыва отклонён, до отзыва сохранён;
   `test_mass_revocation_vs_first_start` — старт после отзыва отклонён, до отзыва закрыт на `revoked_at`;
   `test_audit_failure_rolls_back_single_mutation` и `test_audit_failure_rolls_back_plan_and_toggle` — ноль изменений, ноль событий.
-  В каждом — число записей, событий, активных таймеров и сохранённые минуты для своей задачи; чужие задачи и таймеры других сотрудников не изменены — (NFR-763).
+  В каждом — число записей, событий, активных таймеров и сохранённые минуты. Меняются только таймеры в области операции: при выключении, «Готово» и удалении — все таймеры этой задачи, при исключении — таймер исключённого, при переключении — слот сотрудника; таймеры других задач и сотрудников вне области не изменены — (NFR-763).
 - [ ] T-19011 [code] `summary` и список: сумма подзапросом по записям, `COALESCE`, пакетная подсветка; `NULL`/0 без остатка и подсветки; идущий интервал исключён; выключение скрывает данные учёта (план, факт, остаток, подсветку), но не саму задачу и не её другие поля; удалённая задача скрыта целиком; вклад автора, потерявшего доступ, остаётся в сумме для остальных; родитель не суммирует подзадачи; сумма при нескольких строках состава не удваивается. `tests/test_task_time_aggregate.py`: `test_summary_math_and_zero_plan`, `test_list_overrun_no_n_plus_one`, `test_running_interval_excluded`, `test_hidden_entries_excluded`, `test_entries_of_lost_access_authors_still_counted`, `test_sum_with_several_members_not_doubled`, `test_parent_excludes_subtasks` — (FR-964 / FR-966 / FR-967).
 - [ ] T-19012 [arch] Ворота: `tests/test_task_time_races.py tests/test_task_time_aggregate.py tests/test_tasks_list.py tests/test_tasks_card_section.py`; ревью и коммит — (FR-964…FR-967 / NFR-763).
 
