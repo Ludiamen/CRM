@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from apps.core.models import StoredFile
 from apps.core.services import audit, files as core_files
-from apps.tasks.models import Task, TaskFile, TimeClosureRequest
+from apps.tasks.models import Task, TaskFile, TimeClosureRequest, TimeEntry
 from apps.tasks.services import settings as task_settings
 
 BATCH = 1000
@@ -45,13 +45,14 @@ def purge(now=None) -> dict:
             if not batch:
                 break
             ids = [task.pk for task in batch]
+            entry_ids = list(TimeEntry.objects.filter(task_id__in=ids).values_list("pk", flat=True))
             file_rows = list(TaskFile.objects.filter(task_id__in=ids).select_related("file"))
             deleted_paths.extend(_paths(file_rows))
             counts["comments"] += sum(task.comments.count() for task in batch)
             counts["files"] += len(file_rows)
             stored_ids = [row.file_id for row in file_rows]
             TaskFile.objects.filter(task_id__in=ids).delete()
-            TimeClosureRequest.objects.filter(timer_id__in=ids).delete()
+            TimeClosureRequest.objects.filter(timer_id__in=entry_ids).delete()
             StoredFile.objects.filter(pk__in=stored_ids).delete()
             Task.objects.filter(pk__in=ids).delete()
             counts["tasks"] += len(ids)

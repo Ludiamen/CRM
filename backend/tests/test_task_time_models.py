@@ -119,11 +119,16 @@ def test_migration_adds_plan_and_tracking_without_data_step():
     assigned = {t.id: n.value for n in cls.body if isinstance(n, ast.Assign)
                 for t in n.targets if isinstance(t, ast.Name)}
     calls = [n for n in ast.walk(assigned["operations"]) if isinstance(n, ast.Call)]
-    add_fields = {kw.arg: kw.value for call in calls if getattr(call.func, "attr", "") == "AddField"
-                  for kw in call.keywords if kw.arg in ("name", "field")}
-    assert add_fields, "в миграции нет AddField"
+    added = [call for call in calls if getattr(call.func, "attr", "") == "AddField"]
+    fields = {}
+    for call in added:
+        options = {kw.arg: kw.value for kw in call.keywords}
+        name = ast.literal_eval(options["name"])
+        fields[name] = ast.unparse(options["field"])
+    assert "planned_minutes" in fields and "null=True" in fields["planned_minutes"]
+    assert "tracking_enabled" in fields and "default=True" in fields["tracking_enabled"]
     run_python = [call for call in calls if getattr(call.func, "attr", "") == "RunPython"]
-    assert not run_python, "миграция не должна заполнять данные отдельным шагом"
+    assert not run_python, "миграция заполняет данные отдельным шагом"
 
 
 def test_database_predicate_has_partial_index():
@@ -137,4 +142,25 @@ def test_database_predicate_has_partial_index():
         row = cursor.fetchone()
     assert row, "частичный уникальный индекс не создан в PostgreSQL"
     definition = row[0].lower()
-    assert "unique" in definition and "ended_at is null" in definition and "source" in definition
+    assert "unique" in definition and "ended_at is null" in definition
+    assert "'timer'" in definition and "source" in definition
+
+
+def test_purge_does_not_delete_request_of_another_task():
+    """ID задачи не совпадает с ID записи: чужая заявка отзыва не должна удаляться."""
+    from apps.tasks.services import retention
+
+    old_task = make_task(deleted_at=datetime.now(timezone.utc) - timedelta(days=365 * 10))
+    live_task = make_task()
+    owner = staff_user()
+    entry = _timer(live_task, owner)
+    entry.pk = old_task.pk
+    entry.ended_at = entry.started_at + timedelta(minutes=2)
+    entry.minutes = 2
+    entry.save(force_insert=True)
+    request_model = support.model("tasks.TimeClosureRequest")
+    request = request_model.objects.create(timer=entry, token=entry.token, user=owner,
+                                           revoked_at=datetime.now(timezone.utc))
+    retention.purge()
+    assert request_model.objects.filter(pk=request.pk).exists()
+    assert support.model("tasks.TimeEntry").objects.filter(pk=entry.pk).exists()
