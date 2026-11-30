@@ -255,5 +255,12 @@ heads/stand) — зелёные. Последний коммит этапа 2 `1
 обе очередности с проверкой фактического ожидания), агрегаты
 `tests/test_task_time_aggregate.py` (8 тестов) и `services/list.py`
 (факт подзапросом, `time_minutes`/`time_overrun` одним запросом без N+1).
-Ревью этапа 3 — `docs/reviews/CODE-019-stage3.md`. Дальше — этап 4
-(интерфейс/Playwright, T-19013…15) после подтверждения этапа 3.
+Ревью этапа 3 — `docs/reviews/CODE-019-stage3.md` (круги 1–2: возврат
+на доработку, круг 3 в работе). Этап 4 реализован: `views/time_entries.py`,
+адреса `/tasks/<id>/time/*` и `/tasks/time/<entry>/`, шаблон
+`templates/tasks/_time.html`, отметка превышения в списке, 10 серверных
+тестов `tests/test_task_time_views.py`; браузерные сценарии
+`tests/e2e/test_t19_task_time.py` (8 тестов, на стенде ещё не запускались).
+Идёт полный серверный прогон `crm-work/slice019/full.log` (systemd
+`crm-full-019`). Дальше — приёмка T-19015 после подтверждения этапов 3–4
+и прогона Playwright на стенде.
