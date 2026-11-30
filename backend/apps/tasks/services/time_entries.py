@@ -341,7 +341,7 @@ def record_revocation(user_ids, revoked_at=None):
         tasks = list(Task.objects.select_for_update().filter(pk__in=sorted(candidate_tasks)))
         for user_id in sorted(holders):
             TimerSlot.objects.get_or_create(user_id=user_id)
-        TimerSlot.objects.select_for_update().filter(user_id__in=sorted(holders))
+        list(TimerSlot.objects.select_for_update().filter(user_id__in=sorted(holders)))
         entries = list(TimeEntry.objects.select_for_update().filter(
             task_id__in=[task.pk for task in tasks], ended_at__isnull=True).select_related("user", "task"))
         for entry in entries:

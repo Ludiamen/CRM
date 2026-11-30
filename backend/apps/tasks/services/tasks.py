@@ -151,6 +151,9 @@ def _iso(day) -> str:
 @transaction.atomic
 def update(actor, task, **fields) -> Task:
     """Изменить поля задачи; неизвестные ключи игнорируются, журнал — по фактическим изменениям."""
+    from apps.tasks.services import time_entries as _time
+
+    _time._advisory(True)
     task.refresh_from_db(from_queryset=Task.objects.select_for_update())
     if not access.can_edit_fields(actor, task):
         raise TasksError("edit_forbidden", "title")
@@ -225,6 +228,9 @@ def update(actor, task, **fields) -> Task:
 @transaction.atomic
 def change_status(actor, task, status) -> Task:
     """Сменить статус; «Готово» ставит `completed_at` и снимает напоминания."""
+    from apps.tasks.services import time_entries as _time
+
+    _time._advisory(True)
     if status not in Task.Status.values:
         raise TasksError("status_invalid", "status")
     if not access.can_change_status(actor, task):
@@ -252,6 +258,9 @@ def change_status(actor, task, status) -> Task:
 @transaction.atomic
 def soft_delete(actor, task) -> Task:
     """Мягко удалить задачу: `deleted_at`, снятие напоминаний и минимальный снимок в журнале."""
+    from apps.tasks.services import time_entries as _time
+
+    _time._advisory(True)
     locked = Task.objects.select_for_update().filter(pk=task.pk).first()
     if locked is None or not access.can_delete(actor, locked):
         raise TasksError("delete_forbidden", "confirm")

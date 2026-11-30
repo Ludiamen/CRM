@@ -324,3 +324,14 @@ def test_revocation_survives_subscriber_failure(monkeypatch):
     owner.roles.clear()
     te.record_revocation([owner.pk], revoked_at=START + timedelta(minutes=1))
     assert support.model("tasks.TimeClosureRequest").objects.filter(timer_id=entry.pk).exists()
+
+
+def test_extension_point_creates_single_request(monkeypatch):
+    from apps.core.services import access_events
+
+    _, member, entry = _member_timer(monkeypatch)
+    access_events.revocation([member.pk], at=START + timedelta(minutes=1))
+    access_events.revocation([member.pk], at=START + timedelta(minutes=2))
+    rows = support.model("tasks.TimeClosureRequest").objects.filter(timer_id=entry.pk)
+    assert rows.count() == 1
+    assert rows.get().revoked_at == START + timedelta(minutes=1)

@@ -203,13 +203,17 @@ class PermissionRequiredMixin:
 
 @receiver(m2m_changed, sender=User.roles.through, dispatch_uid="core-perms-user-roles")
 def _user_roles_changed(sender, instance, action, reverse, pk_set, **kwargs):
+    if action == "pre_clear":
+        instance._revoked_holders = list(instance.users.values_list("pk", flat=True)) if reverse else [instance.pk]
+        return
     if not action.startswith("post_"):
         return
+    holders = getattr(instance, "_revoked_holders", None) or []
     if reverse:  # изменили role.users
-        holders = list(instance.users.values_list("pk", flat=True)) + list(pk_set or [])
+        holders = list(holders) + list(instance.users.values_list("pk", flat=True)) + list(pk_set or [])
         forget_users(holders)
     else:
-        forget_users([instance.pk])
+        forget_users(sorted(set(holders)) or [instance.pk])
 
 
 @receiver(m2m_changed, sender=Role.permissions.through, dispatch_uid="core-perms-role-permissions")
