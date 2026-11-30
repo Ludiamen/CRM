@@ -298,7 +298,9 @@ def test_stop_after_revocation_clamps_to_revoked_at(monkeypatch):
 
 def test_mass_revocation_covers_users_without_slot(monkeypatch):
     task, owner = boot(monkeypatch)
+    support.model("tasks.TimerSlot").objects.filter(user=owner).delete()
     te.record_revocation(None)
+    assert support.model("tasks.TimerSlot").objects.filter(user=owner).exists()
     assert not support.model("tasks.TimeClosureRequest").objects.exists()
 
 

@@ -7,6 +7,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Event
+from time import sleep
 from types import SimpleNamespace
 
 import pytest
@@ -51,7 +52,9 @@ def _cleanup(users):
         support.model("tasks.TaskMember").objects.using("migrate").filter(
             task__author_id__in=ids).delete()
         support.model("tasks.Task").objects.using("migrate").filter(author_id__in=ids).delete()
+        support.model("tasks.TimeClosureRequest").objects.using("migrate").filter(user_id__in=ids).delete()
         support.model("core.AuditEvent").objects.using("migrate").filter(actor_id__in=ids).delete()
+        support.model("core.User").objects.using("migrate").filter(pk__in=ids).delete()
 
 
 def _competing(call, started, box):
@@ -70,13 +73,19 @@ def _competing(call, started, box):
 
 
 def _during(blocker, competing):
-    """Выполнить `blocker` в транзакции, запустить конкурента и дождаться фиксации."""
+    """Выполнить `blocker` в транзакции, запустить конкурента и дождаться фиксации.
+
+    Конкурент сигналит о входе до вызова операции; пока первая транзакция жива,
+    он обязан ждать блокировку — это проверяется до фиксации.
+    """
     started, box = Event(), {}
     with ThreadPoolExecutor(max_workers=1) as pool:
         with transaction.atomic():
             value = blocker()
             pending = pool.submit(_competing(competing, started, box))
             assert started.wait(10)
+            sleep(0.3)
+            assert not pending.done(), "конкурент не ждал блокировку"
         pending.result(timeout=30)
     return value, box
 
@@ -349,36 +358,55 @@ def test_manual_entry_vs_mass_revocation(monkeypatch, db):
         _cleanup([author, member])
 
 
-def test_access_change_waits_for_timer_lock(django_db_setup, django_db_blocker):
-    """Внешний писатель доступа берёт ключ до своих строк и ждёт очередь таймеров."""
+def _admin_pair():
+    from apps.core.services import roles
+
+    admin = roles.admin_role()
+    staff = support.role_by_name(support.STAFF_ROLE)
+    keeper = support.make_employee(roles=[admin, staff])
+    target = support.make_employee(roles=[admin, staff])
+    return keeper, target, staff, admin
+
+
+def test_admin_role_removal_waits_for_timer_lock(django_db_setup, django_db_blocker):
+    """Очередь держит ключ и строку User; снятие роли администратора ждёт и не обгоняет."""
     from apps.core.services import roles
 
     with django_db_blocker.unblock():
-        owner = staff_user()
-        actor = staff_user()
-        role = support.role_by_name(support.STAFF_ROLE)
+        keeper, target, staff, _admin = _admin_pair()
+
+        def blocker():
+            te._advisory(False)
+            support.model("core.User").objects.select_for_update().get(pk=target.pk)
+
         try:
-            _, box = _during(
-                lambda: te._advisory(False),
-                lambda: roles.set_user_roles(owner, [role], actor=actor))
+            _, box = _during(blocker, lambda: roles.set_user_roles(target, [staff], actor=keeper))
             assert "error" not in box
-            assert support.model("core.User").objects.get(pk=owner.pk).roles.filter(pk=role.pk).exists()
+            assert not target.roles.filter(is_builtin=True, name="Администратор портала").exists()
         finally:
-            _cleanup([owner, actor])
+            _cleanup([keeper, target])
 
 
 def test_queue_waits_for_access_change_both_orders(django_db_setup, django_db_blocker):
-    """Очередь закрытия берёт исключительный ключ и не обгоняет смену ролей."""
+    """Смена ролей держит ключ; очередь с непустой заявкой ждёт и закрывает после фиксации."""
     from apps.core.services import roles
 
     with django_db_blocker.unblock():
-        owner = staff_user()
+        author = staff_user()
+        member = staff_user()
         actor = staff_user()
         role = support.role_by_name(support.STAFF_ROLE)
+        task = make_task(author=author, assignee=author)
+        add_member(task, member, role="coexecutor")
+        entry = te.start_timer(member, task.pk, expected_version=0, expected_token=None)
+        support.model("tasks.TaskMember").objects.filter(task=task, user=member).delete()
+        te.record_revocation([member.pk])
         try:
             _, box = _during(
-                lambda: roles.set_user_roles(owner, [role], actor=actor),
+                lambda: roles.set_user_roles(actor, [role], actor=author),
                 lambda: te.run_closures(now=timezone.now()))
-            assert "error" not in box and box["value"] == 0
+            assert "error" not in box and box["value"] == 1
+            assert not _active(task).exists()
+            assert not support.model("tasks.TimeClosureRequest").objects.filter(timer_id=entry.pk).exists()
         finally:
-            _cleanup([owner, actor])
+            _cleanup([author, member, actor])
