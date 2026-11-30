@@ -1,0 +1,110 @@
+<section class="tasks-time mt-3" data-time-block>
+  <h2 class="h6">Учёт времени</h2>
+  {% if time_error %}
+    <div class="text-danger" role="alert" data-error="{{ time_error.field }}" data-code="{{ time_error.code }}">{{ time_error.message }}</div>
+  {% endif %}
+  {% if time and time.hidden %}
+    <p class="text-muted" data-time-hidden>Учёт времени выключен: план, факт и записи скрыты.</p>
+  {% elif time %}
+    <p class="mb-2" data-time-summary data-planned="{{ time.planned|default_if_none:'' }}" data-minutes="{{ time.minutes }}" data-overrun="{{ time.overrun }}">
+      План: {% if time.planned is None %}не задан{% else %}{{ time.planned }} мин{% endif %}
+      · Факт: {{ time.minutes }} мин
+      {% if time.remaining is not None %}· Остаток: {{ time.remaining }} мин{% endif %}
+    </p>
+    {% if time.overrun %}<p class="text-danger" data-time-overrun>Превышение плана на {{ time.overrun }} мин.</p>{% endif %}
+
+    {% if time_active_here %}
+      <form method="post" action="{% url 'tasks:time_stop' task.pk %}" class="d-flex flex-wrap gap-2 align-items-center mb-2" data-form="time-stop">
+        {% csrf_token %}
+        <input type="hidden" name="token" value="{{ time_active_here.token }}">
+        <input type="hidden" name="version" value="{{ time_slot.version }}">
+        <span data-time-running>Идёт с {{ time_active_here.started_at|date:"H:i" }}</span>
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Остановить</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'tasks:time_start' task.pk %}" class="d-flex flex-wrap gap-2 align-items-center mb-2" data-form="time-start">
+        {% csrf_token %}
+        <input type="hidden" name="expected_version" value="{{ time_slot.version|default:0 }}">
+        <input type="hidden" name="expected_token" value="">
+        <button type="submit" class="btn btn-sm btn-outline-primary">Начать</button>
+      </form>
+      {% if time_elsewhere %}
+        <form method="post" action="{% url 'tasks:time_switch' task.pk %}" class="d-flex flex-wrap gap-2 align-items-center mb-2" data-form="time-switch">
+          {% csrf_token %}
+          <input type="hidden" name="from_token" value="{{ time_elsewhere.token }}">
+          <input type="hidden" name="expected_version" value="{{ time_slot.version }}">
+          <span>Идёт таймер по задаче <a href="/tasks/{{ time_elsewhere.task_id }}/">№{{ time_elsewhere.task_id }}</a></span>
+          <button type="submit" class="btn btn-sm btn-outline-primary" data-time-switch>Переключить сюда</button>
+        </form>
+      {% endif %}
+    {% endif %}
+
+    <table class="table table-sm" data-time-entries>
+      <thead><tr><th>Дата</th><th>Минуты</th><th>Заметка</th><th></th></tr></thead>
+      <tbody>
+      {% for entry in time_entries %}
+        <tr data-time-entry="{{ entry.pk }}" data-source="{{ entry.source }}">
+          <td>{{ entry.work_date|date:"d.m.Y" }}</td>
+          <td>
+            <form method="post" action="{% url 'tasks:time_entry' entry.pk %}" class="d-flex gap-1" data-form="time-edit">
+              {% csrf_token %}
+              {% if entry.source == "timer" %}
+                <input type="hidden" name="token" value="{{ entry.token }}">
+                <span>{{ entry.minutes }} мин</span>
+              {% else %}
+                <input class="form-control form-control-sm" name="minutes" value="{{ entry.minutes }}" inputmode="numeric" size="4">
+              {% endif %}
+              <input class="form-control form-control-sm" name="note" value="{{ entry.note }}" maxlength="500" placeholder="Заметка">
+              <button type="submit" class="btn btn-sm btn-outline-secondary">Сохранить</button>
+            </form>
+          </td>
+          <td>{{ entry.note }}</td>
+          <td>
+            {% if entry.source != "timer" %}
+              <form method="post" action="{% url 'tasks:time_entry_delete' entry.pk %}" data-form="time-delete">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-muted" data-time-empty>Записей нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <form method="post" action="{% url 'tasks:time_manual' task.pk %}" class="row g-2 align-items-end mb-2" data-form="time-manual">
+      {% csrf_token %}
+      <div class="col-auto">
+        <label class="form-label" for="time-work-date">Дата</label>
+        <input class="form-control form-control-sm" id="time-work-date" name="work_date" value="{{ time_today }}" data-datefield-input placeholder="ДД.ММ.ГГГГ">
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="time-minutes">Минуты</label>
+        <input class="form-control form-control-sm" id="time-minutes" name="minutes" inputmode="numeric" value="30">
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="time-note">Заметка</label>
+        <input class="form-control form-control-sm" id="time-note" name="note" maxlength="500">
+      </div>
+      <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary">Добавить</button></div>
+    </form>
+  {% endif %}
+
+  {% if time_can_edit %}
+    <form method="post" action="{% url 'tasks:time_plan' task.pk %}" class="d-flex flex-wrap gap-2 align-items-center mb-2" data-form="time-plan">
+      {% csrf_token %}
+      <label class="form-label mb-0" for="time-plan">План, мин</label>
+      <input class="form-control form-control-sm" id="time-plan" name="minutes" inputmode="numeric" value="{{ time.planned|default_if_none:'' }}" size="6">
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Сохранить план</button>
+    </form>
+    <form method="post" action="{% url 'tasks:time_tracking' task.pk %}" data-form="time-tracking">
+      {% csrf_token %}
+      <input type="hidden" name="enabled" value="{% if time and not time.hidden %}0{% else %}1{% endif %}">
+      <button type="submit" class="btn btn-sm btn-outline-secondary">
+        {% if time and not time.hidden %}Выключить учёт времени{% else %}Включить учёт времени{% endif %}
+      </button>
+    </form>
+  {% endif %}
+</section>

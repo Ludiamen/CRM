@@ -79,6 +79,7 @@ def card_page(request, task_id):
 
 def card_context(request, task):
     from apps.tasks.services.task_links import ticket_for_task
+    from apps.tasks.views import time_entries as time_views
 
     viewer = request.user
     parent, children = card.visible_relations(viewer, task)
@@ -100,6 +101,7 @@ def card_context(request, task):
         "categories": TaskCategory.objects.all(),
         "ticket": ticket_for_task(request.user, task),
         "card_parts": card.card_parts(request, task),
+        **time_views.context(request, task),
     }
 
 

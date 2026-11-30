@@ -2,7 +2,7 @@
 from django.urls import path
 
 from apps.tasks.views import (actions, comments, depth, files, pages, plan, reminders, settings,
-                              template_pages)
+                              template_pages, time_entries)
 
 app_name = "tasks"
 
@@ -26,6 +26,14 @@ urlpatterns = [
     path("tasks/comments/<int:comment_id>/delete/", comments.remove, name="comment_delete"),
     path("tasks/files/", files.upload, name="files"),
     path("tasks/files/<uuid:file_id>/", files.download, name="file"),
+    path("tasks/<int:task_id>/time/start/", time_entries.start, name="time_start"),
+    path("tasks/<int:task_id>/time/stop/", time_entries.stop, name="time_stop"),
+    path("tasks/<int:task_id>/time/switch/", time_entries.switch, name="time_switch"),
+    path("tasks/<int:task_id>/time/manual/", time_entries.manual, name="time_manual"),
+    path("tasks/<int:task_id>/time/plan/", time_entries.plan, name="time_plan"),
+    path("tasks/<int:task_id>/time/tracking/", time_entries.tracking, name="time_tracking"),
+    path("tasks/time/<int:entry_id>/", time_entries.entry_update, name="time_entry"),
+    path("tasks/time/<int:entry_id>/delete/", time_entries.entry_delete, name="time_entry_delete"),
     path("tasks/<int:task_id>/remind/", reminders.remind, name="remind"),
     path("tasks/reminders/<int:reminder_id>/postpone/", reminders.postpone, name="postpone"),
     path("tasks/plan/columns/", plan.add_column, name="plan_columns"),
