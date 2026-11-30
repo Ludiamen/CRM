@@ -35,8 +35,12 @@ def clean_timers(cast):
            "ids=[%d,%d,%d,%d]; "
            "TimeEntry.objects.filter(user_id__in=ids, ended_at__isnull=True).delete(); "
            "TimerSlot.objects.filter(user_id__in=ids).update(active_entry=None, last_token=None); print('ok')"
-           % (cast.employee.id, cast.peer.id, cast.head.id, cast.deputy.id))
+           % (_id(cast.employee), _id(cast.peer), _id(cast.head), _id(cast.deputy)))
     yield
+
+
+def _id(account):
+    return int(account.id)
 
 
 def _open(context, account, path):
@@ -105,21 +109,21 @@ def test_switch_with_confirmation_and_stale_tab_refused(cast, new_context):
 def test_midnight_minutes_and_short_stop(cast, new_context):
     page = open_tasks(new_context(), cast.employee)
     task_id = create_task(page, helpers_org.unique_name("Через полночь"))
-    _shell("from datetime import datetime, timedelta, timezone; from zoneinfo import ZoneInfo; "
+    _shell("import uuid; from datetime import datetime, timedelta, timezone; from zoneinfo import ZoneInfo; "
            "from apps.tasks.models import TimeEntry; from apps.core.models import User; "
            "msk=ZoneInfo('Europe/Moscow'); now=datetime.now(timezone.utc).astimezone(msk); "
            "start=(now-timedelta(days=1)).replace(hour=23, minute=58, second=0, microsecond=0); "
            "end=(start+timedelta(days=1)).replace(hour=0, minute=7); "
            "u=User.objects.get(pk=%d); "
-           "e=TimeEntry.objects.create(task_id=%d, user=u, source='timer', "
+           "e=TimeEntry.objects.create(task_id=%d, user=u, source='timer', token=uuid.uuid4(), "
            "started_at=start.astimezone(timezone.utc), ended_at=end.astimezone(timezone.utc), "
            "work_date=start.date(), minutes=int((end-start).total_seconds()//60)); print(e.minutes)"
-           % (cast.employee.id, task_id))
+           % (_id(cast.employee), task_id))
     page.reload()
     row = _block(page).locator("[data-time-entry]").last
     assert _entry_minutes(row) == "9"
 
-    create_task(page, helpers_org.unique_name("Девять минут"))
+    task_id = create_task(page, helpers_org.unique_name("Девять минут"))
     _start(page)
     expected_date = _shell("from datetime import datetime, timedelta, timezone; "
                            "from zoneinfo import ZoneInfo; from apps.tasks.models import TimeEntry; "
@@ -162,7 +166,7 @@ def test_manual_edit_delete_window_and_note_only(cast, new_context):
            "work_date=moscow_today()-timedelta(days=7), minutes=22, ended_at=timezone.now()); "
            "TimeEntry.objects.create(task_id=%d, user=u, source='manual', "
            "work_date=moscow_today()-timedelta(days=6), minutes=25, ended_at=timezone.now()); "
-           "print('ok')" % (cast.employee.id, task_id, task_id, task_id))
+           "print('ok')" % (_id(cast.employee), task_id, task_id, task_id))
     page.reload()
     rows = _block(page).locator("[data-time-entry]")
     old = rows.nth(0)
@@ -204,7 +208,7 @@ def test_access_loss_and_deleted_task_hide_entries(cast, new_context):
     _shell("from apps.org.models import Membership; "
            "Membership.objects.filter(user_id=%d, unit_id=%s).delete(); "
            "from apps.core.services import permissions; permissions.forget_users([%d]); print('ok')"
-           % (cast.employee.id, cast.it_unit, cast.employee.id))
+           % (_id(cast.employee), cast.it_unit, _id(cast.employee)))
     _, lost = _open(new_context(), cast.head, f"/tasks/{task_id}/")
     assert lost.status == 404
     owner = open_card(new_context(), cast.employee, task_id)
@@ -218,9 +222,9 @@ def test_access_loss_and_deleted_task_hide_entries(cast, new_context):
     _shell("from apps.org.models import Membership; from apps.core.models import User; "
            "from apps.org.models import Unit; from apps.core.services import permissions; "
            "u=User.objects.get(pk=%d); unit=Unit.objects.get(pk=%s); "
-           "Membership.objects.get_or_create(user=u, unit=unit, defaults={'mark': ''}); "
+           "Membership.objects.get_or_create(user=u, unit=unit, defaults={'mark': '', 'created_by': u}); "
            "permissions.forget_users([%d]); print('ok')"
-           % (cast.employee.id, cast.it_unit, cast.employee.id))
+           % (_id(cast.employee), cast.it_unit, _id(cast.employee)))
 
 
 def test_plan_bounds_and_overrun_without_side_effects(cast, new_context):
