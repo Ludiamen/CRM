@@ -154,8 +154,9 @@ def test_database_predicate_has_partial_index():
     definition = row[0].lower()
     assert "unique" in definition
     assert "(ended_at is null)" in definition
-    assert "source" in definition and "= 'timer'" in definition
-    assert " and " in definition and " or " not in definition
+    assert "user_id" in definition
+    assert "source" in definition and "= 'timer'::text" in definition
+    assert " and " in definition and " or " not in definition and ">=" not in definition
 
 
 def test_purge_does_not_delete_request_of_another_task():
