@@ -130,6 +130,16 @@ def test_migration_adds_plan_and_tracking_without_data_step():
     run_python = [call for call in calls if getattr(call.func, "attr", "") == "RunPython"]
     assert not run_python, "миграция заполняет данные отдельным шагом"
 
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("CREATE TEMP TABLE mig019_probe (id serial PRIMARY KEY, title text) ON COMMIT DROP")
+        cursor.execute("INSERT INTO mig019_probe (title) VALUES ('старая задача')")
+        cursor.execute("ALTER TABLE mig019_probe ADD COLUMN planned_minutes integer NULL")
+        cursor.execute("ALTER TABLE mig019_probe ADD COLUMN tracking_enabled boolean NOT NULL DEFAULT true")
+        cursor.execute("SELECT planned_minutes, tracking_enabled FROM mig019_probe")
+        assert cursor.fetchone() == (None, True)
+
 
 def test_database_predicate_has_partial_index():
     from django.db import connection
@@ -142,8 +152,10 @@ def test_database_predicate_has_partial_index():
         row = cursor.fetchone()
     assert row, "частичный уникальный индекс не создан в PostgreSQL"
     definition = row[0].lower()
-    assert "unique" in definition and "ended_at is null" in definition
-    assert "'timer'" in definition and "source" in definition
+    assert "unique" in definition
+    assert "(ended_at is null)" in definition
+    assert "source" in definition and "= 'timer'" in definition
+    assert " and " in definition and " or " not in definition
 
 
 def test_purge_does_not_delete_request_of_another_task():
