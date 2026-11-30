@@ -7,6 +7,7 @@
 «после фиксации» проверяется внутри `django_capture_on_commit_callbacks`. Код среза импортируется внутри тестов —
 `pytest --collect-only` проходит до появления моделей и `stand_reset`.
 """
+import uuid
 import contextlib
 from datetime import timedelta
 
@@ -155,8 +156,12 @@ def test_stand_reset_wipes_tables_and_task_files_after_commit(protected_root, dj
     now = timezone.now()
     entry = _on("tasks.TimeEntry").create(task=data["task"], user=author, source="manual",
                                           work_date=now.date(), minutes=30, ended_at=now)
-    _on("tasks.TimerSlot").create(user=author, version=2, last_token=entry.token)
-    _on("tasks.TimeClosureRequest").create(timer=entry, token=entry.token, user=author, revoked_at=now)
+    timer_entry = _on("tasks.TimeEntry").create(
+        task=data["task"], user=author, source="timer", work_date=now.date(),
+        started_at=now, ended_at=now + timedelta(minutes=5), minutes=5, token=uuid.uuid4())
+    _on("tasks.TimerSlot").create(user=author, version=2, last_token=timer_entry.token)
+    _on("tasks.TimeClosureRequest").create(timer=timer_entry, token=timer_entry.token, user=author,
+                                           revoked_at=now)
     assert _counts() == {"TaskFile": 4, "TaskComment": 1, "TaskReminder": 1, "TaskMember": 1, "Task": 1,
                          "PlanColumn": 1, "TaskCategory": 1, "TaskSettings": 1}
     assert [item["path"].exists() for item in data["files"]] == [True, True, True, False]

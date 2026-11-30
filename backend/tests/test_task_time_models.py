@@ -50,6 +50,8 @@ def test_row_shape_by_source():
         dict(source="manual", work_date=date(2026, 12, 1), minutes=30),
         dict(source="timer", work_date=date(2026, 12, 1), minutes=None,
              started_at=None, ended_at=None, token=uuid.uuid4()),
+        dict(source="other", work_date=date(2026, 12, 1), minutes=10,
+             ended_at=datetime(2026, 12, 1, 10, tzinfo=timezone.utc), token=None),
     ):
         with pytest.raises(IntegrityError), transaction.atomic():
             _entry(task=task, user=owner, **bad).save()
@@ -101,6 +103,38 @@ def test_task_purge_and_stand_remove_entries():
 
     assert not support.model("tasks.TimeEntry").objects.filter(task_id=task.pk).exists()
     assert not request_model.objects.filter(timer_id=entry.pk).exists()
+    assert not request_model.objects.filter(user=owner).exists()
     slot.refresh_from_db()
     assert slot.version == 1
     assert slot.active_entry_id is None
+
+
+def test_migration_adds_plan_and_tracking_without_data_step():
+    import ast
+    from pathlib import Path as _Path
+
+    path = _Path(__file__).resolve().parents[1] / "apps/tasks/migrations/0006_task_time.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Migration")
+    assigned = {t.id: n.value for n in cls.body if isinstance(n, ast.Assign)
+                for t in n.targets if isinstance(t, ast.Name)}
+    calls = [n for n in ast.walk(assigned["operations"]) if isinstance(n, ast.Call)]
+    add_fields = {kw.arg: kw.value for call in calls if getattr(call.func, "attr", "") == "AddField"
+                  for kw in call.keywords if kw.arg in ("name", "field")}
+    assert add_fields, "в миграции нет AddField"
+    run_python = [call for call in calls if getattr(call.func, "attr", "") == "RunPython"]
+    assert not run_python, "миграция не должна заполнять данные отдельным шагом"
+
+
+def test_database_predicate_has_partial_index():
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT indexdef FROM pg_indexes
+            WHERE tablename = 'tasks_timeentry' AND indexname = 'tasks_time_active_user_uniq'
+        """)
+        row = cursor.fetchone()
+    assert row, "частичный уникальный индекс не создан в PostgreSQL"
+    definition = row[0].lower()
+    assert "unique" in definition and "ended_at is null" in definition and "source" in definition

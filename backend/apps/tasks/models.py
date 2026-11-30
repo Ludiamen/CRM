@@ -304,6 +304,8 @@ class TimeEntry(models.Model):
             models.Index(fields=["user", "ended_at"], name="tasks_time_user_end"),
         ]
         constraints = [
+            models.CheckConstraint(condition=Q(source__in=["timer", "manual"]),
+                                   name="tasks_time_source_valid"),
             models.CheckConstraint(
                 condition=(~Q(source="manual")
                            | (Q(started_at__isnull=True) & Q(ended_at__isnull=False)
@@ -344,9 +346,8 @@ class TimerSlot(models.Model):
 class TimeClosureRequest(models.Model):
     """Заявка на закрытие таймера по моменту отзыва доступа."""
 
-    timer = models.ForeignKey(TimeEntry, on_delete=models.SET_NULL, null=True, blank=True,
-                              related_name="closure_requests")
-    token = models.UUIDField(null=True, blank=True)
+    timer = models.ForeignKey(TimeEntry, on_delete=models.CASCADE, related_name="closure_requests")
+    token = models.UUIDField()
     user = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="time_closure_requests")
     revoked_at = models.DateTimeField()
     created_at = models.DateTimeField(default=now)
