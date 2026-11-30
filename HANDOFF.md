@@ -262,5 +262,12 @@ heads/stand) — зелёные. Последний коммит этапа 2 `1
 тестов `tests/test_task_time_views.py`; браузерные сценарии
 `tests/e2e/test_t19_task_time.py` (8 тестов, на стенде ещё не запускались).
 Идёт полный серверный прогон `crm-work/slice019/full.log` (systemd
-`crm-full-019`). Дальше — приёмка T-19015 после подтверждения этапов 3–4
-и прогона Playwright на стенде.
+`crm-full-019`). Ревью этапа 4 — `docs/reviews/CODE-019-stage4.md` (круги 1–2:
+возврат на доработку; R1, R2, R4, R5 закрыты, R3 исправлен,
+E2E-замечания правятся). Владелец 2026-11-30 **разрешил сброс стенда**
+и прогон Playwright. План приёмки: дождаться полного прогона
+`crm-work/slice019/full3.log`; сбросить стенд
+(`docker compose --profile dev exec -T standtools python manage.py e2e_reset_stand`),
+поднять `web`/`nginx` и выполнить `crm-work/slice019/browser/run-t19.sh <browser>`
+(Chromium, Firefox, Edge, Яндекс; отчёт — `crm-work/slice019/browser/`).
+Дальше — таблица `FR → T → тест → пункт приёмки` и `acceptance.md`.
