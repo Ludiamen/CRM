@@ -308,8 +308,8 @@ def test_member_removal_vs_start_both_orders(monkeypatch, db, order):
         _cleanup([author, member, witness])
 
 
-@pytest.mark.parametrize("order", ["start_first", "off_first"])
-def test_toggle_off_vs_start_both_orders(monkeypatch, db, order):
+def test_toggle_off_vs_uncommitted_start(monkeypatch, db):
+    """Контрольный таймер уже идёт; второй старт в транзакции, конкурент выключает учёт."""
     freeze(monkeypatch, NOW)
     author = staff_user()
     member = staff_user()
@@ -319,29 +319,36 @@ def test_toggle_off_vs_start_both_orders(monkeypatch, db, order):
     foreign = make_task(author=control, assignee=control)
     try:
         control_entry = _timer(control, foreign)
-        if order == "start_first":
-            author_entry = _timer(author, task)
-            member_entry = _timer(member, task)
-            freeze(monkeypatch, NOW + timedelta(minutes=2))
-            _, box = _during(
-                lambda: te.set_tracking(author, task, enabled=False),
-                lambda: _timer(author, task))
-            assert getattr(box["error"], "code", None) == "time_tracking_off"
-            for entry in (author_entry, member_entry):
-                entry.refresh_from_db()
-                assert entry.minutes == 2
-            assert _active(task).count() == 0
-            assert _audit("tasks.time_stopped").count() == 2
-        else:
-            _, box = _during(
-                lambda: te.set_tracking(author, task, enabled=False),
-                lambda: _timer(author, task))
-            assert getattr(box["error"], "code", None) == "time_tracking_off"
-            assert _active(task).count() == 0
+        author_entry = _timer(author, task)
+        member_entry, box = _during(
+            lambda: _timer(member, task),
+            lambda: te.set_tracking(author, task, enabled=False),
+            advance=lambda: freeze(monkeypatch, NOW + timedelta(minutes=2)))
+        assert "error" not in box
+        for entry in (author_entry, member_entry):
+            entry.refresh_from_db()
+            assert entry.minutes == 2
+        assert _active(task).count() == 0
+        assert _audit("tasks.time_stopped").count() == 2
         control_entry.refresh_from_db()
         assert control_entry.ended_at is None
     finally:
         _cleanup([author, member, control])
+
+
+def test_toggle_off_before_start(monkeypatch, db):
+    freeze(monkeypatch, NOW)
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    try:
+        _, box = _during(
+            lambda: te.set_tracking(owner, task, enabled=False),
+            lambda: _timer(owner, task))
+        assert getattr(box["error"], "code", None) == "time_tracking_off"
+        assert _active(task).count() == 0
+        assert _audit("tasks.time_started").count() == 0
+    finally:
+        _cleanup([owner])
 
 
 # --- массовый отзыв и ручной ввод ---------------------------------------------------------------
@@ -355,14 +362,23 @@ def _member_with_task(monkeypatch):
     return author, member, task
 
 
+def _revoke_access(task, member, at):
+    """Изменение доступа и регистрация отзыва в одной транзакции, ключ до строк."""
+    from apps.core.services import access_events
+
+    with transaction.atomic():
+        access_events.changing()
+        support.model("tasks.TaskMember").objects.filter(task=task, user=member).delete()
+        te.record_revocation(None, revoked_at=at)
+
+
 def test_mass_revocation_vs_first_start(monkeypatch, db):
     author, member, task = _member_with_task(monkeypatch)
     try:
         support.model("tasks.TimerSlot").objects.filter(user=member).delete()
 
         def revoke():
-            support.model("tasks.TaskMember").objects.filter(task=task, user=member).delete()
-            te.record_revocation(None, revoked_at=NOW + timedelta(minutes=3))
+            _revoke_access(task, member, NOW + timedelta(minutes=3))
 
         entry, box = _during(lambda: _timer(member, task), revoke,
                              advance=lambda: freeze(monkeypatch, NOW + timedelta(minutes=3)))
@@ -383,8 +399,7 @@ def test_mass_revocation_before_first_start(monkeypatch, db):
         support.model("tasks.TimerSlot").objects.filter(user=member).delete()
 
         def revoke():
-            support.model("tasks.TaskMember").objects.filter(task=task, user=member).delete()
-            te.record_revocation(None, revoked_at=NOW)
+            _revoke_access(task, member, NOW)
 
         _, box = _during(revoke, lambda: _timer(member, task))
         assert isinstance(box["error"], TasksError)
@@ -400,8 +415,7 @@ def test_manual_entry_vs_mass_revocation(monkeypatch, db):
     author, member, task = _member_with_task(monkeypatch)
 
     def revoke():
-        support.model("tasks.TaskMember").objects.filter(task=task, user=member).delete()
-        te.record_revocation(None, revoked_at=NOW)
+        _revoke_access(task, member, NOW)
 
     try:
         saved, box = _during(
@@ -421,6 +435,55 @@ def test_manual_entry_vs_mass_revocation(monkeypatch, db):
         assert not support.model("tasks.TimeEntry").objects.filter(task=task).exists()
     finally:
         _cleanup([author, member])
+
+
+@pytest.mark.parametrize("order", ["entry_first", "delete_first"])
+def test_delete_vs_manual_entry_both_orders(monkeypatch, db, order):
+    from apps.core.widgets import moscow_today
+
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    try:
+        if order == "entry_first":
+            entry, box = _during(
+                lambda: te.add_manual(owner, task.pk, work_date=moscow_today(), minutes=30),
+                lambda: task_service.soft_delete(owner, task))
+            assert "error" not in box
+            assert support.model("tasks.TimeEntry").objects.filter(pk=entry.pk).exists()
+            assert te.summary(owner, task) is None
+        else:
+            _, box = _during(
+                lambda: task_service.soft_delete(owner, task),
+                lambda: te.add_manual(owner, task.pk, work_date=moscow_today(), minutes=30))
+            assert isinstance(box["error"], TasksError)
+            assert not support.model("tasks.TimeEntry").objects.filter(task=task).exists()
+    finally:
+        _cleanup([owner])
+
+
+@pytest.mark.parametrize("order", ["entry_first", "off_first"])
+def test_manual_entry_vs_toggle_off_both_orders(monkeypatch, db, order):
+    from apps.core.widgets import moscow_today
+
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    try:
+        if order == "entry_first":
+            entry, box = _during(
+                lambda: te.add_manual(owner, task.pk, work_date=moscow_today(), minutes=40),
+                lambda: te.set_tracking(owner, task, enabled=False))
+            assert "error" not in box
+            task.refresh_from_db()
+            assert support.model("tasks.TimeEntry").objects.filter(pk=entry.pk).exists()
+            assert te.summary(owner, task)["hidden"] is True
+        else:
+            _, box = _during(
+                lambda: te.set_tracking(owner, task, enabled=False),
+                lambda: te.add_manual(owner, task.pk, work_date=moscow_today(), minutes=40))
+            assert isinstance(box["error"], TasksError)
+            assert not support.model("tasks.TimeEntry").objects.filter(task=task).exists()
+    finally:
+        _cleanup([owner])
 
 
 # --- внешние писатели доступа -------------------------------------------------------------------
@@ -522,5 +585,33 @@ def test_audit_failure_rolls_back_plan_and_toggle(monkeypatch, db):
         member_entry.refresh_from_db()
         assert author_entry.ended_at is None and member_entry.ended_at is None
         assert _audit("tasks.time_stopped").count() == 0
+    finally:
+        _cleanup([author, member])
+
+
+def test_audit_failure_after_closing_all_timers_rolls_back(monkeypatch, db):
+    freeze(monkeypatch, NOW)
+    author = staff_user()
+    member = staff_user()
+    task = make_task(author=author, assignee=author)
+    add_member(task, member, role="coexecutor")
+    try:
+        entries = [_timer(author, task), _timer(member, task)]
+        freeze(monkeypatch, NOW + timedelta(minutes=4))
+        slots = {user.pk: support.model("tasks.TimerSlot").objects.get(user=user)
+                 for user in (author, member)}
+        events = support.model("core.AuditEvent").objects.count()
+        _fail_audit(monkeypatch, only={"tasks.time_tracking_changed"})
+        with pytest.raises(RuntimeError):
+            te.set_tracking(author, task, enabled=False)
+        for entry in entries:
+            entry.refresh_from_db()
+            assert entry.ended_at is None and entry.minutes is None
+        for pk, before in slots.items():
+            slot = support.model("tasks.TimerSlot").objects.get(user_id=pk)
+            assert slot.active_entry_id == before.active_entry_id and slot.version == before.version
+        task.refresh_from_db()
+        assert task.tracking_enabled is True
+        assert support.model("core.AuditEvent").objects.count() == events
     finally:
         _cleanup([author, member])
