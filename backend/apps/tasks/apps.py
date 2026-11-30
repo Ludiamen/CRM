@@ -8,9 +8,9 @@ class TasksConfig(AppConfig):
 
 
     def ready(self):
-        from apps.core import extensions
+        from apps.core.services.access_events import access_revoked
         from apps.tasks.extensions import register_all
         from apps.tasks.services import time_entries
 
         register_all()
-        extensions.register("access_revocation", time_entries.record_revocation)
+        access_revoked.connect(time_entries.on_access_revoked, dispatch_uid="tasks-time-revocation")

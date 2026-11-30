@@ -153,7 +153,9 @@ def update(actor, task, **fields) -> Task:
     """Изменить поля задачи; неизвестные ключи игнорируются, журнал — по фактическим изменениям."""
     from apps.tasks.services import time_entries as _time
 
-    _time._advisory(True)
+    # Смена исполнителя или состава может отзывать доступ: исключительный режим
+    # ключа берётся до строк, чтобы не повышать разделяемый позже (T-19007).
+    _time._advisory(not ({"assignee", "members"} & set(fields)))
     task.refresh_from_db(from_queryset=Task.objects.select_for_update())
     if not access.can_edit_fields(actor, task):
         raise TasksError("edit_forbidden", "title")
@@ -174,14 +176,15 @@ def update(actor, task, **fields) -> Task:
         if deadline != task.deadline:
             before["deadline"], after["deadline"] = _iso(task.deadline), _iso(deadline)
             task.deadline = deadline
-    removed_users = []
+    removed_assignee = None
+    removed_members = []
     if "assignee" in changes:
         assignee = changes["assignee"]
         _active(assignee, "assignee_dismissed", "assignee")
         if assignee.pk != task.assignee_id:
             _allowed_assignee(actor, assignee)
             before["assignee"], after["assignee"] = task.assignee.full_name, assignee.full_name
-            removed_users.append(task.assignee_id)
+            removed_assignee = task.assignee_id
             task.assignee = assignee
     if "category" in changes:
         category = changes["category"]
@@ -200,7 +203,7 @@ def update(actor, task, **fields) -> Task:
         wanted = {user.pk for user in members}
         current = {row.user_id: row for row in task.members.filter(role=TaskMember.Role.COEXECUTOR)}
         if wanted != set(current):
-            removed_users.extend(set(current) - wanted)
+            removed_members.extend(set(current) - wanted)
             _active_members = _members(task, members, assignee=task.assignee)
             before["members"] = sorted(row.user.full_name for row in current.values())
             after["members"] = sorted(row.user.full_name for row in _active_members)
@@ -218,11 +221,19 @@ def update(actor, task, **fields) -> Task:
         from apps.tasks.services import reminders
 
         reminders.plan(task)
-    if removed_users:
+    if removed_members:
         from apps.tasks.services import time_entries as time_service
 
-        time_service.record_revocation(removed_users)
-        time_service.close_lost_access(task, removed_users)
+        # Явное исключение закрывает таймер при любых оставшихся ролях.
+        time_service.close_task_timers(task, user_ids=removed_members, force=True)
+        time_service.record_revocation(removed_members, task_ids=[task.pk])
+    if removed_assignee:
+        from apps.tasks.services import time_entries as time_service
+
+        # Прежний исполнитель может сохранить доступ: закрываем только утративших его,
+        # а изменённую задачу передаём явно, чтобы заявку получил и её руководитель.
+        time_service.record_revocation([removed_assignee], task_ids=[task.pk])
+        time_service.close_lost_access(task, [removed_assignee])
     return task
 
 

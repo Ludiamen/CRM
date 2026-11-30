@@ -335,3 +335,38 @@ def test_extension_point_creates_single_request(monkeypatch):
     rows = support.model("tasks.TimeClosureRequest").objects.filter(timer_id=entry.pk)
     assert rows.count() == 1
     assert rows.get().revoked_at == START + timedelta(minutes=1)
+
+
+def test_revocation_checks_explicit_task_holders(monkeypatch):
+    freeze(monkeypatch, START)
+    author = staff_user()
+    assignee = staff_user()
+    manager = staff_user()
+    task = make_task(author=author, assignee=assignee)
+    add_member(task, manager, role="observer")
+    entry = te.start_timer(manager, task.pk, expected_version=0, expected_token=None)
+    support.model("tasks.TaskMember").objects.filter(task=task, user=manager).delete()
+    te.record_revocation([assignee.pk], task_ids=[task.pk])
+    row = support.model("tasks.TimeClosureRequest").objects.get(timer_id=entry.pk)
+    assert row.revoked_at == START
+
+
+def test_lost_access_close_uses_revocation_cutoff(monkeypatch):
+    _, member, entry = _member_timer(monkeypatch)
+    te.record_revocation([member.pk], revoked_at=START + timedelta(minutes=4))
+    freeze(monkeypatch, START + timedelta(minutes=40))
+    te.close_lost_access(entry.task, [member.pk])
+    entry.refresh_from_db()
+    assert entry.minutes == 4
+
+
+def test_member_exclusion_closes_timer_even_with_access(monkeypatch):
+    freeze(monkeypatch, START)
+    author = staff_user()
+    assignee = staff_user()
+    task = make_task(author=author, assignee=assignee)
+    add_member(task, assignee, role="coexecutor")
+    entry = te.start_timer(assignee, task.pk, expected_version=0, expected_token=None)
+    task_service.update(author, task, members=[])
+    assert not support.model("tasks.TimeEntry").objects.filter(pk=entry.pk).exists()
+    assert not support.model("tasks.TimeClosureRequest").objects.exists()
