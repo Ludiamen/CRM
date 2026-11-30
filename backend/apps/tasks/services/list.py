@@ -6,11 +6,12 @@
 """
 import datetime
 
-from django.db.models import F, Q
+from django.db.models import BooleanField, Case, F, IntegerField, OuterRef, Q, Subquery, Sum, Value, When
+from django.db.models.functions import Coalesce
 
 from apps.core.widgets import moscow_today
 from apps.org.services import structure
-from apps.tasks.models import Task
+from apps.tasks.models import Task, TimeEntry
 from apps.tasks.services import access
 
 PRESETS = ("mine", "authored", "subordinate", "work", "overdue")
@@ -44,6 +45,21 @@ def _deadline_condition(value: str) -> Q | None:
     if value == "none":
         return Q(deadline__isnull=True)
     return None
+
+
+def _with_time(query):
+    """Факт задачи подзапросом (без JOIN с участниками) и пакетная подсветка превышения."""
+    total = (TimeEntry.objects.filter(task=OuterRef("pk"), ended_at__isnull=False)
+             .order_by().values("task").annotate(total=Sum("minutes")).values("total"))
+    visible = Case(When(tracking_enabled=False, then=Value(0)),
+                   default=Coalesce(Subquery(total, output_field=IntegerField()), Value(0)),
+                   output_field=IntegerField())
+    query = query.annotate(time_minutes=visible)
+    overrun = Case(
+        When(Q(tracking_enabled=True) & Q(planned_minutes__gt=0) & Q(time_minutes__gt=F("planned_minutes")),
+             then=Value(True)),
+        default=Value(False), output_field=BooleanField())
+    return query.annotate(time_overrun=overrun)
 
 
 def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -> dict:
@@ -105,5 +121,6 @@ def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
     offset = (page - 1) * per_page
+    query = _with_time(query)
     return {"rows": list(query[offset:offset + per_page]), "total": total, "pages": pages, "page": page,
             "per_page": per_page}
