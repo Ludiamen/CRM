@@ -270,11 +270,12 @@ E2E-замечания правятся). Владелец 2026-11-30 **разр
 (`docker compose --profile dev exec -T standtools python manage.py e2e_reset_stand`),
 поднять `web`/`nginx` и выполнить `crm-work/slice019/browser/run-t19.sh <browser>`
 (Chromium, Firefox, Edge, Яндекс; отчёт — `crm-work/slice019/browser/`).
+Срез 019 принят владельцем 2026-11-30, `main` отправлен в remote.
 Итог: полный прогон 5414/0 (`full3.log`); Playwright 8/8 на Chromium
 153.0.8010.12, Firefox 155.0, Edge 158.0.4370.33 и Яндекс 26.10.0.1890
 (32/32, `crm-work/slice019/browser/`). Черновик приёмки —
 `specs/019-task-time/acceptance.md` с таблицей `FR → T → тест → пункт
-приёмки`; ждёт решения владельца. Ревью этапа 4: круг 3 — R3 закрыт,
+приёмки`; принят. Ревью этапа 4: круг 3 — R3 закрыт,
 R6/R7 частично (точная полночь доказана серверным тестом с управляемыми
 часами, в браузере — отображение и реальная остановка 9 минут).
 Финальный полный прогон на итоговом HEAD — `crm-work/slice019/full4.log`.
