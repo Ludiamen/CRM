@@ -105,6 +105,8 @@ def forget_users(user_ids, *, publish: bool = True) -> None:
         return
     keys = [_key(pk) for pk in ids]
     transaction.on_commit(lambda: cache.delete_many(keys))
+    from apps.tasks.services import time_entries
+    time_entries.record_revocation(ids)
     if publish:
         events.publish("access.changed", user_ids=ids)
 
@@ -113,6 +115,8 @@ def forget_all() -> None:
     """Сбрасывает ключи прав всех записей после фиксации."""
     keys = [_key(pk) for pk in User.objects.values_list("pk", flat=True)]
     transaction.on_commit(lambda: cache.delete_many(keys))
+    from apps.tasks.services import time_entries
+    time_entries.record_revocation(None)
     events.publish("access.changed", user_ids=None)
 
 

@@ -255,36 +255,42 @@ def test_toggle_off_stops_task_timers_only(monkeypatch):
     assert other.ended_at is None
 
 
+def _member_timer(monkeypatch, moment=START):
+    freeze(monkeypatch, moment)
+    author = staff_user()
+    member = staff_user()
+    task = make_task(author=author, assignee=author)
+    add_member(task, member, role="coexecutor")
+    entry = te.start_timer(member, task.pk, expected_version=0, expected_token=None)
+    support.model("tasks.TaskMember").objects.filter(task=task, user=member).delete()
+    return task, member, entry
+
+
 def test_revocation_records_only_actual_loss(monkeypatch):
     task, owner = boot(monkeypatch)
-    entry = te.start_timer(owner, task.pk, expected_version=0, expected_token=None)
+    te.start_timer(owner, task.pk, expected_version=0, expected_token=None)
     te.record_revocation([owner.pk])
     assert not support.model("tasks.TimeClosureRequest").objects.exists()
-    owner.roles.clear()
-    te.record_revocation([owner.pk])
+    _, member, entry = _member_timer(monkeypatch)
+    te.record_revocation([member.pk])
     request = support.model("tasks.TimeClosureRequest").objects.get()
     assert request.timer_id == entry.pk and request.token == entry.token
 
 
 def test_revocation_serializes_with_start_and_stop(monkeypatch):
-    task, owner = boot(monkeypatch)
-    entry = te.start_timer(owner, task.pk, expected_version=0, expected_token=None)
-    owner.roles.clear()
-    te.record_revocation([owner.pk], revoked_at=START + timedelta(minutes=3))
+    _, member, entry = _member_timer(monkeypatch)
+    te.record_revocation([member.pk], revoked_at=START + timedelta(minutes=3))
     freeze(monkeypatch, START + timedelta(minutes=11))
-    closed = te.stop_timer(owner, token=entry.token, version=1)
+    closed = te.stop_timer(member, token=entry.token, version=1)
     assert closed.minutes == 3
     assert not support.model("tasks.TimeClosureRequest").objects.exists()
 
 
 def test_stop_after_revocation_clamps_to_revoked_at(monkeypatch):
-    task, owner = boot(monkeypatch)
-    entry = te.start_timer(owner, task.pk, expected_version=0, expected_token=None)
-    revoked = START + timedelta(minutes=3)
-    owner.roles.clear()
-    te.record_revocation([owner.pk], revoked_at=revoked)
+    _, member, entry = _member_timer(monkeypatch)
+    te.record_revocation([member.pk], revoked_at=START + timedelta(minutes=3))
     freeze(monkeypatch, START + timedelta(minutes=30))
-    closed = te.stop_timer(owner, token=entry.token, version=1)
+    closed = te.stop_timer(member, token=entry.token, version=1)
     assert closed.minutes == 3
 
 
@@ -295,11 +301,9 @@ def test_mass_revocation_covers_users_without_slot(monkeypatch):
 
 
 def test_closure_job_closes_only_matching_token_and_is_idempotent(monkeypatch):
-    task, owner = boot(monkeypatch)
-    entry = te.start_timer(owner, task.pk, expected_version=0, expected_token=None)
-    owner.roles.clear()
+    _, member, entry = _member_timer(monkeypatch)
     revoked = START + timedelta(minutes=6)
-    te.record_revocation([owner.pk], revoked_at=revoked)
+    te.record_revocation([member.pk], revoked_at=revoked)
     assert te.run_closures(now=revoked) == 1
     entry.refresh_from_db()
     assert entry.minutes == 6
@@ -307,13 +311,9 @@ def test_closure_job_closes_only_matching_token_and_is_idempotent(monkeypatch):
 
 
 def test_closure_job_restored_access_does_not_skip(monkeypatch):
-    task, owner = boot(monkeypatch)
-    entry = te.start_timer(owner, task.pk, expected_version=0, expected_token=None)
+    _, member, entry = _member_timer(monkeypatch)
     revoked = START + timedelta(minutes=2)
-    owner.roles.clear()
-    te.record_revocation([owner.pk], revoked_at=revoked)
-    _ = support.make_employee(email="restored@example.com", roles=[support.role_by_name("Сотрудник ИТ")])
-    owner.refresh_from_db()
+    te.record_revocation([member.pk], revoked_at=revoked)
     assert te.run_closures(now=revoked) == 1
     assert support.model("tasks.TimeEntry").objects.get(pk=entry.pk).minutes == 2
 

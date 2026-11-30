@@ -144,6 +144,8 @@ def move_unit(unit, new_parent, *, actor, ip=None) -> Unit:
             path=Concat(Value(new_path), Substr("path", len(old_path) + 1)), depth=F("depth") + delta)
         Unit.objects.filter(pk=unit.pk).update(parent=new_parent)
         forget_users(user_ids, publish=False)
+        from apps.tasks.services import time_entries
+        time_entries.record_revocation(event_ids)
         if event_ids:
             events.publish("access.changed", user_ids=event_ids)
         audit.record(

@@ -28,6 +28,13 @@ def notify(task, code: str, users) -> list[int]:
     return dispatch.create(code, drafts) if drafts else []
 
 
+def tasks_time_closures(now=None) -> int:
+    """Закрыть таймеры по заявкам отзыва доступа (срез 019)."""
+    from apps.tasks.services.time_entries import run_closures
+
+    return run_closures(now)
+
+
 def tasks_templates_due(now=None) -> int:
     """Обработать наступившие расписания личных шаблонов (срез 018)."""
     from apps.tasks.services.template_runs import run_due
