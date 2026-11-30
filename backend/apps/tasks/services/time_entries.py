@@ -68,6 +68,8 @@ def _close(actor, task, entry, end_at):
     slot = _slot(actor)
     if minutes < 1:
         TimeClosureRequest.objects.filter(timer=entry, token=entry.token).delete()
+        audit.record("tasks.time_stopped", actor=actor, object_type="tasks.time_entry", object_id=entry.pk,
+                     after={"task": task.pk, "minutes": 0, "source": entry.source})
         entry.delete()
         _bump(slot, active_entry=None, last_token=entry.token, last_closed_at=timezone.now())
         return None
@@ -120,17 +122,19 @@ def start_timer(actor, task_id, *, expected_version, expected_token):
 
 
 def stop_timer(actor, *, token, version):
-    task_id = _entry_task(actor)
     for _attempt in range(MAX_RETRIES):
         with transaction.atomic():
             _advisory(True)
-            task = _locked_task(task_id) if task_id else None
+            initial = _entry_task(actor)
+            task = _locked_task(initial) if initial else None
             slot = _slot(actor)
             if slot.active_entry_id is None:
                 if slot.last_token == token:
                     return None
                 raise TasksError("timer_conflict")
             entry = TimeEntry.objects.select_for_update().get(pk=slot.active_entry_id)
+            if entry.task_id != initial:
+                continue
             if entry.token != token:
                 raise TasksError("timer_conflict")
             if slot.version != version:
@@ -165,6 +169,8 @@ def switch_timer(actor, *, from_token, expected_version, task_id):
             entry = TimeEntry.objects.select_for_update().get(pk=slot.active_entry_id)
             if entry.token != from_token:
                 raise TasksError("timer_conflict")
+            if entry.task_id not in tasks:
+                continue
             _close(actor, entry.task, entry, _end_for(entry))
             now = timezone.now()
             new = TimeEntry.objects.create(
@@ -299,6 +305,7 @@ def set_tracking(actor, task, *, enabled):
 
 
 def visible_entries(actor, task):
+    _require_use(actor)
     if (task.deleted_at is not None or not task.tracking_enabled
             or not access.visible(actor, task)):
         return TimeEntry.objects.none()
@@ -306,6 +313,7 @@ def visible_entries(actor, task):
 
 
 def summary(actor, task):
+    _require_use(actor)
     if task.deleted_at is not None or not access.visible(actor, task):
         return None
     if not task.tracking_enabled:
@@ -367,7 +375,12 @@ def run_closures(now=None):
             if task is None:
                 request.delete()
                 continue
-            entry = TimeEntry.objects.select_for_update().filter(pk=request.timer_id).first()
+            entry = TimeEntry.objects.filter(pk=request.timer_id).select_related("user").first()
+            if entry is not None:
+                TimerSlot.objects.get_or_create(user_id=entry.user_id)
+                list(TimerSlot.objects.select_for_update().filter(user_id=entry.user_id))
+            entry = TimeEntry.objects.select_for_update().select_related("user").filter(
+                pk=request.timer_id).first()
             if entry is None or entry.ended_at is not None or entry.token != request.token:
                 request.delete()
                 continue
@@ -387,3 +400,15 @@ def close_task_timers(task, *, user_ids=None, force=False, now=None):
         if wanted is not None and entry.user_id not in wanted:
             continue
         _close(entry.user, task, entry, _end_for(entry))
+
+
+def close_lost_access(task, user_ids, *, now=None):
+    """Закрыть таймеры перечисленных сотрудников, только если доступ уже утрачен."""
+    _advisory(True)
+    now = now or timezone.now()
+    entries = list(TimeEntry.objects.select_for_update().filter(
+        task=task, ended_at__isnull=True, user_id__in=list(user_ids)).select_related("user"))
+    for entry in entries:
+        if not access.visible(entry.user, task) or "tasks.use" not in permissions.permissions_of(
+                entry.user, fresh=True):
+            _close(entry.user, task, entry, now)

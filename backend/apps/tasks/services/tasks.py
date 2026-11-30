@@ -221,7 +221,8 @@ def update(actor, task, **fields) -> Task:
     if removed_users:
         from apps.tasks.services import time_entries as time_service
 
-        time_service.close_task_timers(task, user_ids=removed_users, force=True)
+        time_service.record_revocation(removed_users)
+        time_service.close_lost_access(task, removed_users)
     return task
 
 
@@ -231,6 +232,7 @@ def change_status(actor, task, status) -> Task:
     from apps.tasks.services import time_entries as _time
 
     _time._advisory(True)
+    task = Task.objects.select_for_update().get(pk=task.pk)
     if status not in Task.Status.values:
         raise TasksError("status_invalid", "status")
     if not access.can_change_status(actor, task):
