@@ -1,7 +1,7 @@
 ---
 id: REF-MOD-TASK-TIME
 вид: эталон
-статус: черновик
+статус: на-проверке
 версия: 3
 зависит_от: REF-SRC, REF-MOD-TASKS, REF-MOD-GROUP-D
 ---
