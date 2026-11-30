@@ -189,6 +189,14 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
     labels = importlib.import_module("apps.tasks.audit_labels").audit_labels()
     actions = {
         "tasks.created": "Задача создана",
+        "tasks.time_started": "Таймер запущен",
+        "tasks.time_stopped": "Таймер остановлен",
+        "tasks.time_manual_added": "Время добавлено вручную",
+        "tasks.time_changed": "Запись времени изменена",
+        "tasks.time_deleted": "Запись времени удалена",
+        "tasks.time_note_changed": "Заметка записи времени изменена",
+        "tasks.time_plan_changed": "Плановая оценка изменена",
+        "tasks.time_tracking_changed": "Учёт времени переключён",
         "tasks.template_created": "Шаблон задачи создан",
         "tasks.template_updated": "Шаблон задачи изменён",
         "tasks.template_deleted": "Шаблон задачи удалён",
@@ -224,7 +232,7 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
     }
     object_types = {"tasks.task": "задача", "tasks.comment": "комментарий задачи",
                     "tasks.settings": "настройки задач", "tasks.subtask_link": "связь подзадачи",
-                    "tasks.template": "шаблон задачи",
+                    "tasks.template": "шаблон задачи", "tasks.time_entry": "запись времени",
                     "tasks.template_schedule": "расписание шаблона", "tasks.template_run": "плановый запуск"}
     assert labels["actions"] == actions
     assert labels["fields"] == fields

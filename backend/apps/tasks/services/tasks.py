@@ -171,12 +171,14 @@ def update(actor, task, **fields) -> Task:
         if deadline != task.deadline:
             before["deadline"], after["deadline"] = _iso(task.deadline), _iso(deadline)
             task.deadline = deadline
+    removed_users = []
     if "assignee" in changes:
         assignee = changes["assignee"]
         _active(assignee, "assignee_dismissed", "assignee")
         if assignee.pk != task.assignee_id:
             _allowed_assignee(actor, assignee)
             before["assignee"], after["assignee"] = task.assignee.full_name, assignee.full_name
+            removed_users.append(task.assignee_id)
             task.assignee = assignee
     if "category" in changes:
         category = changes["category"]
@@ -195,6 +197,7 @@ def update(actor, task, **fields) -> Task:
         wanted = {user.pk for user in members}
         current = {row.user_id: row for row in task.members.filter(role=TaskMember.Role.COEXECUTOR)}
         if wanted != set(current):
+            removed_users.extend(set(current) - wanted)
             _active_members = _members(task, members, assignee=task.assignee)
             before["members"] = sorted(row.user.full_name for row in current.values())
             after["members"] = sorted(row.user.full_name for row in _active_members)
@@ -212,6 +215,10 @@ def update(actor, task, **fields) -> Task:
         from apps.tasks.services import reminders
 
         reminders.plan(task)
+    if removed_users:
+        from apps.tasks.services import time_entries as time_service
+
+        time_service.close_task_timers(task, user_ids=removed_users, force=True)
     return task
 
 
@@ -235,8 +242,9 @@ def change_status(actor, task, status) -> Task:
 
     task_events.task_status_changed(task, before=before, after=status, audit_id=event.pk)
     if status == Task.Status.DONE:
-        from apps.tasks.services import reminders
+        from apps.tasks.services import reminders, time_entries as time_service
 
+        time_service.close_task_timers(task, force=True)
         reminders.cancel_all(task, reason="done")
     return task
 
@@ -253,6 +261,9 @@ def soft_delete(actor, task) -> Task:
     task.save(update_fields=["deleted_at", "updated_at"])
     from apps.tasks.services import reminders
 
+    from apps.tasks.services import time_entries as time_service
+
+    time_service.close_task_timers(locked, force=True)
     reminders.cancel_all(task, reason="deleted")
     audit.record("tasks.deleted", actor=actor, object_type="tasks.task", object_id=task.pk,
                  after={"number": task.pk, "author": locked.author.full_name,

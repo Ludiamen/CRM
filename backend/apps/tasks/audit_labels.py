@@ -10,6 +10,14 @@ def audit_labels() -> dict:
     return {
         "actions": {
             "tasks.created": "Задача создана",
+            "tasks.time_started": "Таймер запущен",
+            "tasks.time_stopped": "Таймер остановлен",
+            "tasks.time_manual_added": "Время добавлено вручную",
+            "tasks.time_changed": "Запись времени изменена",
+            "tasks.time_deleted": "Запись времени удалена",
+            "tasks.time_note_changed": "Заметка записи времени изменена",
+            "tasks.time_plan_changed": "Плановая оценка изменена",
+            "tasks.time_tracking_changed": "Учёт времени переключён",
             "tasks.template_created": "Шаблон задачи создан",
             "tasks.template_updated": "Шаблон задачи изменён",
             "tasks.template_deleted": "Шаблон задачи удалён",
@@ -37,6 +45,9 @@ def audit_labels() -> dict:
         "fields": {
             "title": "название",
             "changed_fields": "изменённые поля",
+            "minutes": "минуты",
+            "enabled": "учёт включён",
+            "edited": "правка",
             "parent_id": "родительская задача",
             "deadline": "срок",
             "members": "состав",
@@ -57,6 +68,7 @@ def audit_labels() -> dict:
         "object_types": {
             "tasks.task": "задача",
             "tasks.template": "шаблон задачи",
+            "tasks.time_entry": "запись времени",
             "tasks.template_schedule": "расписание шаблона",
             "tasks.template_run": "плановый запуск",
             "tasks.subtask_link": "связь подзадачи",

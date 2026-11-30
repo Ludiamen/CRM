@@ -6,6 +6,17 @@
 from apps.tasks.models import Task
 
 TEXTS = {
+    "time_task_missing": "Задача не найдена",
+    "time_tracking_off": "Учёт времени по задаче выключен",
+    "timer_conflict": "Таймер уже изменился: обновите страницу",
+    "time_minutes_range": "Минуты — от 1 до 1440",
+    "time_date_future": "Дата не может быть в будущем",
+    "time_entry_missing": "Запись времени не найдена",
+    "time_entry_forbidden": "Менять можно только свои записи",
+    "time_timer_readonly": "В записи таймера меняется только заметка",
+    "time_window_closed": "Править можно записи за последние 7 дней",
+    "time_plan_range": "План — от 0 до 60000 минут",
+    "tasks_forbidden": "Нет права работать с задачами",
     "template_missing": "Шаблон задачи не найден",
     "template_source_missing": "Исходная задача не найдена",
     "template_forbidden": "Нет права работать с шаблонами задач",
