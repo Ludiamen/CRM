@@ -253,3 +253,23 @@ def test_post_csrf_and_refusal_changes_nothing():
     assert response.status_code == 200 and "time_plan_range" in response.content.decode()
     task.refresh_from_db()
     assert task.planned_minutes is None
+
+
+def test_plain_post_redirects_and_stop_uses_fresh_version():
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    client, headers = _client(owner, fragment=False)
+    response = client.post(f"/tasks/{task.pk}/time/start/",
+                           {"expected_version": 0, "expected_token": ""}, follow=True)
+    assert response.status_code == 200
+    html = response.content.decode()
+    entry = support.model("tasks.TimeEntry").objects.get(task=task, ended_at__isnull=True)
+    assert f'name="token" value="{entry.token}"' in html
+    slot = support.model("tasks.TimerSlot").objects.get(user=owner)
+    page = client.post(f"/tasks/{task.pk}/time/stop/",
+                       {"token": str(entry.token), "version": slot.version}, follow=True)
+    assert page.status_code == 200
+    assert not support.model("tasks.TimeEntry").objects.filter(
+        task=task, ended_at__isnull=True).exists()
+    assert not support.model("tasks.TimeEntry").objects.filter(
+        pk=entry.pk, ended_at__isnull=True).exists()

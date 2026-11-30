@@ -4,6 +4,7 @@
 конфликт токена/версии — 409, остальные — 200 с `[data-error]` во фрагменте.
 """
 import datetime
+import uuid
 
 from django.http import Http404
 from django.shortcuts import redirect
@@ -73,6 +74,18 @@ def _error(exc: TasksError) -> dict:
     return {"field": exc.field, "code": exc.code, "message": exc.message}
 
 
+def _token(value, *, required=False):
+    """Токен слота из формы — UUID; отсутствие допустимо только там, где сервис это разрешает."""
+    if value in (None, ""):
+        if required:
+            raise TasksError("timer_conflict", "token")
+        return None
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError):
+        raise TasksError("timer_conflict", "token") from None
+
+
 def _version(value):
     """Версия слота обязательна: отсутствие и мусор — конфликт, а не нулевая версия."""
     if value in (None, ""):
@@ -119,7 +132,7 @@ def start(request, task_id):
     try:
         time_entries.start_timer(request.user, task.pk,
                                  expected_version=_version(request.POST.get("expected_version")),
-                                 expected_token=request.POST.get("expected_token") or None)
+                                 expected_token=_token(request.POST.get("expected_token")))
     except TasksError as exc:
         return _respond(request, task, _error(exc))
     return _respond(request, task)
@@ -130,7 +143,7 @@ def start(request, task_id):
 def stop(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
-        time_entries.stop_timer(request.user, token=request.POST.get("token", ""),
+        time_entries.stop_timer(request.user, token=_token(request.POST.get("token"), required=True),
                                 version=_version(request.POST.get("version")))
     except TasksError as exc:
         return _respond(request, task, _error(exc))
@@ -142,7 +155,8 @@ def stop(request, task_id):
 def switch(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
-        time_entries.switch_timer(request.user, from_token=request.POST.get("from_token", ""),
+        time_entries.switch_timer(request.user,
+                                  from_token=_token(request.POST.get("from_token"), required=True),
                                   expected_version=_version(request.POST.get("expected_version")),
                                   task_id=task.pk)
     except TasksError as exc:
@@ -176,7 +190,7 @@ def entry_update(request, entry_id):
         time_entries.update_entry(request.user, entry.pk,
                                   minutes=None if minutes in (None, "") else _number(
                                       minutes, "minutes", "time_minutes_range"),
-                                  note=note, token=request.POST.get("token") or None)
+                                  note=note, token=_token(request.POST.get("token")))
     except TasksError as exc:
         return _respond(request, task, _error(exc))
     return _respond(request, task)
@@ -189,7 +203,7 @@ def entry_delete(request, entry_id):
     if entry.user_id != request.user.pk:
         raise Http404
     try:
-        time_entries.delete_entry(request.user, entry.pk, token=request.POST.get("token") or None)
+        time_entries.delete_entry(request.user, entry.pk, token=_token(request.POST.get("token")))
     except TasksError as exc:
         return _respond(request, task, _error(exc))
     return _respond(request, task)
