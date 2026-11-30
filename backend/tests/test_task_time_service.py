@@ -60,14 +60,15 @@ def test_stale_start_after_stop_conflicts_by_version(monkeypatch):
 
 
 def test_switch_closes_with_actual_minutes(monkeypatch):
-    first_task, owner = boot(monkeypatch, datetime(2026, 12, 1, 23, 58, tzinfo=dt_timezone.utc))
+    # Московская полночь: 23:58 МСК = 20:58 UTC, 00:07 МСК = 21:07 UTC следующего дня.
+    first_task, owner = boot(monkeypatch, datetime(2026, 12, 1, 20, 58, tzinfo=dt_timezone.utc))
     second_task = make_task(author=owner, assignee=owner)
     first = te.start_timer(owner, first_task.pk, expected_version=0, expected_token=None)
-    freeze(monkeypatch, datetime(2026, 12, 2, 0, 7, tzinfo=dt_timezone.utc))
+    freeze(monkeypatch, datetime(2026, 12, 1, 21, 7, tzinfo=dt_timezone.utc))
     second = te.switch_timer(owner, from_token=first.token, expected_version=1, task_id=second_task.pk)
     first.refresh_from_db()
     assert first.minutes == 9
-    assert first.work_date == date(2026, 12, 2)
+    assert first.work_date == date(2026, 12, 1)
     assert second.ended_at is None
 
 
@@ -225,7 +226,8 @@ def test_audit_shape_no_note(monkeypatch):
     entry = te.add_manual(owner, task.pk, work_date=TODAY, minutes=10, note="секретный текст")
     te.update_entry(owner, entry.pk, minutes=20, note="новый текст")
     event = support.model("core.AuditEvent").objects.get(action="tasks.time_changed")
-    assert event.before == {"minutes": 10} and event.after == {"minutes": 20}
+    assert event.before == {"minutes": 10, "source": "manual"}
+    assert event.after == {"minutes": 20, "source": "manual"}
     assert "текст" not in str(event.before) + str(event.after)
 
 
@@ -311,18 +313,29 @@ def test_closure_job_closes_only_matching_token_and_is_idempotent(monkeypatch):
 
 
 def test_closure_job_restored_access_does_not_skip(monkeypatch):
-    _, member, entry = _member_timer(monkeypatch)
+    task, member, entry = _member_timer(monkeypatch)
     revoked = START + timedelta(minutes=2)
     te.record_revocation([member.pk], revoked_at=revoked)
+    add_member(task, member, role="coexecutor")  # доступ вернули после отзыва
     assert te.run_closures(now=revoked) == 1
     assert support.model("tasks.TimeEntry").objects.get(pk=entry.pk).minutes == 2
 
 
-def test_revocation_survives_subscriber_failure(monkeypatch):
-    task, owner = boot(monkeypatch)
-    entry = te.start_timer(owner, task.pk, expected_version=0, expected_token=None)
-    owner.roles.clear()
-    te.record_revocation([owner.pk], revoked_at=START + timedelta(minutes=1))
+def test_revocation_survives_subscriber_failure(monkeypatch, django_capture_on_commit_callbacks):
+    from apps.core import events
+    from apps.core.services import permissions
+
+    _, member, entry = _member_timer(monkeypatch)
+
+    def broken(**kwargs):
+        raise RuntimeError("подписчик упал")
+
+    events.subscribe("access.changed", broken)
+    try:
+        with django_capture_on_commit_callbacks(execute=True):
+            permissions.forget_users([member.pk])
+    finally:
+        events.unsubscribe("access.changed", broken)
     assert support.model("tasks.TimeClosureRequest").objects.filter(timer_id=entry.pk).exists()
 
 
@@ -370,3 +383,10 @@ def test_member_exclusion_closes_timer_even_with_access(monkeypatch):
     task_service.update(author, task, members=[])
     assert not support.model("tasks.TimeEntry").objects.filter(pk=entry.pk).exists()
     assert not support.model("tasks.TimeClosureRequest").objects.exists()
+
+
+def test_mass_revocation_creates_missing_slot(monkeypatch):
+    task, owner = boot(monkeypatch)
+    support.model("tasks.TimerSlot").objects.filter(user=owner).delete()
+    te.record_revocation([owner.pk])
+    assert support.model("tasks.TimerSlot").objects.filter(user=owner).exists()

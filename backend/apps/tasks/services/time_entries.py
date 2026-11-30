@@ -278,7 +278,8 @@ def update_entry(actor, entry_id, *, minutes=None, note=None, token=None):
             entry.minutes = value
             entry.save(update_fields=["minutes"])
             audit.record("tasks.time_changed", actor=actor, object_type="tasks.time_entry", object_id=entry.pk,
-                         before={"minutes": before}, after={"minutes": value})
+                         before={"minutes": before, "source": entry.source},
+                         after={"minutes": value, "source": entry.source})
         if note is not None:
             entry.note = note[:500]
             entry.save(update_fields=["note"])
@@ -296,7 +297,7 @@ def delete_entry(actor, entry_id, *, token=None):
         if moscow_today() - entry.work_date > timedelta(days=WINDOW_DAYS):
             raise TasksError("time_window_closed")
         audit.record("tasks.time_deleted", actor=actor, object_type="tasks.time_entry", object_id=entry.pk,
-                     before={"minutes": entry.minutes})
+                     before={"minutes": entry.minutes, "source": entry.source})
         entry.delete()
 
 
@@ -357,6 +358,11 @@ def summary(actor, task):
             "entries": visible_entries(actor, task)}
 
 
+def on_access_changing(sender, **kwargs):
+    """Приёмник сигнала ядра: исключительный ключ доступа до строк внешней операции."""
+    _advisory(False)
+
+
 def on_access_revoked(sender, user_ids, at=None, **kwargs):
     """Приёмник сигнала ядра: заявки на закрытие таймеров потерявших доступ."""
     return record_revocation(user_ids, at)
@@ -383,8 +389,8 @@ def record_revocation(user_ids, revoked_at=None, *, task_ids=None):
             task_id__in=candidate_tasks, ended_at__isnull=True).values_list("user_id", flat=True)) | set(targets)
         tasks = list(Task.objects.select_for_update().filter(
             pk__in=sorted(candidate_tasks)).order_by("pk"))
-        _lock_slots(holders, create=False)
-        entries = list(TimeEntry.objects.select_for_update().filter(
+        _lock_slots(holders)
+        entries = list(TimeEntry.objects.select_for_update(of=("self",)).filter(
             task_id__in=[task.pk for task in tasks], ended_at__isnull=True
         ).order_by("pk").select_related("user", "task"))
         for entry in entries:
@@ -411,7 +417,7 @@ def run_closures(now=None):
             owner_id = TimeEntry.objects.filter(pk=pending.timer_id).values_list("user_id", flat=True).first()
             if owner_id is not None:
                 _lock_slots([owner_id])
-            entry = TimeEntry.objects.select_for_update().select_related("user").filter(
+            entry = TimeEntry.objects.select_for_update(of=("self",)).select_related("user").filter(
                 pk=pending.timer_id).first()
             request = TimeClosureRequest.objects.select_for_update().filter(pk=pending.pk).first()
             if request is None:
@@ -432,7 +438,7 @@ def close_task_timers(task, *, user_ids=None, force=False, now=None):
     owners = set(TimeEntry.objects.filter(
         task=locked, ended_at__isnull=True).values_list("user_id", flat=True))
     _lock_slots(owners)
-    entries = list(TimeEntry.objects.select_for_update().filter(
+    entries = list(TimeEntry.objects.select_for_update(of=("self",)).filter(
         task=locked, ended_at__isnull=True).order_by("pk").select_related("user"))
     wanted = None if user_ids is None else set(user_ids)
     for entry in entries:
@@ -446,7 +452,7 @@ def close_lost_access(task, user_ids, *, now=None):
     _advisory(True)
     locked = _locked_task(task.pk) or task
     _lock_slots(user_ids)
-    entries = list(TimeEntry.objects.select_for_update().filter(
+    entries = list(TimeEntry.objects.select_for_update(of=("self",)).filter(
         task=locked, ended_at__isnull=True, user_id__in=list(user_ids)
     ).order_by("pk").select_related("user"))
     for entry in entries:

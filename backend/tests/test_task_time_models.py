@@ -94,7 +94,9 @@ def test_task_purge_and_stand_remove_entries():
     entry.minutes = 5
     entry.save()
     slot_model = support.model("tasks.TimerSlot")
-    slot = slot_model.objects.create(user=owner, version=1)
+    slot, _ = slot_model.objects.get_or_create(user=owner, defaults={"version": 1})
+    slot_model.objects.filter(pk=slot.pk).update(version=1)
+    slot.refresh_from_db()
     request_model = support.model("tasks.TimeClosureRequest")
     request_model.objects.create(timer_id=entry.pk, token=entry.token, user=owner,
                                  revoked_at=datetime.now(timezone.utc))

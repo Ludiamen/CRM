@@ -69,6 +69,8 @@ def add_members(unit, users, *, mode=None, actor, ip=None) -> AddResult:
     """Добавляет людей в узел. Отдел: режим `TRANSFER` или `CONCURRENT`; команда: режим игнорируется."""
     users = _unique(users)
     with transaction.atomic():
+        from apps.core.services import access_events
+        access_events.changing()
         structure.lock_root()
         unit = Unit.objects.get(pk=unit.pk)
         is_department = unit.kind == Unit.Kind.DEPARTMENT
@@ -104,6 +106,8 @@ def add_members(unit, users, *, mode=None, actor, ip=None) -> AddResult:
 def transfer_member(user, unit, target, *, actor, ip=None) -> bool:
     """Переводит человека из `unit` в `target` того же вида; `False` — он уже участник цели."""
     with transaction.atomic():
+        from apps.core.services import access_events
+        access_events.changing()
         structure.lock_root()
         unit = Unit.objects.get(pk=unit.pk)
         target = Unit.objects.get(pk=target.pk)
@@ -120,14 +124,14 @@ def transfer_member(user, unit, target, *, actor, ip=None) -> bool:
         _add(user, target, TRANSFER, actor, ip)
         _record_transferred(user, before_units, actor, ip)
         forget_users([user.pk])
-        from apps.core.services import access_events
-        access_events.revocation([user.pk])
     return True
 
 
 def remove_member(user, unit, *, actor, ip=None) -> None:
     """Удаляет членство; отметка уходит вместе с ним."""
     with transaction.atomic():
+        from apps.core.services import access_events
+        access_events.changing()
         structure.lock_root()
         member = Membership.objects.select_related("unit").filter(user=user, unit_id=unit.pk).first()
         if member is None:
@@ -135,8 +139,6 @@ def remove_member(user, unit, *, actor, ip=None) -> None:
         _record_removed(user, member, "manual", actor, ip)
         member.delete()
         forget_users([user.pk])
-        from apps.core.services import access_events
-        access_events.revocation([user.pk])
 
 
 def _marks_state(unit: Unit) -> dict:
@@ -155,6 +157,8 @@ def set_marks(unit, *, heads=None, deputies=None, actor, ip=None) -> None:
     """Заменяет набор руководителей и/или заместителей; `None` — набор не меняется."""
     head, deputy = Membership.Mark.HEAD, Membership.Mark.DEPUTY
     with transaction.atomic():
+        from apps.core.services import access_events
+        access_events.changing()
         structure.lock_root()
         unit = Unit.objects.get(pk=unit.pk)
         current = _marks_state(unit)

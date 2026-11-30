@@ -78,6 +78,8 @@ def _clean(name: str, codes, *, role: Role | None = None) -> tuple[str, list[str
 def create_role(name: str, codes, *, actor, ip=None) -> Role:
     name, codes = _clean(name, codes)
     with transaction.atomic():
+        from . import access_events
+        access_events.changing()
         role = Role.objects.create(name=name, is_builtin=False)
         role.permissions.set(Permission.objects.filter(code__in=codes))
         audit.record("role.created", actor=actor, object_type="role", object_id=role.pk,
@@ -90,6 +92,8 @@ def update_role(role: Role, name: str, codes, *, actor, ip=None) -> Role:
         name = role.name  # названия начальных ролей неизменны
     name, codes = _clean(name, codes, role=role)
     with transaction.atomic():
+        from . import access_events
+        access_events.changing()
         before = {"name": role.name, "permissions": permission_codes(role)}
         role.name = name
         role.save(update_fields=["name"])
@@ -124,6 +128,8 @@ def set_user_roles(user: User, roles, *, actor, ip=None) -> None:
     if len(new_roles) != len(new_ids):
         raise RoleError("Выбрана несуществующая роль.")
     with transaction.atomic():
+        from . import access_events
+        access_events.changing()
         current = list(user.roles.order_by("name"))
         admin = admin_role()
         if admin is not None and admin in current and admin.pk not in new_ids:

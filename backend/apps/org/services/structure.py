@@ -112,6 +112,8 @@ def update_unit(unit, *, name, description, actor, ip=None) -> Unit:
 
 def move_unit(unit, new_parent, *, actor, ip=None) -> Unit:
     with transaction.atomic():
+        from apps.core.services import access_events
+        access_events.changing()
         lock_root()
         unit = Unit.objects.get(pk=unit.pk)
         new_parent = Unit.objects.get(pk=new_parent.pk)
@@ -158,6 +160,8 @@ def move_unit(unit, new_parent, *, actor, ip=None) -> Unit:
 
 def delete_unit(unit, *, actor, ip=None) -> None:
     with transaction.atomic():
+        from apps.core.services import access_events
+        access_events.changing()
         lock_root()
         unit = Unit.objects.get(pk=unit.pk)
         if unit.is_root:
