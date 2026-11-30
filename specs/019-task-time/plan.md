@@ -2,7 +2,7 @@
 id: PLAN-019
 вид: план
 статус: черновик
-версия: 7
+версия: 8
 зависит_от: SPEC-019, CONST
 основан_на: SPEC-019 sha256:a12523ac0a047e48726b0112192389741853cb52930cd0c63d6ca60c35f1f292
 ---
@@ -127,12 +127,17 @@ id: PLAN-019
   доступ**: `membership.add/remove/transfer`, `set_marks`, перенос и
   удаление узла, `forget_users`/`forget_all`, смена исполнителя и состава
   задачи вызывают `time_entries.record_revocation(user_ids, revoked_at)`
-  до коммита. Она вставляет `TimeClosureRequest(timer_id, token, user_id,
-  revoked_at)` для каждого активного таймера затронутых сотрудников;
-  `user_ids=None` — одну заявку-обход `timer_id NULL` на весь пул.
-  Вставки идут без блокировок задач и сотрудников. Так отзыв не теряется
-  при падении подписчика или быстром восстановлении доступа: заявка уже
-  в базе с моментом отзыва.
+  до коммита. После изменения прав она берёт блокировки затронутых задач
+  по pk, затем их активных сотрудников по pk, **перечитывает фактическую
+  видимость на момент отзыва** и ставит заявку только для тех запусков,
+  которые действительно стали недоступны. Изменение роли или сброс кэша
+  без потери доступа заявок не создаёт.
+  `user_ids=None` перечисляет активные таймеры и проверяет видимость так же;
+  заявки-обхода нет. Вставка идёт под теми же блокировками, что старт и
+  стоп, поэтому отзыв не прочитает пустой слот перед параллельным стартом
+  и не разойдётся со стопом: старт, зафиксированный раньше, отзыв увидит
+  и закроет; старт после отзыва получит отказ; стоп, зафиксированный
+  раньше заявки, оставит заявку без цели, и она будет удалена.
 - Обработка очереди — задание `tasks_time_closures` (`maintenance`,
   каждые 5 минут): до 50 заявок за проход, каждая в своей транзакции,
   порядок «задача → сотрудник». Заявка с `timer_id`: если активная запись
@@ -165,7 +170,8 @@ id: PLAN-019
   `test_repeat_start_noop`, `test_stop_requires_token_and_is_idempotent`,
   `test_manual_limits_and_midnight`, `test_edit_delete_window_days_7_and_8`,
   `test_done_delete_and_member_removal_close_timers`,
-  `test_revocation_recorded_in_access_transaction`,
+  `test_revocation_records_only_actual_loss`,
+  `test_revocation_serializes_with_start_and_stop`,
   `test_stop_after_revocation_clamps_to_revoked_at`,
   `test_closure_job_closes_only_matching_token_and_is_idempotent`,
   `test_closure_job_restored_access_does_not_skip`,
