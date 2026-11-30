@@ -223,6 +223,8 @@ def update_entry(actor, entry_id, *, minutes=None, note=None, token=None):
         if token is not None and entry.token != token:
             raise TasksError("timer_conflict")
         if entry.source == TimeEntry.Source.TIMER:
+            if token is None:
+                raise TasksError("timer_conflict")
             if minutes is not None:
                 raise TasksError("time_timer_readonly")
             if note is not None:
@@ -290,10 +292,7 @@ def set_tracking(actor, task, *, enabled):
         locked.tracking_enabled = bool(enabled)
         locked.save(update_fields=["tracking_enabled"])
         if not enabled:
-            active = list(TimeEntry.objects.select_for_update().filter(
-                task=locked, ended_at__isnull=True).select_related("user"))
-            for entry in active:
-                _close(entry.user, locked, entry, timezone.now())
+            close_task_timers(locked, force=True)
         audit.record("tasks.time_tracking_changed", actor=actor, object_type="tasks.task", object_id=locked.pk,
                      before={"enabled": before}, after={"enabled": bool(enabled)})
         return locked
@@ -310,7 +309,7 @@ def summary(actor, task):
     if task.deleted_at is not None or not access.visible(actor, task):
         return None
     if not task.tracking_enabled:
-        return {"hidden": True, "planned": task.planned_minutes, "minutes": 0, "remaining": None,
+        return {"hidden": True, "planned": None, "minutes": 0, "remaining": None,
                 "overrun": 0, "entries": TimeEntry.objects.none()}
     total = TimeEntry.objects.filter(task=task, ended_at__isnull=False).aggregate(
         total=Sum("minutes"))["total"] or 0
@@ -322,30 +321,45 @@ def summary(actor, task):
 
 
 def record_revocation(user_ids, revoked_at=None):
-    """Заявки на закрытие для потерявших доступ; вызывается в транзакции изменения доступа."""
-    revoked_at = revoked_at or timezone.now()
-    users = list(TimeEntry.objects.filter(ended_at__isnull=True).values_list("user_id", flat=True).distinct()) \
-        if user_ids is None else list(user_ids)
-    tasks = {entry.task_id: entry.task for entry in TimeEntry.objects.filter(
-        ended_at__isnull=True, user_id__in=users).select_related("task")}
-    for task_id in sorted(tasks):
-        task = tasks[task_id]
-        entries = TimeEntry.objects.filter(task=task, ended_at__isnull=True)
+    """Заявки на закрытие потерявшим доступ; в транзакции изменения доступа."""
+    from apps.core.models import User
+
+    with transaction.atomic():
+        _advisory(False)
+        revoked_at = revoked_at or timezone.now()
+        targets = sorted({int(pk) for pk in (User.objects.values_list("pk", flat=True)
+                                             if user_ids is None else user_ids)})
+        if not targets:
+            return
+        candidate_tasks = set(Task.objects.filter(
+            Q(author_id__in=targets) | Q(assignee_id__in=targets) | Q(members__user_id__in=targets)
+        ).values_list("pk", flat=True))
+        candidate_tasks |= set(TimeEntry.objects.filter(
+            user_id__in=targets, ended_at__isnull=True).values_list("task_id", flat=True))
+        holders = set(TimeEntry.objects.filter(
+            task_id__in=candidate_tasks, ended_at__isnull=True).values_list("user_id", flat=True)) | set(targets)
+        tasks = list(Task.objects.select_for_update().filter(pk__in=sorted(candidate_tasks)))
+        for user_id in sorted(holders):
+            TimerSlot.objects.get_or_create(user_id=user_id)
+        TimerSlot.objects.select_for_update().filter(user_id__in=sorted(holders))
+        entries = list(TimeEntry.objects.select_for_update().filter(
+            task_id__in=[task.pk for task in tasks], ended_at__isnull=True).select_related("user", "task"))
         for entry in entries:
-            user = entry.user
-            if not access.visible(user, task) or "tasks.use" not in permissions.permissions_of(user, fresh=True):
-                TimeClosureRequest.objects.create(timer=entry, token=entry.token, user=user,
-                                                  revoked_at=revoked_at)
+            if (not access.visible(entry.user, entry.task)
+                    or "tasks.use" not in permissions.permissions_of(entry.user, fresh=True)):
+                TimeClosureRequest.objects.get_or_create(
+                    timer=entry, token=entry.token,
+                    defaults={"user": entry.user, "revoked_at": revoked_at})
 
 
 def run_closures(now=None):
-    _advisory(False)
     now = now or timezone.now()
     created = 0
     for request in list(TimeClosureRequest.objects.filter(revoked_at__lte=now).order_by("revoked_at", "pk")[:50]):
         task_id = (TimeEntry.objects.filter(pk=request.timer_id).values_list("task_id", flat=True).first()
                    if request.timer_id else None)
         with transaction.atomic():
+            _advisory(False)
             task = _locked_task(task_id) if task_id else None
             request = TimeClosureRequest.objects.select_for_update().filter(pk=request.pk).first()
             if request is None:

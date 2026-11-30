@@ -120,8 +120,8 @@ def transfer_member(user, unit, target, *, actor, ip=None) -> bool:
         _add(user, target, TRANSFER, actor, ip)
         _record_transferred(user, before_units, actor, ip)
         forget_users([user.pk])
-        from apps.tasks.services import time_entries
-        time_entries.record_revocation([user.pk])
+        from apps.core.services import access_events
+        access_events.revocation([user.pk])
     return True
 
 
@@ -135,8 +135,8 @@ def remove_member(user, unit, *, actor, ip=None) -> None:
         _record_removed(user, member, "manual", actor, ip)
         member.delete()
         forget_users([user.pk])
-        from apps.tasks.services import time_entries
-        time_entries.record_revocation([user.pk])
+        from apps.core.services import access_events
+        access_events.revocation([user.pk])
 
 
 def _marks_state(unit: Unit) -> dict:
@@ -188,6 +188,6 @@ def set_marks(unit, *, heads=None, deputies=None, actor, ip=None) -> None:
             after={"heads": _names(after_state[head]), "deputies": _names(after_state[deputy])})
         ids = sorted(had_mark ^ (final[head] | final[deputy]))
         if ids:
-            from apps.tasks.services import time_entries
-            time_entries.record_revocation(ids)
+            from apps.core.services import access_events
+            access_events.revocation(ids)
             events.publish("access.changed", user_ids=ids)

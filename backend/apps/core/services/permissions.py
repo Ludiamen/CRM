@@ -105,8 +105,8 @@ def forget_users(user_ids, *, publish: bool = True) -> None:
         return
     keys = [_key(pk) for pk in ids]
     transaction.on_commit(lambda: cache.delete_many(keys))
-    from apps.tasks.services import time_entries
-    time_entries.record_revocation(ids)
+    from apps.core.services import access_events
+    access_events.revocation(ids)
     if publish:
         events.publish("access.changed", user_ids=ids)
 
@@ -115,8 +115,8 @@ def forget_all() -> None:
     """Сбрасывает ключи прав всех записей после фиксации."""
     keys = [_key(pk) for pk in User.objects.values_list("pk", flat=True)]
     transaction.on_commit(lambda: cache.delete_many(keys))
-    from apps.tasks.services import time_entries
-    time_entries.record_revocation(None)
+    from apps.core.services import access_events
+    access_events.revocation(None)
     events.publish("access.changed", user_ids=None)
 
 
@@ -203,7 +203,7 @@ class PermissionRequiredMixin:
 
 @receiver(m2m_changed, sender=User.roles.through, dispatch_uid="core-perms-user-roles")
 def _user_roles_changed(sender, instance, action, reverse, pk_set, **kwargs):
-    if not action.startswith(("post_", "pre_clear")):
+    if not action.startswith("post_"):
         return
     if reverse:  # изменили role.users
         holders = list(instance.users.values_list("pk", flat=True)) + list(pk_set or [])
@@ -214,7 +214,7 @@ def _user_roles_changed(sender, instance, action, reverse, pk_set, **kwargs):
 
 @receiver(m2m_changed, sender=Role.permissions.through, dispatch_uid="core-perms-role-permissions")
 def _role_permissions_changed(sender, instance, action, reverse, pk_set, **kwargs):
-    if not action.startswith(("post_", "pre_clear")):
+    if not action.startswith("post_"):
         return
     # держателей через узлы ядро не видит, поэтому сбрасываются ключи всех записей
     forget_all()
