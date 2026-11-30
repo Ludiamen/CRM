@@ -47,17 +47,21 @@
           <td>{{ entry.work_date|date:"d.m.Y" }}</td>
           <td data-time-author>{{ entry.user.full_name }}</td>
           <td>
-            <form method="post" action="{% url 'tasks:time_entry' entry.pk %}" class="d-flex gap-1" data-form="time-edit">
-              {% csrf_token %}
-              {% if entry.source == "timer" %}
-                <input type="hidden" name="token" value="{{ entry.token }}">
-                <span>{{ entry.minutes }} мин</span>
-              {% else %}
-                <input class="form-control form-control-sm" name="minutes" value="{{ entry.minutes }}" inputmode="numeric" size="4">
-              {% endif %}
-              <input class="form-control form-control-sm" name="note" value="{{ entry.note }}" maxlength="500" placeholder="Заметка">
-              <button type="submit" class="btn btn-sm btn-outline-secondary">Сохранить</button>
-            </form>
+            {% if entry.user_id == time_viewer_id %}
+              <form method="post" action="{% url 'tasks:time_entry' entry.pk %}" class="d-flex gap-1" data-form="time-edit">
+                {% csrf_token %}
+                {% if entry.source == "timer" %}
+                  <input type="hidden" name="token" value="{{ entry.token }}">
+                  <span>{{ entry.minutes }} мин</span>
+                {% else %}
+                  <input class="form-control form-control-sm" name="minutes" value="{{ entry.minutes }}" inputmode="numeric" size="4">
+                {% endif %}
+                <input class="form-control form-control-sm" name="note" value="{{ entry.note }}" maxlength="500" placeholder="Заметка">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Сохранить</button>
+              </form>
+            {% else %}
+              <span data-time-readonly-minutes="{{ entry.minutes }}">{{ entry.minutes }} мин</span>
+            {% endif %}
           </td>
           <td>{{ entry.note }}</td>
           <td>

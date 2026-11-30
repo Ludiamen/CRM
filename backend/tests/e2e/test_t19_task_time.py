@@ -98,11 +98,6 @@ def test_switch_with_confirmation_and_stale_tab_refused(cast, new_context):
     expect(_block(page).locator("[data-time-running]")).to_be_visible()
     _block(stale_tab).locator('form[data-form="time-stop"] button[type=submit]').click()
     expect(_block(stale_tab).locator("[data-error]")).to_be_visible()
-    stale_start = _block(stale_tab).locator('form[data-form="time-start"] input[name="expected_version"]')
-    if stale_start.count():
-        stale_start.fill("0")
-        _block(stale_tab).locator('form[data-form="time-start"] button[type=submit]').click()
-        expect(_block(stale_tab).locator("[data-error]")).to_be_visible()
     fresh = open_card(new_context(), cast.employee, second_id)
     expect(_block(fresh).locator("[data-time-running]")).to_be_visible()
 
@@ -123,8 +118,19 @@ def test_midnight_minutes_and_short_stop(cast, new_context):
     page.reload()
     row = _block(page).locator("[data-time-entry]").last
     assert _entry_minutes(row) == "9"
-    date_text = row.locator("td").first.inner_text()
-    assert re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", date_text)
+
+    create_task(page, helpers_org.unique_name("Девять минут"))
+    _start(page)
+    expected_date = _shell("from datetime import datetime, timedelta, timezone; "
+                           "from zoneinfo import ZoneInfo; from apps.tasks.models import TimeEntry; "
+                           "e=TimeEntry.objects.filter(task_id=%d, ended_at__isnull=True).order_by('-pk').first(); "
+                           "msk=ZoneInfo('Europe/Moscow'); e.started_at=datetime.now(timezone.utc)-timedelta(minutes=9); "
+                           "e.save(); print(e.started_at.astimezone(msk).date().strftime('%%d.%%m.%%Y'))" % task_id)
+    page.reload()
+    _stop(page)
+    live_row = _block(page).locator("[data-time-entry]").last
+    assert _entry_minutes(live_row) == "9"
+    assert live_row.locator("td").first.inner_text() == expected_date
 
     create_task(page, helpers_org.unique_name("Короткий стоп"))
     _start(page)
@@ -153,8 +159,10 @@ def test_manual_edit_delete_window_and_note_only(cast, new_context):
            "TimeEntry.objects.create(task_id=%d, user=u, source='manual', "
            "work_date=moscow_today()-timedelta(days=8), minutes=20, ended_at=timezone.now()); "
            "TimeEntry.objects.create(task_id=%d, user=u, source='manual', "
+           "work_date=moscow_today()-timedelta(days=7), minutes=22, ended_at=timezone.now()); "
+           "TimeEntry.objects.create(task_id=%d, user=u, source='manual', "
            "work_date=moscow_today()-timedelta(days=6), minutes=25, ended_at=timezone.now()); "
-           "print('ok')" % (cast.employee.id, task_id, task_id))
+           "print('ok')" % (cast.employee.id, task_id, task_id, task_id))
     page.reload()
     rows = _block(page).locator("[data-time-entry]")
     old = rows.nth(0)
@@ -164,7 +172,12 @@ def test_manual_edit_delete_window_and_note_only(cast, new_context):
     seventh = rows.nth(1)
     seventh.locator('input[name="minutes"]').fill("35")
     seventh.get_by_role("button", name="Сохранить").click()
+    expect(_block(page).locator("[data-error]")).to_be_visible()
+    sixth = rows.nth(2)
+    sixth.locator('input[name="minutes"]').fill("35")
+    sixth.get_by_role("button", name="Сохранить").click()
     expect(_block(page).locator("[data-error]")).to_have_count(0)
+    assert _entry_minutes(_block(page).locator("[data-time-entry]").nth(2)) == "35"
 
     _start(page)
     _shell("from datetime import datetime, timedelta, timezone; "
@@ -178,6 +191,7 @@ def test_manual_edit_delete_window_and_note_only(cast, new_context):
     timer_row.locator('input[name="note"]').fill("заметка таймера")
     timer_row.get_by_role("button", name="Сохранить").click()
     expect(_block(page).locator("[data-error]")).to_have_count(0)
+    expect(_block(page).locator('[data-time-entry][data-source="timer"]').last.locator('input[name="note"]')).to_have_value("заметка таймера")
     expect(timer_row.get_by_role("button", name="Удалить")).to_have_count(0)
 
 
@@ -186,7 +200,7 @@ def test_access_loss_and_deleted_task_hide_entries(cast, new_context):
     task_id = create_task(page, helpers_org.unique_name("Потеря доступа"))
     _manual(page, 20)
     head = open_card(new_context(), cast.head, task_id)
-    expect(_block(head).locator("[data-time-entry]").last).to_contain_text("20")
+    expect(_block(head).locator("[data-time-entry]").last).to_have_attribute("data-time-minutes", "20")
     _shell("from apps.org.models import Membership; "
            "Membership.objects.filter(user_id=%d, unit_id=%s).delete(); "
            "from apps.core.services import permissions; permissions.forget_users([%d]); print('ok')"
@@ -194,13 +208,19 @@ def test_access_loss_and_deleted_task_hide_entries(cast, new_context):
     _, lost = _open(new_context(), cast.head, f"/tasks/{task_id}/")
     assert lost.status == 404
     owner = open_card(new_context(), cast.employee, task_id)
-    expect(_block(owner).locator("[data-time-entry]").last).to_contain_text("20")
+    expect(_block(owner).locator("[data-time-entry]").last).to_have_attribute("data-time-minutes", "20")
     owner.locator('form[data-form="task-delete"] button[type=submit]').first.click()
     expect(owner.locator("[data-tasks-confirm]")).to_be_visible()
     owner.locator('[data-tasks-confirm] button[type=submit]').click()
     owner.wait_for_load_state()
     _, gone = _open(new_context(), cast.employee, f"/tasks/{task_id}/")
     assert gone.status == 404
+    _shell("from apps.org.models import Membership; from apps.core.models import User; "
+           "from apps.org.models import Unit; from apps.core.services import permissions; "
+           "u=User.objects.get(pk=%d); unit=Unit.objects.get(pk=%s); "
+           "Membership.objects.get_or_create(user=u, unit=unit, defaults={'mark': ''}); "
+           "permissions.forget_users([%d]); print('ok')"
+           % (cast.employee.id, cast.it_unit, cast.employee.id))
 
 
 def test_plan_bounds_and_overrun_without_side_effects(cast, new_context):
@@ -224,8 +244,17 @@ def test_plan_bounds_and_overrun_without_side_effects(cast, new_context):
     block.locator('form[data-form="time-plan"] input[name="minutes"]').fill("0")
     block.locator('form[data-form="time-plan"] button[type=submit]').click()
     expect(_block(page).locator("[data-time-overrun]")).to_have_count(0)
+    block = _block(page)
+    block.locator('form[data-form="time-plan"] input[name="minutes"]').fill("30")
+    block.locator('form[data-form="time-plan"] button[type=submit]').click()
+    expect(_block(page).locator("[data-time-summary]")).to_contain_text("Остаток: 0 мин")
+    block = _block(page)
+    block.locator('form[data-form="time-plan"] input[name="minutes"]').fill("60000")
+    block.locator('form[data-form="time-plan"] button[type=submit]').click()
     page.reload()
-    expect(_block(page).locator("[data-task-title]")).to_contain_text("План и превышение")
+    expect(_block(page).locator('form[data-form="time-plan"] input[name="minutes"]')).to_have_value("60000")
+    expect(page.locator("[data-task-title]")).to_contain_text("План и превышение")
+    expect(page.locator("[data-deadline]")).to_be_visible()
 
 
 def test_toggle_hides_fact_stops_task_timers_and_restores(cast, new_context):

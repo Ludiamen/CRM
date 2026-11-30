@@ -113,16 +113,21 @@ def test_fragment_reflects_updated_task():
     assert "data-time-summary" in response.content.decode()
 
 
-def test_entry_rows_show_author():
+def test_entry_rows_show_author_and_edit_only_owner():
     owner = staff_user()
     member = staff_user()
     task = make_task(author=owner, assignee=owner)
     add_member(task, member, role="coexecutor")
     _manual(owner, task, minutes=15)
-    _manual(member, task, minutes=25)
+    member_entry = _manual(member, task, minutes=25)
     html = _card(owner, task).content.decode()
     assert f"data-time-author>{owner.full_name}" in html
     assert member.full_name in html
+    assert html.count('data-form="time-edit"') == 1
+    assert f'data-time-readonly-minutes="{member_entry.minutes}"' in html
+    member_html = _card(member, task).content.decode()
+    assert member_html.count('data-form="time-edit"') == 1
+    assert member_html.count('data-form="time-delete"') == 1
 
 
 def test_stale_token_and_version_conflict_409():
