@@ -223,7 +223,7 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
     }
     fields = {
         "title": "название", "changed_fields": "изменённые поля",
-        "minutes": "минуты", "enabled": "учёт включён", "edited": "правка", "source": "способ",
+        "minutes": "минуты", "enabled": "учёт включён", "edited": "правка", "source": "источник",
         "parent_id": "родительская задача",
         "deadline": "срок", "members": "состав", "category": "категория", "plan_column": "колонка плана",
         "years": "срок хранения, лет", "tasks": "Удалено по сроку, задач",

@@ -46,7 +46,7 @@ def audit_labels() -> dict:
             "title": "название",
             "changed_fields": "изменённые поля",
             "minutes": "минуты",
-            "source": "способ",
+            "source": "источник",
             "enabled": "учёт включён",
             "edited": "правка",
             "parent_id": "родительская задача",
