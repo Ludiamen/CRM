@@ -255,8 +255,8 @@ heads/stand) — зелёные. Последний коммит этапа 2 `1
 обе очередности с проверкой фактического ожидания), агрегаты
 `tests/test_task_time_aggregate.py` (8 тестов) и `services/list.py`
 (факт подзапросом, `time_minutes`/`time_overrun` одним запросом без N+1).
-Ревью этапа 3 — `docs/reviews/CODE-019-stage3.md` (круги 1–2: возврат
-на доработку, круг 3 в работе). Этап 4 реализован: `views/time_entries.py`,
+Ревью этапа 3 — `docs/reviews/CODE-019-stage3.md` (круг 3: R1–R4
+закрыты, новых блокеров нет). Этап 4 реализован: `views/time_entries.py`,
 адреса `/tasks/<id>/time/*` и `/tasks/time/<entry>/`, шаблон
 `templates/tasks/_time.html`, отметка превышения в списке, 10 серверных
 тестов `tests/test_task_time_views.py`; браузерные сценарии
