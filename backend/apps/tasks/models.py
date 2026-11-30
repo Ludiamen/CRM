@@ -37,6 +37,8 @@ class Task(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
     # Связь с заявкой сервис-деска — номером без внешнего ключа (SPEC-012, FR-776).
     ticket_number = models.PositiveIntegerField("номер заявки", null=True, blank=True)
+    planned_minutes = models.PositiveIntegerField("плановые трудозатраты, минут", null=True, blank=True)
+    tracking_enabled = models.BooleanField("учитывать время", default=True)
     parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True,
                                related_name="subtasks")
 
@@ -54,6 +56,10 @@ class Task(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(ticket_number__isnull=True) | Q(ticket_number__gt=0),
                                    name="tasks_task_ticket_number_positive"),
+            models.CheckConstraint(
+                condition=Q(planned_minutes__isnull=True)
+                | (Q(planned_minutes__gte=0) & Q(planned_minutes__lte=60000)),
+                name="tasks_time_plan_range"),
         ]
 
     def __str__(self):
@@ -269,6 +275,81 @@ class TaskSettings(models.Model):
     updated_at = models.DateTimeField(null=True, blank=True)
     updated_by = models.ForeignKey("core.User", on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name="+")
+
+    class Meta:
+        default_permissions = ()
+
+
+class TimeEntry(models.Model):
+    """Запись времени: ручная строка или закрытый/активный таймер."""
+
+    class Source(models.TextChoices):
+        TIMER = "timer", "Таймер"
+        MANUAL = "manual", "Вручную"
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="time_entries")
+    user = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="time_entries")
+    source = models.CharField("способ", max_length=8, choices=Source.choices)
+    work_date = models.DateField("дата")
+    minutes = models.PositiveIntegerField("минуты", null=True, blank=True)
+    note = models.CharField("заметка", max_length=500, blank=True, default="")
+    started_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    token = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        indexes = [
+            models.Index(fields=["task", "work_date"], name="tasks_time_task_date"),
+            models.Index(fields=["user", "ended_at"], name="tasks_time_user_end"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(~Q(source="manual")
+                           | (Q(started_at__isnull=True) & Q(ended_at__isnull=False)
+                              & Q(minutes__isnull=False) & Q(minutes__gte=1) & Q(minutes__lte=1440)
+                              & Q(token__isnull=True))),
+                name="tasks_time_manual_shape"),
+            models.CheckConstraint(
+                condition=(~Q(source="timer") | Q(ended_at__isnull=False)
+                           | (Q(started_at__isnull=False) & Q(minutes__isnull=True)
+                              & Q(token__isnull=False))),
+                name="tasks_time_timer_active"),
+            models.CheckConstraint(
+                condition=(~Q(source="timer") | Q(ended_at__isnull=True)
+                           | (Q(started_at__isnull=False) & Q(ended_at__gt=models.F("started_at"))
+                              & Q(minutes__isnull=False) & Q(minutes__gte=1)
+                              & Q(token__isnull=False))),
+                name="tasks_time_timer_closed"),
+            models.UniqueConstraint(
+                fields=["user"], condition=Q(source="timer", ended_at__isnull=True),
+                name="tasks_time_active_user_uniq"),
+        ]
+
+
+class TimerSlot(models.Model):
+    """Слот таймера сотрудника: версия, активная запись и последний закрытый токен."""
+
+    user = models.OneToOneField("core.User", on_delete=models.CASCADE, related_name="timer_slot")
+    version = models.PositiveIntegerField(default=0)
+    active_entry = models.ForeignKey(TimeEntry, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="+")
+    last_token = models.UUIDField(null=True, blank=True)
+    last_closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+
+
+class TimeClosureRequest(models.Model):
+    """Заявка на закрытие таймера по моменту отзыва доступа."""
+
+    timer = models.ForeignKey(TimeEntry, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="closure_requests")
+    token = models.UUIDField(null=True, blank=True)
+    user = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="time_closure_requests")
+    revoked_at = models.DateTimeField()
+    created_at = models.DateTimeField(default=now)
 
     class Meta:
         default_permissions = ()
