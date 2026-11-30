@@ -40,11 +40,12 @@
     {% endif %}
 
     <table class="table table-sm" data-time-entries>
-      <thead><tr><th>Дата</th><th>Минуты</th><th>Заметка</th><th></th></tr></thead>
+      <thead><tr><th>Дата</th><th>Кто</th><th>Минуты</th><th>Заметка</th><th></th></tr></thead>
       <tbody>
       {% for entry in time_entries %}
-        <tr data-time-entry="{{ entry.pk }}" data-source="{{ entry.source }}">
+        <tr data-time-entry="{{ entry.pk }}" data-source="{{ entry.source }}" data-time-minutes="{{ entry.minutes }}">
           <td>{{ entry.work_date|date:"d.m.Y" }}</td>
+          <td data-time-author>{{ entry.user.full_name }}</td>
           <td>
             <form method="post" action="{% url 'tasks:time_entry' entry.pk %}" class="d-flex gap-1" data-form="time-edit">
               {% csrf_token %}
@@ -60,11 +61,13 @@
           </td>
           <td>{{ entry.note }}</td>
           <td>
+            {% if entry.user_id == time_viewer_id %}
             {% if entry.source != "timer" %}
               <form method="post" action="{% url 'tasks:time_entry_delete' entry.pk %}" data-form="time-delete">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
               </form>
+            {% endif %}
             {% endif %}
           </td>
         </tr>

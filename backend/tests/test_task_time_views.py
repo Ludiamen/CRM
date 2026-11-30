@@ -35,17 +35,94 @@ def _card(user, task, **extra):
 def test_foreign_and_hidden_entry_404():
     owner = staff_user()
     stranger = staff_user()
+    witness = staff_user()
     task = make_task(author=owner, assignee=owner)
+    add_member(task, witness, role="observer")
     entry = _manual(owner, task)
     client, headers = _client(stranger)
     response = client.post(f"/tasks/time/{entry.pk}/", {"minutes": 60}, **headers)
     assert response.status_code == 404
+    client, headers = _client(witness)
+    response = client.post(f"/tasks/time/{entry.pk}/", {"minutes": 60}, **headers)
+    assert response.status_code == 404
+    response = client.post(f"/tasks/time/{entry.pk}/delete/", {}, **headers)
+    assert response.status_code == 404
+    entry.refresh_from_db()
+    assert entry.minutes == 30
 
     te.set_tracking(owner, task, enabled=False)
     client, headers = _client(owner)
     response = client.post(f"/tasks/time/{entry.pk}/", {"minutes": 60}, **headers)
     assert response.status_code == 404
     assert _card(owner, task).status_code == 200
+
+
+@pytest.mark.parametrize("value", ["", "abc", None])
+def test_start_requires_version(value):
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    client, headers = _client(owner)
+    payload = {"expected_token": ""}
+    if value is not None:
+        payload["expected_version"] = value
+    response = client.post(f"/tasks/{task.pk}/time/start/", payload, **headers)
+    assert response.status_code == 409
+    assert not support.model("tasks.TimeEntry").objects.filter(task=task).exists()
+    assert not support.model("core.AuditEvent").objects.filter(action="tasks.time_started").exists()
+
+
+def test_plan_requires_number():
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    client, headers = _client(owner)
+    response = client.post(f"/tasks/{task.pk}/time/plan/", {"minutes": "abc"}, **headers)
+    assert response.status_code == 200 and "time_plan_range" in response.content.decode()
+    task.refresh_from_db()
+    assert task.planned_minutes is None
+
+
+def test_manual_form_accepts_widget_date_and_rejects_bad_one():
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    client, headers = _client(owner)
+    response = client.post(f"/tasks/{task.pk}/time/manual/",
+                           {"work_date": TODAY.strftime("%d.%m.%Y"), "minutes": "20"}, **headers)
+    assert response.status_code == 200
+    assert support.model("tasks.TimeEntry").objects.filter(task=task, minutes=20).exists()
+    bad = client.post(f"/tasks/{task.pk}/time/manual/",
+                      {"work_date": "30.02.2026", "minutes": "20"}, **headers)
+    assert bad.status_code == 200 and "time_date_invalid" in bad.content.decode()
+    assert support.model("tasks.TimeEntry").objects.filter(task=task).count() == 1
+    bad_minutes = client.post(f"/tasks/{task.pk}/time/manual/",
+                              {"work_date": TODAY.isoformat(), "minutes": "abc"}, **headers)
+    assert bad_minutes.status_code == 200 and "time_minutes_range" in bad_minutes.content.decode()
+    assert support.model("tasks.TimeEntry").objects.filter(task=task).count() == 1
+
+
+def test_fragment_reflects_updated_task():
+    owner = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    client, headers = _client(owner)
+    response = client.post(f"/tasks/{task.pk}/time/plan/", {"minutes": 120}, **headers)
+    html = response.content.decode()
+    assert 'value="120"' in html
+    response = client.post(f"/tasks/{task.pk}/time/tracking/", {"enabled": "0"}, **headers)
+    html = response.content.decode()
+    assert "data-time-hidden" in html and 'form[data-form="time-start"]' not in html
+    response = client.post(f"/tasks/{task.pk}/time/tracking/", {"enabled": "1"}, **headers)
+    assert "data-time-summary" in response.content.decode()
+
+
+def test_entry_rows_show_author():
+    owner = staff_user()
+    member = staff_user()
+    task = make_task(author=owner, assignee=owner)
+    add_member(task, member, role="coexecutor")
+    _manual(owner, task, minutes=15)
+    _manual(member, task, minutes=25)
+    html = _card(owner, task).content.decode()
+    assert f"data-time-author>{owner.full_name}" in html
+    assert member.full_name in html
 
 
 def test_stale_token_and_version_conflict_409():

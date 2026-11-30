@@ -3,7 +3,7 @@
 Все мутации — POST с CSRF. Отказ службы без изменений: скрытая запись и задача — 404,
 конфликт токена/версии — 409, остальные — 200 с `[data-error]` во фрагменте.
 """
-from datetime import date
+import datetime
 
 from django.http import Http404
 from django.shortcuts import redirect
@@ -47,6 +47,7 @@ def context(request, task, error=None) -> dict:
         "time_elsewhere": active if active is not None and active.task_id != task.pk else None,
         "time_can_edit": access.can_edit_fields(viewer, task),
         "time_can_track": "tasks.use" in permissions.permissions_of(viewer),
+        "time_viewer_id": viewer.pk,
         "time_error": error,
         "time_today": moscow_today().isoformat(),
     }
@@ -72,11 +73,36 @@ def _error(exc: TasksError) -> dict:
     return {"field": exc.field, "code": exc.code, "message": exc.message}
 
 
-def _int(value, default=0):
+def _version(value):
+    """Версия слота обязательна: отсутствие и мусор — конфликт, а не нулевая версия."""
+    if value in (None, ""):
+        raise TasksError("timer_conflict", "expected_version")
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise TasksError("timer_conflict", "expected_version") from None
+    if number < 0:
+        raise TasksError("timer_conflict", "expected_version")
+    return number
+
+
+def _number(value, field, code):
     try:
         return int(value)
     except (TypeError, ValueError):
-        return default
+        raise TasksError(code, field) from None
+
+
+def _date(value):
+    """Дата портального виджета: ISO или ДД.ММ.ГГГГ; пусто — сегодня по Москве."""
+    if value in (None, ""):
+        return moscow_today()
+    for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
+        try:
+            return datetime.datetime.strptime(value, fmt).date()
+        except ValueError:
+            continue
+    raise TasksError("time_date_invalid", "work_date")
 
 
 def _entry_task(viewer, entry_id):
@@ -92,7 +118,7 @@ def start(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
         time_entries.start_timer(request.user, task.pk,
-                                 expected_version=_int(request.POST.get("expected_version")),
+                                 expected_version=_version(request.POST.get("expected_version")),
                                  expected_token=request.POST.get("expected_token") or None)
     except TasksError as exc:
         return _respond(request, task, _error(exc))
@@ -105,7 +131,7 @@ def stop(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
         time_entries.stop_timer(request.user, token=request.POST.get("token", ""),
-                                version=_int(request.POST.get("version")))
+                                version=_version(request.POST.get("version")))
     except TasksError as exc:
         return _respond(request, task, _error(exc))
     return _respond(request, task)
@@ -117,7 +143,7 @@ def switch(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
         time_entries.switch_timer(request.user, from_token=request.POST.get("from_token", ""),
-                                  expected_version=_int(request.POST.get("expected_version")),
+                                  expected_version=_version(request.POST.get("expected_version")),
                                   task_id=task.pk)
     except TasksError as exc:
         return _respond(request, task, _error(exc))
@@ -130,8 +156,8 @@ def manual(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
         time_entries.add_manual(request.user, task.pk,
-                                work_date=request.POST.get("work_date") or date.today().isoformat(),
-                                minutes=_int(request.POST.get("minutes")),
+                                work_date=_date(request.POST.get("work_date")),
+                                minutes=_number(request.POST.get("minutes"), "minutes", "time_minutes_range"),
                                 note=request.POST.get("note", ""))
     except TasksError as exc:
         return _respond(request, task, _error(exc))
@@ -142,11 +168,14 @@ def manual(request, task_id):
 @permissions.require_permission("tasks.use")
 def entry_update(request, entry_id):
     entry, task = _entry_task(request.user, entry_id)
+    if entry.user_id != request.user.pk:
+        raise Http404
     minutes = request.POST.get("minutes")
     note = request.POST.get("note")
     try:
         time_entries.update_entry(request.user, entry.pk,
-                                  minutes=None if minutes in (None, "") else _int(minutes),
+                                  minutes=None if minutes in (None, "") else _number(
+                                      minutes, "minutes", "time_minutes_range"),
                                   note=note, token=request.POST.get("token") or None)
     except TasksError as exc:
         return _respond(request, task, _error(exc))
@@ -157,6 +186,8 @@ def entry_update(request, entry_id):
 @permissions.require_permission("tasks.use")
 def entry_delete(request, entry_id):
     entry, task = _entry_task(request.user, entry_id)
+    if entry.user_id != request.user.pk:
+        raise Http404
     try:
         time_entries.delete_entry(request.user, entry.pk, token=request.POST.get("token") or None)
     except TasksError as exc:
@@ -169,7 +200,10 @@ def entry_delete(request, entry_id):
 def plan(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
-        time_entries.set_plan(request.user, task, minutes=request.POST.get("minutes"))
+        value = request.POST.get("minutes")
+        task = time_entries.set_plan(
+            request.user, task, minutes=None if value in (None, "") else _number(
+                value, "minutes", "time_plan_range"))
     except TasksError as exc:
         return _respond(request, task, _error(exc))
     return _respond(request, task)
@@ -180,7 +214,7 @@ def plan(request, task_id):
 def tracking(request, task_id):
     task = _task_or_404(request.user, task_id)
     try:
-        time_entries.set_tracking(request.user, task, enabled=request.POST.get("enabled") == "1")
+        task = time_entries.set_tracking(request.user, task, enabled=request.POST.get("enabled") == "1")
     except TasksError as exc:
         return _respond(request, task, _error(exc))
     return _respond(request, task)

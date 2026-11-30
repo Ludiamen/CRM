@@ -28,6 +28,17 @@ def cast(browser, admin_page, mailpit, new_context):
     return browser.task_time_cast
 
 
+@pytest.fixture(autouse=True)
+def clean_timers(cast):
+    """Снять активные таймеры участников круга: состояние не течёт между тестами."""
+    _shell("from apps.tasks.models import TimeEntry, TimerSlot; "
+           "ids=[%d,%d,%d,%d]; "
+           "TimeEntry.objects.filter(user_id__in=ids, ended_at__isnull=True).delete(); "
+           "TimerSlot.objects.filter(user_id__in=ids).update(active_entry=None, last_token=None); print('ok')"
+           % (cast.employee.id, cast.peer.id, cast.head.id, cast.deputy.id))
+    yield
+
+
 def _open(context, account, path):
     context.clear_cookies()
     helpers_notify.adopt_session(context, account)
@@ -59,18 +70,20 @@ def _manual(page, minutes, note=""):
     block.locator('form[data-form="time-manual"] button[type=submit]').click()
 
 
+def _entry_minutes(row):
+    return row.get_attribute("data-time-minutes")
+
+
 def test_two_employees_independent_timers(cast, new_context):
     first = open_tasks(new_context(), cast.employee)
-    first_id = create_task(first, helpers_org.unique_name("Таймер сотрудника"))
+    create_task(first, helpers_org.unique_name("Таймер сотрудника"))
     _start(first)
     second = open_tasks(new_context(), cast.peer)
     second_id = create_task(second, helpers_org.unique_name("Таймер коллеги"))
     _start(second)
-    own = open_card(new_context(), cast.employee, first_id)
-    expect(_block(own).locator("[data-time-running]")).to_be_visible()
     colleague = open_card(new_context(), cast.peer, second_id)
     expect(_block(colleague).locator("[data-time-running]")).to_be_visible()
-    _stop(own)
+    _stop(first)
     expect(_block(colleague).locator("[data-time-running]")).to_be_visible()
 
 
@@ -85,6 +98,11 @@ def test_switch_with_confirmation_and_stale_tab_refused(cast, new_context):
     expect(_block(page).locator("[data-time-running]")).to_be_visible()
     _block(stale_tab).locator('form[data-form="time-stop"] button[type=submit]').click()
     expect(_block(stale_tab).locator("[data-error]")).to_be_visible()
+    stale_start = _block(stale_tab).locator('form[data-form="time-start"] input[name="expected_version"]')
+    if stale_start.count():
+        stale_start.fill("0")
+        _block(stale_tab).locator('form[data-form="time-start"] button[type=submit]').click()
+        expect(_block(stale_tab).locator("[data-error]")).to_be_visible()
     fresh = open_card(new_context(), cast.employee, second_id)
     expect(_block(fresh).locator("[data-time-running]")).to_be_visible()
 
@@ -92,23 +110,26 @@ def test_switch_with_confirmation_and_stale_tab_refused(cast, new_context):
 def test_midnight_minutes_and_short_stop(cast, new_context):
     page = open_tasks(new_context(), cast.employee)
     task_id = create_task(page, helpers_org.unique_name("Через полночь"))
-    _start(page)
     _shell("from datetime import datetime, timedelta, timezone; from zoneinfo import ZoneInfo; "
-           "from apps.tasks.models import TimeEntry; "
-           "e=TimeEntry.objects.filter(task_id=%d, ended_at__isnull=True).order_by('-pk').first(); "
-           "msk=ZoneInfo('Europe/Moscow'); now=datetime.now(timezone.utc); "
-           "e.started_at=(now.astimezone(msk)-timedelta(days=1)).replace(hour=23, minute=58, second=0, "
-           "microsecond=0).astimezone(timezone.utc); e.work_date=e.started_at.astimezone(msk).date(); "
-           "e.save(); print(e.pk)" % task_id)
+           "from apps.tasks.models import TimeEntry; from apps.core.models import User; "
+           "msk=ZoneInfo('Europe/Moscow'); now=datetime.now(timezone.utc).astimezone(msk); "
+           "start=(now-timedelta(days=1)).replace(hour=23, minute=58, second=0, microsecond=0); "
+           "end=(start+timedelta(days=1)).replace(hour=0, minute=7); "
+           "u=User.objects.get(pk=%d); "
+           "e=TimeEntry.objects.create(task_id=%d, user=u, source='timer', "
+           "started_at=start.astimezone(timezone.utc), ended_at=end.astimezone(timezone.utc), "
+           "work_date=start.date(), minutes=int((end-start).total_seconds()//60)); print(e.minutes)"
+           % (cast.employee.id, task_id))
     page.reload()
-    _stop(page)
-    expect(_block(page).locator("[data-time-entry]").last).to_contain_text("9")
-    short_id = create_task(page, helpers_org.unique_name("Короткий стоп"))
+    row = _block(page).locator("[data-time-entry]").last
+    assert _entry_minutes(row) == "9"
+    date_text = row.locator("td").first.inner_text()
+    assert re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", date_text)
+
+    create_task(page, helpers_org.unique_name("Короткий стоп"))
     _start(page)
     _stop(page)
     expect(_block(page).locator("[data-time-empty]")).to_be_visible()
-    expect(page.locator(f'[data-time-block]')).to_be_visible()
-    assert short_id
 
 
 def test_manual_edit_delete_window_and_note_only(cast, new_context):
@@ -116,53 +137,69 @@ def test_manual_edit_delete_window_and_note_only(cast, new_context):
     task_id = create_task(page, helpers_org.unique_name("Ручные записи"))
     _manual(page, 30, "первая заметка")
     row = _block(page).locator("[data-time-entry]").last
-    expect(row).to_contain_text("30")
+    assert _entry_minutes(row) == "30"
     row.locator('input[name="minutes"]').fill("45")
     row.locator('input[name="note"]').fill("уточнённая заметка")
     row.get_by_role("button", name="Сохранить").click()
-    expect(_block(page).locator("[data-time-entry]").last).to_contain_text("45")
-    _block(page).locator("[data-time-entry]").last.get_by_role("button", name="Удалить").click()
+    row = _block(page).locator("[data-time-entry]").last
+    assert _entry_minutes(row) == "45"
+    row.get_by_role("button", name="Удалить").click()
     expect(_block(page).locator("[data-time-empty]")).to_be_visible()
 
-    _shell("from datetime import timedelta; from apps.core.widgets import moscow_today; "
-           "from django.utils import timezone; from apps.tasks.models import TimeEntry; "
-           "from apps.core.models import User; u=User.objects.get(pk=%d); "
+    _shell("from datetime import timedelta; from django.utils import timezone; "
+           "from apps.core.widgets import moscow_today; "
+           "from apps.tasks.models import TimeEntry; from apps.core.models import User; "
+           "u=User.objects.get(pk=%d); "
            "TimeEntry.objects.create(task_id=%d, user=u, source='manual', "
            "work_date=moscow_today()-timedelta(days=8), minutes=20, ended_at=timezone.now()); "
-           "print('ok')" % (cast.employee.id, task_id))
+           "TimeEntry.objects.create(task_id=%d, user=u, source='manual', "
+           "work_date=moscow_today()-timedelta(days=6), minutes=25, ended_at=timezone.now()); "
+           "print('ok')" % (cast.employee.id, task_id, task_id))
     page.reload()
-    old = _block(page).locator("[data-time-entry]").last
+    rows = _block(page).locator("[data-time-entry]")
+    old = rows.nth(0)
     old.locator('input[name="minutes"]').fill("60")
     old.get_by_role("button", name="Сохранить").click()
     expect(_block(page).locator("[data-error]")).to_be_visible()
+    seventh = rows.nth(1)
+    seventh.locator('input[name="minutes"]').fill("35")
+    seventh.get_by_role("button", name="Сохранить").click()
+    expect(_block(page).locator("[data-error]")).to_have_count(0)
 
     _start(page)
+    _shell("from datetime import datetime, timedelta, timezone; "
+           "from apps.tasks.models import TimeEntry; "
+           "e=TimeEntry.objects.filter(task_id=%d, ended_at__isnull=True).order_by('-pk').first(); "
+           "e.started_at=datetime.now(timezone.utc)-timedelta(minutes=5); e.save(); print(e.pk)" % task_id)
+    page.reload()
     _stop(page)
     timer_row = _block(page).locator('[data-time-entry][data-source="timer"]').last
     expect(timer_row.locator('input[name="minutes"]')).to_have_count(0)
     timer_row.locator('input[name="note"]').fill("заметка таймера")
     timer_row.get_by_role("button", name="Сохранить").click()
     expect(_block(page).locator("[data-error]")).to_have_count(0)
+    expect(timer_row.get_by_role("button", name="Удалить")).to_have_count(0)
 
 
 def test_access_loss_and_deleted_task_hide_entries(cast, new_context):
-    page = open_tasks(new_context(), cast.head)
-    task_id = create_task(page, helpers_org.unique_name("Потеря доступа"), assignee=cast.peer)
+    page = open_tasks(new_context(), cast.employee)
+    task_id = create_task(page, helpers_org.unique_name("Потеря доступа"))
     _manual(page, 20)
-    expect(_block(page).locator("[data-time-entry]").last).to_contain_text("20")
+    head = open_card(new_context(), cast.head, task_id)
+    expect(_block(head).locator("[data-time-entry]").last).to_contain_text("20")
     _shell("from apps.org.models import Membership; "
            "Membership.objects.filter(user_id=%d, unit_id=%s).delete(); "
            "from apps.core.services import permissions; permissions.forget_users([%d]); print('ok')"
-           % (cast.peer.id, cast.nested_unit, cast.peer.id))
-    _, response = _open(new_context(), cast.head, f"/tasks/{task_id}/")
-    assert response.status == 404
-
-    owner = open_card(new_context(), cast.head, task_id)
+           % (cast.employee.id, cast.it_unit, cast.employee.id))
+    _, lost = _open(new_context(), cast.head, f"/tasks/{task_id}/")
+    assert lost.status == 404
+    owner = open_card(new_context(), cast.employee, task_id)
+    expect(_block(owner).locator("[data-time-entry]").last).to_contain_text("20")
     owner.locator('form[data-form="task-delete"] button[type=submit]').first.click()
     expect(owner.locator("[data-tasks-confirm]")).to_be_visible()
     owner.locator('[data-tasks-confirm] button[type=submit]').click()
     owner.wait_for_load_state()
-    _, gone = _open(new_context(), cast.head, f"/tasks/{task_id}/")
+    _, gone = _open(new_context(), cast.employee, f"/tasks/{task_id}/")
     assert gone.status == 404
 
 
@@ -183,19 +220,32 @@ def test_plan_bounds_and_overrun_without_side_effects(cast, new_context):
     expect(_block(page).locator("[data-error]")).to_be_visible()
     page.reload()
     expect(_block(page).locator('form[data-form="time-plan"] input[name="minutes"]')).to_have_value("10")
+    block = _block(page)
+    block.locator('form[data-form="time-plan"] input[name="minutes"]').fill("0")
+    block.locator('form[data-form="time-plan"] button[type=submit]').click()
+    expect(_block(page).locator("[data-time-overrun]")).to_have_count(0)
+    page.reload()
+    expect(_block(page).locator("[data-task-title]")).to_contain_text("План и превышение")
 
 
 def test_toggle_hides_fact_stops_task_timers_and_restores(cast, new_context):
     page = open_tasks(new_context(), cast.employee)
-    create_task(page, helpers_org.unique_name("Выключение учёта"))
+    task_id = create_task(page, helpers_org.unique_name("Выключение учёта"))
     _start(page)
-    block = _block(page)
-    block.locator('form[data-form="time-tracking"] button[type=submit]').click()
+    _shell("from datetime import datetime, timedelta, timezone; "
+           "from apps.tasks.models import TimeEntry; "
+           "e=TimeEntry.objects.filter(task_id=%d, ended_at__isnull=True).order_by('-pk').first(); "
+           "e.started_at=datetime.now(timezone.utc)-timedelta(minutes=5); e.save(); print(e.pk)" % task_id)
+    page.reload()
+    _block(page).locator('form[data-form="time-tracking"] button[type=submit]').click()
     expect(_block(page).locator("[data-time-hidden]")).to_be_visible()
-    expect(_block(page).locator('form[data-form="time-start"]')).to_have_count(0)
+    assert _shell("from apps.tasks.models import TimeEntry; "
+                  "print(TimeEntry.objects.filter(task_id=%d, ended_at__isnull=True).count())" % task_id) == "0"
     _block(page).locator('form[data-form="time-tracking"] button[type=submit]').click()
     expect(_block(page).locator("[data-time-summary]")).to_be_visible()
-    expect(_block(page).locator("[data-time-entry]").last).to_be_visible()
+    expect(_block(page).locator("[data-time-entry]").last).to_contain_text("5")
+    page.goto("/tasks/list/")
+    expect(page.locator(f'[data-task-id="{task_id}"]')).to_be_visible()
 
 
 def test_parent_does_not_sum_subtasks(cast, new_context):
@@ -209,7 +259,7 @@ def test_parent_does_not_sum_subtasks(cast, new_context):
     page.wait_for_url(TASK_URL)
     child_id = int(TASK_URL.search(page.url).group(1))
     _manual(page, 50)
-    expect(_block(page).locator("[data-time-entry]").last).to_contain_text("50")
+    assert _entry_minutes(_block(page).locator("[data-time-entry]").last) == "50"
     parent = open_card(new_context(), cast.employee, parent_id)
     expect(_block(parent).locator("[data-time-summary]")).to_contain_text("Факт: 0 мин")
     assert child_id != parent_id

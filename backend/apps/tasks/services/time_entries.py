@@ -339,7 +339,7 @@ def visible_entries(actor, task):
     if (task.deleted_at is not None or not task.tracking_enabled
             or not access.visible(actor, task)):
         return TimeEntry.objects.none()
-    return TimeEntry.objects.filter(task=task, ended_at__isnull=False).order_by("work_date", "pk")
+    return TimeEntry.objects.filter(task=task, ended_at__isnull=False).select_related("user").order_by("work_date", "pk")
 
 
 def summary(actor, task):
