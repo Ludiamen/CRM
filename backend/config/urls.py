@@ -23,6 +23,9 @@ if apps.is_installed("apps.tasks"):
     # Адреса задач — только у установленного модуля (T-9001, Этап 1).
     urlpatterns.append(path("", include("apps.tasks.urls")))  # /tasks/…, /settings/tasks/…
 
+if apps.is_installed("apps.groups"):
+    urlpatterns.append(path("", include("apps.groups.urls")))  # /groups/…
+
 if apps.is_installed("apps.instructions"):
     # Адреса поручений — только у установленного модуля (T-10001, Этап 1).
     urlpatterns.append(path("", include("apps.instructions.urls")))  # /instructions/…, /settings/instructions/…

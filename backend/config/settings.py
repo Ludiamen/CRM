@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "apps.feed",
     "apps.messenger",
     "apps.tasks",
+    "apps.groups",
     "apps.instructions",
     "apps.automation",
     "apps.calendar",

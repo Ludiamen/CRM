@@ -244,26 +244,27 @@ def test_stand_reset_runs_in_migration_transaction(protected_root, django_captur
 
 # --- порядок точки stand_reset ----------------------------------------------------------------------------
 
-def test_tasks_stand_reset_is_registered_last_and_runs_first():
-    """FR-643 (CONTRACT-009, 1.3, 15): в точке `stand_reset` функция `apps.tasks.stand.stand_reset`
-    зарегистрирована ровно один раз, предпоследней — сразу после `apps.messenger.stand.stand_reset`; последняя —
-    `apps.instructions.stand` среза 010; в обратном порядке (как зовёт `e2e_reset_stand`) поручения идут первыми,
-    затем задачи, мессенджер и лента."""
+def test_tasks_stand_reset_is_registered_before_groups_and_runs_after():
+    """Срез 021: в точке `stand_reset` задачи зарегистрированы перед группами, группы — перед
+    поручениями; в обратном порядке (как зовёт `e2e_reset_stand`) сначала календарь, затем
+    автоматизация, поручения, группы и задачи."""
     from apps.core import extensions
     from apps.tasks.stand import stand_reset
 
     registered = list(extensions.registered("stand_reset"))
     names = [func.__module__ for func in registered]
     assert registered.count(stand_reset) == 1, "stand_reset задач не зарегистрирован ровно один раз"
-    assert names[-4] == "apps.tasks.stand", f"четвёртая с конца запись точки: {names[-4]}"
+    assert names[-6] == "apps.messenger.stand", f"перед задачами стоит {names[-6]}, а не messenger"
+    assert names[-5] == "apps.tasks.stand", f"пятая с конца запись точки: {names[-5]}"
+    assert names[-4] == "apps.groups.stand", f"четвёртая с конца запись точки: {names[-4]}"
     assert names[-3] == "apps.instructions.stand", f"третья с конца запись точки: {names[-3]}"
     assert names[-2] == "apps.automation.stand", f"предпоследняя запись точки: {names[-2]}"
-    assert names[-5] == "apps.messenger.stand", f"перед задачами стоит {names[-5]}, а не messenger"
     call_order = [func.__module__ for func in reversed(registered)]
     assert call_order[0] == "apps.calendar.stand", "calendar вызывается первым"
     assert call_order[1] == "apps.automation.stand", "automation вызывается не вторым"
     assert call_order[2] == "apps.instructions.stand", "instructions вызывается не третьим"
-    assert call_order[3] == "apps.tasks.stand", "tasks вызывается не четвёртым"
+    assert call_order[3] == "apps.groups.stand", "groups вызывается не четвёртым"
+    assert call_order[4] == "apps.tasks.stand", "tasks вызывается не пятым"
 
 
 # --- проверка стенда -------------------------------------------------------------------------------------

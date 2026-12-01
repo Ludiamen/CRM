@@ -37,6 +37,8 @@ class Task(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
     # Связь с заявкой сервис-деска — номером без внешнего ключа (SPEC-012, FR-776).
     ticket_number = models.PositiveIntegerField("номер заявки", null=True, blank=True)
+    group = models.ForeignKey("groups.Group", on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="tasks")
     planned_minutes = models.PositiveIntegerField("плановые трудозатраты, минут", null=True, blank=True)
     tracking_enabled = models.BooleanField("учитывать время", default=True)
     parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True,
@@ -52,6 +54,7 @@ class Task(models.Model):
             models.Index(fields=["category"], name="tasks_task_category"),
             models.Index(fields=["deleted_at"], name="tasks_task_deleted_at"),
             models.Index(fields=["ticket_number", "deleted_at"], name="tasks_task_ticket_number"),
+            models.Index(fields=["group", "status"], name="tasks_task_group_status"),
         ]
         constraints = [
             models.CheckConstraint(condition=Q(ticket_number__isnull=True) | Q(ticket_number__gt=0),
