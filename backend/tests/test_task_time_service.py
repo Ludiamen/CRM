@@ -194,6 +194,7 @@ def test_assignee_change_closes_lost_access(monkeypatch):
     author = staff_user()
     old = staff_user()
     task = make_task(author=author, assignee=old)
+    freeze(monkeypatch, START)
     entry = te.start_timer(old, task.pk, expected_version=0, expected_token=None)
     freeze(monkeypatch, START + timedelta(minutes=3))
     task_service.update(author, task, assignee=author)

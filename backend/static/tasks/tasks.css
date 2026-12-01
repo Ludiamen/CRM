@@ -52,3 +52,33 @@
     display: block;
   }
 }
+/* Отчёт по эффективности (срез 020): на печати остаются заголовок и таблица. */
+@media print {
+  #top-bar,
+  .app-top-bar,
+  #main-menu,
+  .app-menu,
+  [data-task-report] form,
+  [data-task-report] [data-report-export],
+  [data-task-report] .page-head .btn {
+    display: none !important;
+  }
+
+  /* оболочка портала — сетка высотой в экран: на печати она мешает делить лист */
+  .app-shell {
+    display: block;
+    min-height: 0;
+  }
+
+  .app-main {
+    padding: 0;
+  }
+
+  [data-task-report] {
+    max-width: none !important;
+  }
+
+  [data-task-report] table {
+    font-size: 10pt;
+  }
+}

@@ -1,0 +1,56 @@
+{% extends layout %}
+{% block title %}Отчёты по эффективности{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-task-report>
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">Отчёты по эффективности</h1>
+    <a class="btn btn-outline-secondary btn-sm" href="/tasks/">К задачам</a>
+    <a class="btn btn-outline-secondary btn-sm" data-report-export
+       href="/tasks/reports/export.csv?{{ request.GET.urlencode }}">Скачать CSV</a>
+  </header>
+  <form method="get" action="/tasks/reports/" class="d-flex flex-wrap gap-2 mb-3" data-report-filters>
+    <label class="d-flex gap-2 align-items-center">Период
+      <select name="period" class="form-select" data-report-period-kind>
+        {% for key, title in periods %}<option value="{{ key }}"{% if period.kind == key %} selected{% endif %}>{{ title }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="d-flex gap-2 align-items-center">Дата
+      <span class="datefield" data-datefield><input type="text" name="date" value="{{ date_value }}"
+        data-datefield-input inputmode="numeric" maxlength="10" placeholder="ДД.ММ.ГГГГ"></span>
+    </label>
+    <button type="submit" class="btn btn-outline-primary">Показать</button>
+  </form>
+  <p data-report-period="{{ period.kind }}">Период: {{ period.date_from|date:"d.m.Y" }} —
+    {{ period.date_to|date:"d.m.Y" }} (Москва)</p>
+  {% if has_data %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle" data-report-table>
+      <thead>
+        <tr>
+          <th>Сотрудник</th><th>Завершено</th><th>В работе</th><th>Просрочено</th>
+          <th>Эффективность</th><th>Среднее время</th><th>План</th><th>Факт</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr data-report-row data-user-id="{{ row.user_id }}" data-completed="{{ row.completed }}"
+            data-in-progress="{{ row.in_progress }}" data-overdue="{{ row.overdue }}"
+            data-efficiency="{% if row.efficiency is None %}{% else %}{{ row.efficiency }}{% endif %}">
+          <td data-report-name>{{ row.full_name }}</td>
+          <td data-report-completed>{{ row.completed }}</td>
+          <td data-report-in-progress>{{ row.in_progress }}</td>
+          <td data-report-overdue>{{ row.overdue }}</td>
+          <td data-report-efficiency>{% if row.efficiency is None %}нет данных{% else %}{{ row.efficiency }} %{% endif %}</td>
+          <td data-report-average>{% if row.avg_text %}{{ row.avg_text }}{% else %}нет данных{% endif %}</td>
+          <td data-report-plan>{% if row.plan_defined %}{{ row.planned_minutes }} мин{% else %}не задан{% endif %}</td>
+          <td data-report-fact>{{ row.fact_minutes }} мин</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p data-empty-state="task-report">нет данных</p>
+  {% endif %}
+</main>
+{% endblock %}
