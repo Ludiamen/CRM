@@ -18,8 +18,8 @@ from apps.tasks.services import card
 from apps.tasks.services import reminders, tasks as task_service
 
 PRESETS = (("mine", "Мои"), ("authored", "Поставленные мной"), ("subordinate", "Задачи подчинённых"),
-           ("work", "В работе"), ("overdue", "Просрочены"))
-FILTERS = {"status": "", "deadline": "", "assignee": "", "category": ""}
+           ("work", "В работе"), ("overdue", "Просрочены"), ("groups", "Мои группы"))
+FILTERS = {"status": "", "deadline": "", "assignee": "", "category": "", "group": ""}
 
 
 def _filters(request) -> dict:
@@ -40,6 +40,13 @@ def _task_or_404(viewer, task_id) -> Task:
     return task
 
 
+def _workgroups(user):
+    from apps.groups.services import access as group_access
+
+    return (group_access.visible_groups(user).filter(members__user=user, archived_at__isnull=True)
+            .distinct().order_by("title", "pk"))
+
+
 @require_GET
 @permissions.require_permission("tasks.use")
 def list_page(request):
@@ -57,6 +64,7 @@ def list_page(request):
         "presets": PRESETS, "preset": request.GET.get("preset", "mine"), "filters": _filters(request),
         "sort": request.GET.get("sort", ""), "data": data, "rows": data["rows"], "card": card,
         "categories": TaskCategory.objects.all(),
+        "workgroups": _workgroups(request.user),
         **selected,
     })
 
@@ -100,6 +108,7 @@ def card_context(request, task):
         "columns": plan.columns_of(task.assignee),
         "categories": TaskCategory.objects.all(),
         "ticket": ticket_for_task(request.user, task),
+        "workgroups": _workgroups(viewer),
         "card_parts": card.card_parts(request, task),
         **time_views.context(request, task),
     }
@@ -136,6 +145,7 @@ def new_page(request):
         "people": User.objects.exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": TaskCategory.objects.order_by("position", "pk"),
         "today": moscow_today().isoformat(),
+        "workgroups": _workgroups(request.user),
         "posted": posted, "ticket": ticket,
     })
 

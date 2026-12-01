@@ -63,6 +63,13 @@ def _deadline(value):
     raise TasksError("deadline_past", "deadline")
 
 
+def _workgroups(user):
+    from apps.groups.services import access as group_access
+
+    return (group_access.visible_groups(user).filter(members__user=user, archived_at__isnull=True)
+            .distinct().order_by("title", "pk"))
+
+
 def _people(request):
     return [user for user in (_user(value) for value in request.POST.getlist("members")) if user is not None]
 
@@ -76,6 +83,7 @@ def _form(request, error=None, task=None, ticket=None, parent=None):
         "assignee": _user(request.POST.get("assignee"), request.user),
         "people": People.objects.exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": Categories.objects.order_by("position", "pk"),
+        "workgroups": _workgroups(request.user),
         "today": moscow_today().isoformat(),
         "posted": request.POST,
         "error": error,
@@ -105,13 +113,15 @@ def create(request, ticket_number=None):
                 description=request.POST.get("description", ""),
                 deadline=_deadline(request.POST.get("deadline")),
                 assignee=_user(request.POST.get("assignee"), request.user),
-                members=_people(request), category=_category(request.POST.get("category")))
+                members=_people(request), category=_category(request.POST.get("category")),
+            group=request.POST.get("group") or None)
         else:
             task = service.create(
             request.user, title=request.POST.get("title", ""), description=request.POST.get("description", ""),
             deadline=_deadline(request.POST.get("deadline")),
             assignee=_user(request.POST.get("assignee"), request.user),
-            members=_people(request), category=_category(request.POST.get("category")))
+            members=_people(request), category=_category(request.POST.get("category")),
+            group=request.POST.get("group") or None)
     except TasksError as exc:
         return _form(request, _error(exc))
     return redirect(f"/tasks/{task.pk}/")
@@ -142,6 +152,19 @@ def update(request, task_id):
         changes["members"] = _people(request)
     if "category" in request.POST:
         changes["category"] = _category(request.POST.get("category"))
+    if "group" in request.POST:
+        value = request.POST.get("group") or None
+        if value is not None:
+            from apps.groups.models import Group
+            try:
+                group_pk = int(value)
+            except (TypeError, ValueError):
+                return _card(request, task, {"field": "group", "code": "group_missing", "message": "Группа не найдена"})
+            changes["group"] = Group.objects.filter(pk=group_pk).first()
+            if changes["group"] is None:
+                return _card(request, task, {"field": "group", "code": "group_missing", "message": "Группа не найдена"})
+        else:
+            changes["group"] = None
     try:
         task = service.update(request.user, task, **changes)
     except TasksError as exc:

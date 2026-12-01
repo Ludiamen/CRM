@@ -41,8 +41,8 @@ def create_from_ticket(actor, number: int, **fields):
         description=fields.pop("description", seed["description"]),
         deadline=fields.pop("deadline", None), assignee=assignee,
         members=fields.pop("members", ()), category=fields.pop("category", None),
-        plan_column=fields.pop("plan_column", None), assignee_authorized=True,
-        ticket_number=number,
+        plan_column=fields.pop("plan_column", None), group=fields.pop("group", None),
+        assignee_authorized=True, ticket_number=number,
     )
     from apps.core.services import audit
     audit.record("servicedesk.task_created", actor=actor, object_type="ticket", object_id=str(number),

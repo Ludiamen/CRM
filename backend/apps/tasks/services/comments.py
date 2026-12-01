@@ -16,7 +16,9 @@ TEXT_MAX = 10_000
 @transaction.atomic
 def add(actor, task, text, files=()) -> "TaskComment":
     """Добавить комментарий с файлами (номера непривязанных `TaskFile`)."""
+    access.lock_groups_read()
     from apps.tasks.models import TaskComment, TaskFile
+    task.refresh_from_db(fields=["group_id", "deleted_at"])
 
     if not access.can_comment(actor, task):
         raise TasksError("comment_forbidden", "text")
@@ -43,7 +45,9 @@ def add(actor, task, text, files=()) -> "TaskComment":
 @transaction.atomic
 def edit(actor, comment, text) -> "TaskComment":
     """Править свой комментарий; текст в журнал не попадает."""
+    access.lock_groups_read()
     from apps.tasks.models import TaskComment
+    comment.task.refresh_from_db(fields=["group_id", "deleted_at"])
 
     if not access.can_edit_comment(actor, comment):
         raise TasksError("comment_forbidden", "text")
@@ -63,6 +67,8 @@ def edit(actor, comment, text) -> "TaskComment":
 @transaction.atomic
 def remove(actor, comment) -> "TaskComment":
     """Мягко удалить свой комментарий."""
+    access.lock_groups_read()
+    comment.task.refresh_from_db(fields=["group_id", "deleted_at"])
     if not access.can_edit_comment(actor, comment):
         raise TasksError("comment_forbidden", "text")
     comment.deleted_at = timezone.now()

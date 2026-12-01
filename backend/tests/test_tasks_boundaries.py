@@ -198,7 +198,7 @@ def test_models_link_only_to_core_and_tasks():
             if field.is_relation and not field.auto_created:
                 seen += 1
                 label = field.related_model._meta.app_label
-                assert label in ("core", "tasks"), f"{name}.{field.name} ведёт в приложение {label}"
+                assert label in ("core", "tasks", "groups"), f"{name}.{field.name} ведёт в приложение {label}"
     assert seen > 0, "у моделей tasks нет ни одной связи"
 
 

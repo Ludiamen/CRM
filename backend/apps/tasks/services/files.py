@@ -7,6 +7,7 @@
 import pathlib
 
 from django.conf import settings
+from django.db import transaction
 
 from apps.core.services import files as core_files, uploads
 from apps.tasks.models import TaskFile
@@ -29,8 +30,11 @@ def _check_type(data: bytes, name: str) -> None:
 
 
 
+@transaction.atomic
 def store(actor, task, upload) -> TaskFile:
     """Принять файл к задаче (до отправки комментария)."""
+    access.lock_groups_read()
+    task.refresh_from_db(fields=["group_id", "deleted_at"])
     if not access.can_comment(actor, task):
         raise TasksError("comment_forbidden", "file")
     data = upload.read()

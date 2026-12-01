@@ -16,7 +16,7 @@ from apps.tasks.services import access
 from apps.tasks.services.errors import TasksError
 
 TITLE_MAX, DESCRIPTION_MAX = 300, 10_000
-EDITABLE = ("title", "description", "deadline", "assignee", "members", "category", "plan_column")
+EDITABLE = ("title", "description", "deadline", "assignee", "members", "category", "plan_column", "group")
 
 
 def _clean_title(value) -> str:
@@ -88,9 +88,32 @@ def _allowed_assignee(actor, assignee, *, ticket_number=None, assignee_authorize
         raise TasksError("assignee_forbidden", "assignee")
 
 
+def _group_for(actor, group, *, lock=False):
+    """Группа для задачи: активная, не архивная, actor — участник с `groups.use`."""
+    if group in (None, ""):
+        return None
+    from apps.groups.models import Group
+    from apps.groups.services import access as group_access
+
+    try:
+        group_pk = group.pk if getattr(group, "pk", None) else int(group)
+    except (TypeError, ValueError):
+        raise TasksError("group_missing", "group") from None
+    group = Group.objects.filter(pk=group_pk).first()
+    query = Group.objects.select_for_update() if lock else Group.objects
+    group = query.filter(pk=group.pk).first() if group is not None else None
+    if group is None or group.deleted_at is not None:
+        raise TasksError("group_missing", "group")
+    if group.archived_at is not None:
+        raise TasksError("group_archived", "group")
+    if not group_access.is_member(actor, group):
+        raise TasksError("group_member_required", "group")
+    return group
+
+
 @transaction.atomic
 def create(actor, *, title, description="", deadline=None, assignee, members=(), category=None,
-           plan_column=None, assignee_authorized=False, ticket_number=None,
+           plan_column=None, assignee_authorized=False, ticket_number=None, group=None,
            suppress_notification=False, past_deadline_ok=False) -> Task:
     """Создать задачу; проверки текста, срока, исполнителя, состава и прав.
 
@@ -100,11 +123,13 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
     _allowed_assignee(actor, assignee, ticket_number=ticket_number,
                       assignee_authorized=assignee_authorized)
     _active(assignee, "assignee_dismissed", "assignee")
+    group = _group_for(actor, group, lock=True)
     now = timezone.now()
     task = Task.objects.create(
         title=_clean_title(title), description=_clean_description(description),
         deadline=_clean_deadline(deadline, allow_past=past_deadline_ok), author=actor, assignee=assignee,
-        status=Task.Status.NEW, category=category, plan_column=plan_column, created_at=now, updated_at=now)
+        status=Task.Status.NEW, category=category, plan_column=plan_column, group=group,
+        created_at=now, updated_at=now)
     task.ticket_number = ticket_number
     if ticket_number is not None:
         task.save(update_fields=["ticket_number"])
@@ -155,8 +180,14 @@ def update(actor, task, **fields) -> Task:
 
     # Смена исполнителя или состава может отзывать доступ: исключительный режим
     # ключа берётся до строк, чтобы не повышать разделяемый позже (T-19007).
-    _time._advisory(not ({"assignee", "members"} & set(fields)))
+    _time._advisory(not ({"assignee", "members", "group"} & set(fields)))
+    if "group" in fields:
+        access.lock_groups_write()
+    else:
+        access.lock_groups_read()
+    target_group = _group_for(actor, fields["group"], lock=True) if "group" in fields else None
     task.refresh_from_db(from_queryset=Task.objects.select_for_update())
+    old_group_id = task.group_id
     if not access.can_edit_fields(actor, task):
         raise TasksError("edit_forbidden", "title")
     changes = {key: value for key, value in fields.items() if key in EDITABLE}
@@ -186,6 +217,18 @@ def update(actor, task, **fields) -> Task:
             before["assignee"], after["assignee"] = task.assignee.full_name, assignee.full_name
             removed_assignee = task.assignee_id
             task.assignee = assignee
+    group_changed = False
+    if "group" in changes:
+        if target_group is not None and target_group.pk != task.group_id:
+            before["group"] = task.group.title if task.group_id else ""
+            after["group"] = target_group.title
+            task.group = target_group
+            group_changed = True
+        elif target_group is None and task.group_id is not None:
+            before["group"] = task.group.title
+            after["group"] = ""
+            task.group = None
+            group_changed = True
     if "category" in changes:
         category = changes["category"]
         if getattr(category, "pk", None) != task.category_id:
@@ -234,6 +277,18 @@ def update(actor, task, **fields) -> Task:
         # а изменённую задачу передаём явно, чтобы заявку получил и её руководитель.
         time_service.record_revocation([removed_assignee], task_ids=[task.pk])
         time_service.close_lost_access(task, [removed_assignee])
+    if group_changed and old_group_id is not None:
+        from apps.groups.models import GroupMember
+        from apps.tasks.services import time_entries as time_service
+
+        lost = list(GroupMember.objects.filter(group_id=old_group_id).values_list("user_id", flat=True))
+        if lost:
+            time_service.record_revocation(lost, task_ids=[task.pk])
+            for user_id in lost:
+                from apps.core.models import User
+                user = User.objects.filter(pk=user_id).first()
+                if user is not None:
+                    time_service.close_lost_access(task, [user_id])
     return task
 
 
@@ -243,6 +298,7 @@ def change_status(actor, task, status) -> Task:
     from apps.tasks.services import time_entries as _time
 
     _time._advisory(True)
+    access.lock_groups_read()
     task = Task.objects.select_for_update().get(pk=task.pk)
     if status not in Task.Status.values:
         raise TasksError("status_invalid", "status")
@@ -274,6 +330,7 @@ def soft_delete(actor, task) -> Task:
     from apps.tasks.services import time_entries as _time
 
     _time._advisory(True)
+    access.lock_groups_read()
     locked = Task.objects.select_for_update().filter(pk=task.pk).first()
     if locked is None or not access.can_delete(actor, locked):
         raise TasksError("delete_forbidden", "confirm")

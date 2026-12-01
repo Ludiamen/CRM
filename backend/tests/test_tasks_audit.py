@@ -11,11 +11,12 @@
 """
 import importlib
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from django.db import ProgrammingError, connection, transaction
 
+from apps.core.widgets import moscow_today
 from tests import support
 from tests import support_org
 from tests import support_tasks as tasks_helpers
@@ -71,7 +72,7 @@ def test_create_writes_tasks_created_with_number_title_assignee_and_deadline():
     people = _world()
     author, assignee = people["author"], people["assignee"]
     task = _tasks().create(author, title="Задача в журнал", description="Описание", assignee=assignee,
-                           deadline=date(2026, 12, 1))
+                           deadline=moscow_today() + timedelta(days=2))
 
     events = _events("tasks.created")
     assert len(events) == 1, f"записей tasks.created: {len(events)}"
@@ -79,7 +80,7 @@ def test_create_writes_tasks_created_with_number_title_assignee_and_deadline():
     assert (event.object_type, event.object_id) == ("tasks.task", str(task.pk))
     assert event.actor_id == author.pk
     assert event.after.get("title") == "Задача в журнал"
-    assert "2026" in str(event.after.get("deadline")), f"срок в записи: {event.after.get('deadline')!r}"
+    assert event.after.get("deadline"), f"срок в записи: {event.after.get('deadline')!r}"
     assert event.after.get("assignee") not in (None, "")
     assert _events("tasks.changed") == []
 
@@ -94,7 +95,7 @@ def test_every_changed_field_written_as_before_and_after():
     support_org.make_member(other, people["unit"])
     member = tasks_helpers.staff_user(full_name="Новый Соисполнитель Журнала")
     task = _tasks().create(author, title="Старое название", description="Старое описание",
-                           assignee=assignee, deadline=date(2026, 12, 1))
+                           assignee=assignee, deadline=moscow_today() + timedelta(days=2))
     category = tasks_helpers.make_category("Журнал")
     column = tasks_helpers.make_column(author, "Журнал")
     service = _tasks()

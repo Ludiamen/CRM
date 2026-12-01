@@ -106,12 +106,15 @@ def start_timer(actor, task_id, *, expected_version, expected_token):
     for _attempt in range(MAX_RETRIES):
         with transaction.atomic():
             _advisory(True)
+            access.lock_groups_read()
             task = _locked_task(task_id)
             if task is None or not access.visible(actor, task):
                 raise TasksError("time_task_missing")
             _require_use(actor)
             if task.deleted_at is not None or not task.tracking_enabled:
                 raise TasksError("time_tracking_off")
+            if access.group_read_only(task):
+                raise TasksError("group_archived")
             slot = _slot(actor)
             if slot.version != expected_version:
                 raise TasksError("timer_conflict")
@@ -173,6 +176,7 @@ def switch_timer(actor, *, from_token, expected_version, task_id):
         try:
             with transaction.atomic():
                 _advisory(True)
+                access.lock_groups_read()
                 current_task = _entry_task(actor)
                 ids = sorted({pk for pk in (current_task, task_id) if pk})
                 tasks = {row.pk: row for row in Task.objects.select_for_update().filter(
@@ -183,6 +187,8 @@ def switch_timer(actor, *, from_token, expected_version, task_id):
                 _require_use(actor)
                 if target.deleted_at is not None or not target.tracking_enabled:
                     raise TasksError("time_tracking_off")
+                if access.group_read_only(target):
+                    raise TasksError("group_archived")
                 slot = _slot(actor)
                 if slot.version != expected_version:
                     raise TasksError("timer_conflict")
@@ -216,12 +222,15 @@ def switch_timer(actor, *, from_token, expected_version, task_id):
 def add_manual(actor, task_id, *, work_date, minutes, note=""):
     with transaction.atomic():
         _advisory(True)
+        access.lock_groups_read()
         task = _locked_task(task_id)
         if task is None or not access.visible(actor, task):
             raise TasksError("time_task_missing")
         _require_use(actor)
         if task.deleted_at is not None or not task.tracking_enabled:
             raise TasksError("time_tracking_off")
+        if access.group_read_only(task):
+            raise TasksError("group_archived")
         if not 1 <= int(minutes) <= MANUAL_MAX:
             raise TasksError("time_minutes_range", "minutes")
         day = work_date if isinstance(work_date, date) else date.fromisoformat(str(work_date))
@@ -254,7 +263,10 @@ def _own_entry(actor, entry_id):
 def update_entry(actor, entry_id, *, minutes=None, note=None, token=None):
     with transaction.atomic():
         _advisory(True)
+        access.lock_groups_read()
         entry, task = _own_entry(actor, entry_id)
+        if access.group_read_only(task):
+            raise TasksError("group_archived")
         if token is not None and entry.token != token:
             raise TasksError("timer_conflict")
         if entry.source == TimeEntry.Source.TIMER:
@@ -291,7 +303,10 @@ def update_entry(actor, entry_id, *, minutes=None, note=None, token=None):
 def delete_entry(actor, entry_id, *, token=None):
     with transaction.atomic():
         _advisory(True)
+        access.lock_groups_read()
         entry, task = _own_entry(actor, entry_id)
+        if access.group_read_only(task):
+            raise TasksError("group_archived")
         if entry.source == TimeEntry.Source.TIMER:
             raise TasksError("time_timer_readonly")
         if moscow_today() - entry.work_date > timedelta(days=WINDOW_DAYS):
@@ -304,6 +319,7 @@ def delete_entry(actor, entry_id, *, token=None):
 def set_plan(actor, task, *, minutes):
     with transaction.atomic():
         _advisory(True)
+        access.lock_groups_read()
         locked = _locked_task(task.pk)
         if locked is None or not access.can_edit_fields(actor, locked) or "tasks.use" not in _use(actor):
             raise TasksError("edit_forbidden")
@@ -321,6 +337,7 @@ def set_plan(actor, task, *, minutes):
 def set_tracking(actor, task, *, enabled):
     with transaction.atomic():
         _advisory(False)
+        access.lock_groups_read()
         locked = _locked_task(task.pk)
         if locked is None or not access.can_edit_fields(actor, locked) or "tasks.use" not in _use(actor):
             raise TasksError("edit_forbidden")

@@ -37,6 +37,14 @@
       {% if error.field == 'members' %}<div class="text-danger" data-error="members" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
     </div>
     {% if not parent %}<div class="mb-3">
+      <label class="form-label" for="id_group">Группа</label>
+      <select class="form-select" id="id_group" name="group" data-task-field="group">
+        <option value="">Без группы</option>
+        {% for workgroup in workgroups %}<option value="{{ workgroup.pk }}"{% if posted.group|stringformat:"s" == workgroup.pk|stringformat:"s" %} selected{% endif %}>{{ workgroup.title }}</option>{% endfor %}
+      </select>
+      {% if error.field == "group" %}<div class="text-danger" data-error="group" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+    </div>{% endif %}
+    {% if not parent %}<div class="mb-3">
       <label class="form-label" for="id_category">Категория</label>
       <select class="form-select" id="id_category" name="category" data-task-field="category">
         <option value="">Без категории</option>

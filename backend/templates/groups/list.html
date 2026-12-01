@@ -1,0 +1,68 @@
+{% extends layout %}
+{% block title %}Группы{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-groups-page="list">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">Группы</h1>
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'groups:new' %}">Новая группа</a>{% endif %}
+  </header>
+  <form method="get" class="d-flex gap-2 mb-3" data-groups-search>
+    <input class="form-control" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Поиск группы">
+    <button class="btn btn-outline-secondary" type="submit">Найти</button>
+  </form>
+  <section aria-labelledby="groups-mine">
+    <h2 class="h5" id="groups-mine">Мои</h2>
+    <ul class="groups-list">
+      {% for group in mine %}
+      <li data-group-id="{{ group.pk }}" data-group-kind="{{ group.kind }}">
+        <a href="/groups/{{ group.pk }}/">{{ group.title }}</a>
+        <span class="badge text-bg-light">{{ group.get_kind_display }}</span>
+        <span class="badge text-bg-secondary">{{ group.get_privacy_display }}</span>
+      </li>
+      {% empty %}<li data-empty-state="groups-mine">Групп пока нет</li>{% endfor %}
+    </ul>
+  </section>
+  <section aria-labelledby="groups-open">
+    <h2 class="h5" id="groups-open">Открытые</h2>
+    <ul class="groups-list">
+      {% for group in open_groups %}
+      <li data-group-id="{{ group.pk }}"><a href="/groups/{{ group.pk }}/">{{ group.title }}</a></li>
+      {% empty %}<li data-empty-state="groups-open">Открытых групп нет</li>{% endfor %}
+    </ul>
+  </section>
+  {% if invites or requests %}
+  <section aria-labelledby="groups-invites">
+    <h2 class="h5" id="groups-invites">Приглашения и заявки</h2>
+    <ul class="groups-list">
+      {% for invite in invites %}
+      <li data-invite-group="{{ invite.group_id }}">Приглашение: <a href="/groups/{{ invite.group_id }}/">{{ invite.group.title }}</a>
+        <form method="post" action="/groups/{{ invite.group_id }}/action/" class="d-inline">{% csrf_token %}
+          <input type="hidden" name="action" value="accept"><button class="btn btn-sm btn-primary">Вступить</button>
+        </form>
+        <form method="post" action="/groups/{{ invite.group_id }}/action/" class="d-inline">{% csrf_token %}
+          <input type="hidden" name="action" value="decline"><button class="btn btn-sm btn-outline-secondary">Отклонить</button>
+        </form>
+      </li>
+      {% endfor %}
+      {% for request in requests %}
+      <li data-request-group="{{ request.group_id }}">Заявка: <a href="/groups/{{ request.group_id }}/">{{ request.group.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section aria-labelledby="groups-archive">
+    <h2 class="h5" id="groups-archive">Архив</h2>
+    <ul class="groups-list">
+      {% for group in archive %}
+      <li data-group-id="{{ group.pk }}"><a href="/groups/{{ group.pk }}/">{{ group.title }}</a></li>
+      {% empty %}<li data-empty-state="groups-archive">Архив пуст</li>{% endfor %}
+    </ul>
+  </section>
+  {% if page > 1 or has_next %}
+  <nav class="d-flex gap-2" data-groups-pages>
+    {% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page|add:"-1" }}{% if search %}&q={{ search|urlencode }}{% endif %}">Назад</a>{% endif %}
+    {% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page|add:"1" }}{% if search %}&q={{ search|urlencode }}{% endif %}">Вперёд</a>{% endif %}
+  </nav>
+  {% endif %}
+</main>
+{% endblock %}

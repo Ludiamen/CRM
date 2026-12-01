@@ -38,6 +38,45 @@ def can_set_task(viewer, assignee) -> bool:
     return _can_assign(viewer) and manages(viewer, assignee)
 
 
+def group_read_only(task) -> bool:
+    """Задача архивной группы только для чтения; состояние группы читается заново."""
+    if task.group_id is None:
+        return False
+    from apps.groups.models import Group
+
+    archived = Group.objects.filter(pk=task.group_id, deleted_at__isnull=True).values_list(
+        "archived_at", flat=True).first()
+    return archived is not None
+
+
+def lock_groups_read() -> None:
+    """Разделяемая блокировка групп до строк задачи: архивирование ждёт мутацию."""
+    from apps.groups.services.groups import _advisory
+
+    _advisory(True)
+
+
+def lock_groups_write() -> None:
+    """Исключительная блокировка групп для смены ссылки `Task.group`."""
+    from apps.groups.services.groups import _advisory
+
+    _advisory(False)
+
+
+def group_visible(viewer, task) -> bool:
+    """Задача видна участнику группы (при `groups.use`), кроме удалённой группы."""
+    if task.group_id is None:
+        return False
+    from apps.core.services import permissions
+    from apps.groups.models import GroupMember
+    from apps.groups.services import access as group_access
+
+    from apps.groups.models import Group as WorkGroup
+
+    return (permissions.has_permission(viewer, "tasks.use") and group_access.has_use(viewer, fresh=True)
+            and WorkGroup.objects.filter(pk=task.group_id, deleted_at__isnull=True,
+                                         members__user=viewer).exists())
+
 def _is_member(viewer, task) -> bool:
     return TaskMember.objects.filter(task=task, user=viewer).exists()
 
@@ -53,19 +92,21 @@ def visible(viewer, task) -> bool:
         return True
     if _is_member(viewer, task):
         return True
+    if group_visible(viewer, task):
+        return True
     return manages(viewer, task.author) or manages(viewer, task.assignee)
 
 
 def can_edit_fields(viewer, task) -> bool:
     """Поля задачи: автор или руководитель/заместитель узла исполнителя (не узла автора)."""
-    if task.deleted_at is not None:
+    if task.deleted_at is not None or group_read_only(task):
         return False
     return viewer.pk == task.author_id or manages(viewer, task.assignee)
 
 
 def can_change_status(viewer, task) -> bool:
     """Статус: исполнитель, соисполнитель, иначе — права полей."""
-    if task.deleted_at is not None:
+    if task.deleted_at is not None or group_read_only(task):
         return False
     if viewer.pk == task.assignee_id:
         return True
@@ -76,24 +117,25 @@ def can_change_status(viewer, task) -> bool:
 
 def can_delete(viewer, task) -> bool:
     """Удаление: автор или руководитель/заместитель узла исполнителя."""
-    if task.deleted_at is not None:
+    if task.deleted_at is not None or group_read_only(task):
         return False
     return viewer.pk == task.author_id or manages(viewer, task.assignee)
 
 
 def can_comment(viewer, task) -> bool:
-    """Комментарии пишут все, кто видит задачу."""
-    return visible(viewer, task)
+    """Комментарии пишут все, кто видит задачу, кроме архивной группы."""
+    return visible(viewer, task) and not group_read_only(task)
 
 
 def can_edit_comment(viewer, comment) -> bool:
-    """Правка и удаление комментария — только автор и пока комментарий не удалён."""
-    return comment.deleted_at is None and comment.author_id == viewer.pk
+    """Правка и удаление комментария — только автор, пока не удалён и группа не архивна."""
+    return (comment.deleted_at is None and comment.author_id == viewer.pk
+            and not group_read_only(comment.task))
 
 
 def can_move(viewer, task, board, *, owner=None) -> bool:
     """Перенос карточки по полю: статус, срок и категория — права поля; план — только владелец плана."""
-    if task.deleted_at is not None:
+    if task.deleted_at is not None or group_read_only(task):
         return False
     if board == "status":
         return can_change_status(viewer, task)

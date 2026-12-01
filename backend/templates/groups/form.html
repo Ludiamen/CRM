@@ -1,0 +1,48 @@
+{% extends layout %}
+{% block title %}{% if group %}Редактировать группу{% else %}Новая группа{% endif %}{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-groups-page="form">
+  <h1>{% if group %}Редактировать группу{% else %}Новая группа или проект{% endif %}</h1>
+  {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+  <form method="post" data-form="group" data-group-id="{{ group.pk|default:'' }}">
+    {% csrf_token %}
+    <label class="form-label">Название
+      <input class="form-control" name="title" maxlength="200" required
+             value="{% if posted.title %}{{ posted.title }}{% elif group %}{{ group.title }}{% endif %}" data-group-field="title">
+    </label>
+    {% if not group %}
+    <label class="form-label">Вид
+      <select class="form-select" name="kind" data-group-field="kind">
+        <option value="group"{% if posted.kind != "project" %} selected{% endif %}>Группа</option>
+        <option value="project"{% if posted.kind == "project" %} selected{% endif %}>Проект</option>
+      </select>
+    </label>
+    {% endif %}
+    <label class="form-label">Конфиденциальность
+      <select class="form-select" name="privacy" data-group-field="privacy">
+        <option value="open"{% if posted.privacy != "closed" and group.privacy != "closed" %} selected{% endif %}>Открытая</option>
+        <option value="closed"{% if posted.privacy == "closed" or group.privacy == "closed" %} selected{% endif %}>Закрытая</option>
+      </select>
+    </label>
+    <label class="form-label">Описание
+      <textarea class="form-control" name="description" rows="4" maxlength="5000"
+                data-group-field="description">{% if posted.description %}{{ posted.description }}{% elif group %}{{ group.description }}{% endif %}</textarea>
+    </label>
+    <label class="form-label">Срок проекта
+      <div class="datefield" data-datefield>
+        <div class="input-group">
+          <input class="form-control" type="text" name="deadline"
+                 value="{% if posted.deadline %}{{ posted.deadline }}{% elif group.deadline %}{{ group.deadline|date:'d.m.Y' }}{% endif %}"
+                 data-datefield-input inputmode="numeric" maxlength="10" placeholder="ДД.ММ.ГГГГ">
+          <button type="button" class="btn btn-outline-secondary" data-datefield-open aria-expanded="false"
+                  aria-controls="id_deadline-picker" hx-get="/ui/date-picker/?month={% now 'Y-m' %}"
+                  hx-target="#id_deadline-picker" hx-swap="innerHTML">Выбрать дату</button>
+        </div>
+        <div id="id_deadline-picker" class="datefield-picker" data-datefield-picker hidden></div>
+      </div>
+    </label>
+    <button class="btn btn-primary" type="submit">Сохранить</button>
+    <a class="btn btn-outline-secondary" href="{% if group %}/groups/{{ group.pk }}/{% else %}/groups/{% endif %}">Отмена</a>
+  </form>
+</main>
+{% endblock %}

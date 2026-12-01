@@ -37,7 +37,7 @@ REFUSAL_LOAD = "Скрипт работает только на стенде п�
 
 # хвост `INSTALLED_APPS` среза 008 (CONTRACT-008, 1.1)
 APPS_TAIL = ("apps.servicedesk", "apps.notify", "apps.knowledge", "apps.lists", "apps.search", "apps.feed",
-             "apps.messenger", "apps.tasks", "apps.instructions")
+             "apps.messenger", "apps.tasks", "apps.groups", "apps.instructions")
 
 # двадцать прежних записей `config/cron.py`: имя -> ("cron", строка) или ("interval", секунды); девятнадцатая и
 # двадцатая — записи ленты среза 007, двадцать первая (мессенджер) в перечень не входит
@@ -274,10 +274,10 @@ def test_messenger_is_in_installed_apps_tail():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert tuple(installed[-11:]) == tuple(APPS_TAIL) + ("apps.automation", "apps.calendar"), f"хвост INSTALLED_APPS: {installed[-11:]}"
-    assert (installed[-6] == "apps.feed" and installed[-5] == APP and installed[-4] == "apps.tasks"
-            and installed[-3] == "apps.instructions" and installed[-2] == "apps.automation" and installed[-1] == "apps.calendar")
-    assert len(installed) == installed.index("apps.messenger") + 5, "после apps.messenger tasks, instructions, automation и calendar"
+    assert tuple(installed[-12:]) == tuple(APPS_TAIL) + ("apps.automation", "apps.calendar"), f"хвост INSTALLED_APPS: {installed[-12:]}"
+    assert (installed[-7] == "apps.feed" and installed[-6] == APP and installed[-5] == "apps.tasks"
+            and installed[-4] == "apps.groups" and installed[-3] == "apps.instructions" and installed[-2] == "apps.automation" and installed[-1] == "apps.calendar")
+    assert len(installed) == installed.index("apps.messenger") + 6, "после apps.messenger tasks, instructions, automation и calendar"
     config = apps.get_app_config("messenger")
     assert type(config).__name__ == "MessengerConfig"
     assert config.label == "messenger"
@@ -483,7 +483,7 @@ def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61()
     purposes = tuple(StoredFile.Purpose.values)
     assert purposes == messenger.PURPOSES_008, f"назначения файлов: {purposes}"
     catalog = notify_kinds.catalog()
-    assert len(catalog) == 52, f"видов уведомлений {len(catalog)}"
+    assert len(catalog) == 56, f"видов уведомлений {len(catalog)}"
     orders = {kind.code: kind.order for kind in catalog}
     assert (orders.get("messenger.message"), orders.get("messenger.mention")) == (80, 81), orders
     providers = {provider.key: provider for func in extensions.registered("search_providers") for provider in func()}
@@ -503,7 +503,7 @@ def test_admin_menu_has_16_items_with_messenger_second_and_settings_order_64():
     admin, _chat = _messenger_session()
     items = permissions.menu_for(admin.user)
     titles = [item["title"] for item in items]
-    assert len(items) == 24, f"пунктов меню у администратора: {len(items)} — {titles}"
+    assert len(items) == 25, f"пунктов меню у администратора: {len(items)} — {titles}"
     assert titles[:3] == ["Лента", "Мессенджер", "Задачи"], f"первые пункты: {titles[:3]}"
     by_url = {item["url"]: item for item in items}
     assert by_url["/messenger/"]["order"] == 1

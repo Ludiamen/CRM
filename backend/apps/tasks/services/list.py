@@ -14,7 +14,7 @@ from apps.org.services import structure
 from apps.tasks.models import Task, TimeEntry
 from apps.tasks.services import access
 
-PRESETS = ("mine", "authored", "subordinate", "work", "overdue")
+PRESETS = ("mine", "authored", "subordinate", "work", "overdue", "groups")
 DEADLINE_FILTERS = ("today", "week", "overdue", "none")
 SORTS = ("deadline", "updated")
 PER_PAGE = (20, 50)
@@ -27,6 +27,13 @@ def _visible(viewer) -> Q:
     if managed:
         ids = sorted(managed)
         condition |= Q(author_id__in=ids) | Q(assignee_id__in=ids)
+    from apps.core.services import permissions as core_permissions
+    from apps.groups.models import GroupMember
+
+    if GroupMember.objects.filter(user=viewer).exists():
+        if (core_permissions.has_permission(viewer, "groups.use")
+                and core_permissions.has_permission(viewer, "tasks.use")):
+            condition |= Q(group__members__user=viewer, group__deleted_at__isnull=True)
     return condition
 
 
@@ -88,6 +95,8 @@ def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -
         query = query.filter(assignee_id__in=sorted(managed))
     elif preset == "work":
         query = query.filter(status=Task.Status.IN_PROGRESS)
+    elif preset == "groups":
+        query = query.filter(group__members__user=viewer, group__deleted_at__isnull=True)
     else:  # overdue
         query = query.filter(deadline__lt=moscow_today()).exclude(status=Task.Status.DONE)
 
@@ -101,6 +110,12 @@ def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -
     if assignee not in (None, ""):
         try:
             query = query.filter(assignee_id=int(assignee))
+        except (TypeError, ValueError):
+            pass
+    group_id = filters.get("group")
+    if group_id not in (None, ""):
+        try:
+            query = query.filter(group_id=int(group_id))
         except (TypeError, ValueError):
             pass
     category = filters.get("category")

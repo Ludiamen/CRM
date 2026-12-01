@@ -25,7 +25,7 @@ def test_instructions_stand_reset_is_registered_last_after_tasks():
     funcs = extensions.registered("stand_reset")
     assert funcs, "нет зарегистрированных функций сброса стенда"
     assert funcs[-3] is instructions_stand.stand_reset
-    assert funcs[-4] is tasks_stand.stand_reset
+    assert funcs[-5] is tasks_stand.stand_reset
     assert funcs[-2].__module__ == "apps.automation.stand"
 
 

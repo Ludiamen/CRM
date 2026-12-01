@@ -143,3 +143,56 @@ def test_join_before_approve_is_closed_and_after_is_idempotent(unlocked):
     members.approve_request(owner, group, guest)
     members.join(guest, group)
     assert group.members.filter(user=guest).count() == 1
+
+
+def test_archive_and_task_create_one_outcome(unlocked):
+    """Интеграционная гонка: архив и создание задачи не оставляют противоречия."""
+    from apps.groups.services import groups
+    from apps.tasks.services import tasks as task_service
+
+    owner = _user("Владелец")
+    group = _group(owner, "Гонка архива")
+    outcomes = _run(lambda: groups.archive(owner, group),
+                    lambda: task_service.create(owner, title="Гонка", assignee=owner, group=group))
+    assert outcomes[0] == "ok", outcomes
+    assert outcomes[1] in ("ok", "group_archived"), outcomes
+    group.refresh_from_db()
+    assert group.archived_at is not None
+    assert group.tasks.count() == (1 if outcomes[1] == "ok" else 0)
+
+
+def test_delete_and_task_group_one_outcome(unlocked):
+    """Гонка удаления архивной группы и назначения ей задачи."""
+    from apps.groups.services import groups
+    from apps.tasks.models import Task
+    from apps.tasks.services import tasks as task_service
+
+    owner = _user("Владелец")
+    group = _group(owner, "Гонка удаления")
+    task = task_service.create(owner, title="Гонка удаления", assignee=owner, group=group)
+    groups.archive(owner, group)
+    outcomes = _run(lambda: groups.delete(owner, group),
+                    lambda: task_service.update(owner, task, group=None))
+    assert sorted(outcomes) == ["edit_forbidden", "group_has_tasks"], outcomes
+    group.refresh_from_db()
+    assert group.deleted_at is None
+    assert Task.objects.filter(group_id=group.pk).exists()
+
+
+def test_remove_member_and_timer_start_one_outcome(unlocked):
+    """Гонка исключения участника и старта его таймера: активного таймера не остаётся."""
+    from apps.groups.services import members
+    from apps.tasks.models import TimeEntry
+    from apps.tasks.services import tasks as task_service
+    from apps.tasks.services import time_entries
+
+    owner, member = _user("Владелец"), _user("Участник")
+    group = _group(owner, "Гонка таймера", privacy="open")
+    members.join(member, group)
+    task = task_service.create(owner, title="Таймер", assignee=owner, group=group)
+    outcomes = _run(lambda: members.remove_member(owner, group, member),
+                    lambda: time_entries.start_timer(member, task.pk, expected_version=0, expected_token=None))
+    assert outcomes[0] == "ok", outcomes
+    assert outcomes[1] in ("ok", "time_task_missing"), outcomes
+    assert not group.members.filter(user=member).exists()
+    assert not TimeEntry.objects.filter(task=task, user=member, ended_at__isnull=True).exists()

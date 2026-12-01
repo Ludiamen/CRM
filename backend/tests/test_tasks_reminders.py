@@ -384,7 +384,7 @@ def test_deadline_change_recomputes_autos_and_days_keeps_on_date_and_removal_can
     for task in (days_task, date_task):
         service.plan(task)
 
-    new_deadline = moscow_today() + timedelta(days=30)
+    new_deadline = moscow_today() + timedelta(days=10)
     while new_deadline.weekday() not in (1, 2, 3, 4):
         new_deadline += timedelta(days=1)
     manual_day = new_deadline

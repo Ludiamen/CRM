@@ -211,7 +211,7 @@ def test_menu_has_two_items_with_orders_three_and_sixty_six():
         ("/instructions/", "Поручения", 3, ("instructions.use",)),
         ("/settings/instructions/", "Настройки поручений", 66, ("settings.portal",)),
     ]
-    assert len(permissions.menu_for(admin)) == 24
+    assert len(permissions.menu_for(admin)) == 25
 
 
 # --- статика, CSP, nginx -------------------------------------------------------------------------
@@ -260,7 +260,7 @@ def test_permissions_and_purpose_are_installed():
     Permission = support.model("core.Permission")
     assert set(Permission.objects.filter(code__in=("instructions.use", "instructions.assign"))
                .values_list("code", flat=True)) == {"instructions.use", "instructions.assign"}
-    assert Permission.objects.count() == 27
+    assert Permission.objects.count() == 29
     assert tuple(StoredFile.Purpose.values)[-1] == "instruction"
 
 

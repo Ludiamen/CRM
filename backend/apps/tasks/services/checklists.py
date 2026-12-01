@@ -9,9 +9,12 @@ from .errors import TasksError
 
 
 def _locked_task(actor, task_id, *, marking=False):
+    access.lock_groups_read()
     task = Task.objects.select_for_update().filter(pk=task_id, deleted_at__isnull=True).first()
     if task is None or not access.visible(actor, task):
         raise TasksError("checklist_missing")
+    if access.group_read_only(task):
+        raise TasksError("group_archived")
     if not access.can_edit_fields(actor, task) and not (marking and actor.pk == task.assignee_id):
         raise TasksError("edit_forbidden")
     return task

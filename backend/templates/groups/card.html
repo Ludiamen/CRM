@@ -1,0 +1,152 @@
+{% extends layout %}
+{% block title %}{{ group.title }}{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-groups-page="card" data-group-id="{{ group.pk }}"
+      data-group-kind="{{ group.kind }}" data-group-privacy="{{ group.privacy }}">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">{{ group.title }}</h1>
+    <span class="badge text-bg-light">{{ group.get_kind_display }}</span>
+    <span class="badge text-bg-secondary">{{ group.get_privacy_display }}</span>
+    {% if group.archived_at %}<span class="badge text-bg-warning">Архив</span>{% endif %}
+    <a class="btn btn-outline-secondary btn-sm" href="/groups/">К группам</a>
+    {% if can_edit and not group.archived_at %}<a class="btn btn-outline-secondary btn-sm" href="/groups/{{ group.pk }}/edit/">Редактировать</a>{% endif %}
+  </header>
+  {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+  <p data-group-description>{{ group.description }}</p>
+  {% if not full %}
+    {% if invite %}
+      <form method="post" action="/groups/{{ group.pk }}/action/" class="d-flex gap-2">{% csrf_token %}
+        <input type="hidden" name="action" value="accept"><button class="btn btn-primary">Вступить</button>
+      </form>
+      <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+        <input type="hidden" name="action" value="decline"><button class="btn btn-outline-secondary">Отклонить</button>
+      </form>
+    {% elif request_row %}
+      <p data-request-pending>Заявка отправлена</p>
+      <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+        <input type="hidden" name="action" value="cancel_request"><button class="btn btn-outline-secondary">Отменить заявку</button>
+      </form>
+    {% elif can_request %}
+      <form method="post" action="/groups/{{ group.pk }}/action/" data-group-request>{% csrf_token %}
+        <input type="hidden" name="action" value="request">
+        <label>Сообщение <input class="form-control" name="message" maxlength="500"></label>
+        <button class="btn btn-primary">Запросить вступление</button>
+      </form>
+    {% endif %}
+  {% else %}
+    {% if not is_member and group.privacy == "open" and not group.archived_at %}
+    <form method="post" action="/groups/{{ group.pk }}/action/" data-group-join>{% csrf_token %}
+      <input type="hidden" name="action" value="join"><button class="btn btn-primary">Вступить</button>
+    </form>
+    {% endif %}
+    {% if invite %}
+    <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+      <input type="hidden" name="action" value="accept"><button class="btn btn-primary">Принять приглашение</button>
+    </form>
+    {% endif %}
+    {% if group.kind == "project" and group.deadline %}<p data-group-deadline>Срок: {{ group.deadline|date:"d.m.Y" }}</p>{% endif %}
+    <p data-group-owner>Владелец: {{ group.owner.full_name }}</p>
+    <section aria-labelledby="group-members">
+      <h2 class="h5" id="group-members">Участники</h2>
+      <ul class="groups-members">
+        {% for member in members %}
+        <li data-member-id="{{ member.user_id }}" data-role="{{ member.role }}">
+          {{ member.user.full_name }} — {{ member.get_role_display }}
+          {% if can_manage and not group.archived_at and member.role != "owner" %}
+          {% if not role == "moderator" or not member.role == "moderator" %}
+          <form method="post" action="/groups/{{ group.pk }}/action/" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="action" value="remove"><input type="hidden" name="user" value="{{ member.user_id }}">
+            <button class="btn btn-sm btn-outline-danger">Исключить</button>
+          </form>
+          {% endif %}
+          {% endif %}
+          {% if can_edit and not group.archived_at and member.role == "member" %}
+          <form method="post" action="/groups/{{ group.pk }}/action/" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="action" value="moderator"><input type="hidden" name="user" value="{{ member.user_id }}">
+            <button class="btn btn-sm btn-outline-secondary">Назначить модератором</button>
+          </form>
+          {% endif %}
+          {% if can_edit and not group.archived_at and member.role == "moderator" %}
+          <form method="post" action="/groups/{{ group.pk }}/action/" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="action" value="unmoderate"><input type="hidden" name="user" value="{{ member.user_id }}">
+            <button class="btn btn-sm btn-outline-secondary">Снять модератора</button>
+          </form>
+          {% endif %}
+          {% if can_edit and not group.archived_at and is_member and member.role != "owner" %}
+          <form method="post" action="/groups/{{ group.pk }}/action/" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="action" value="transfer"><input type="hidden" name="user" value="{{ member.user_id }}">
+            <button class="btn btn-sm btn-outline-secondary">Передать владение</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if pending_requests and not group.archived_at %}
+    <section aria-labelledby="group-requests"><h2 class="h6" id="group-requests">Заявки</h2>
+      <ul class="groups-list">{% for request in pending_requests %}
+        <li data-request-user="{{ request.user_id }}">{{ request.user.full_name }}: {{ request.message }}
+          <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+            <input type="hidden" name="action" value="approve"><input type="hidden" name="user" value="{{ request.user_id }}">
+            <button class="btn btn-sm btn-primary">Одобрить</button></form>
+          <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+            <input type="hidden" name="action" value="reject"><input type="hidden" name="user" value="{{ request.user_id }}">
+            <button class="btn btn-sm btn-outline-secondary">Отклонить</button></form>
+        </li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if pending_invites and not group.archived_at %}
+    <section aria-labelledby="group-invites"><h2 class="h6" id="group-invites">Приглашения</h2>
+      <ul class="groups-list">{% for invite in pending_invites %}
+        <li data-invite-user="{{ invite.user_id }}">{{ invite.user.full_name }}
+          <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+            <input type="hidden" name="action" value="cancel_invite"><input type="hidden" name="user" value="{{ invite.user_id }}">
+            <button class="btn btn-sm btn-outline-secondary">Отменить</button></form>
+        </li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if can_manage and not group.archived_at %}
+    <form method="post" action="/groups/{{ group.pk }}/action/" class="d-flex gap-2" data-group-invite>{% csrf_token %}
+      <input type="hidden" name="action" value="invite">
+      <select class="form-select" name="user">
+        {% for person in people %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-outline-primary">Пригласить</button>
+    </form>
+    {% endif %}
+
+    <section aria-labelledby="group-tasks">
+      <h2 class="h5" id="group-tasks">Задачи</h2>
+      <ul class="groups-tasks">
+        {% for task in tasks %}
+        <li data-task-id="{{ task.pk }}"><a href="/tasks/{{ task.pk }}/">#{{ task.pk }} {{ task.title }}</a>
+          <span>{{ task.get_status_display }}</span></li>
+        {% empty %}<li data-empty-state="group-tasks">Задач нет</li>{% endfor %}
+      </ul>
+    </section>
+
+    {% if is_member and not group.archived_at %}
+    <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+      <input type="hidden" name="action" value="leave"><button class="btn btn-outline-secondary">Выйти из группы</button>
+    </form>
+    {% endif %}
+    {% if can_edit %}
+      {% if not group.archived_at %}
+      <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+        <input type="hidden" name="action" value="archive"><button class="btn btn-outline-warning">В архив</button>
+      </form>
+      {% else %}
+      <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+        <input type="hidden" name="action" value="restore"><button class="btn btn-outline-primary">Вернуть из архива</button>
+      </form>
+      {% if can_delete %}
+      <form method="post" action="/groups/{{ group.pk }}/action/">{% csrf_token %}
+        <input type="hidden" name="action" value="delete"><button class="btn btn-outline-danger">Удалить</button>
+      </form>
+      {% endif %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+</main>
+{% endblock %}

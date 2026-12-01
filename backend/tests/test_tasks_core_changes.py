@@ -205,7 +205,7 @@ def test_settings_tail_and_tasks_urls_are_guarded():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.calendar" and installed[-2] == "apps.automation" and installed[-3] == "apps.instructions" and installed[-4] == "apps.tasks"
+    assert installed[-1] == "apps.calendar" and installed[-2] == "apps.automation" and installed[-3] == "apps.instructions" and installed[-5] == "apps.tasks" and installed[-4] == "apps.groups"
 
     path = support.BACKEND_DIR / "config" / "urls.py"
     source = path.read_text(encoding="utf-8")
@@ -274,8 +274,9 @@ def test_points_stay_19_and_tasks_registers_seven_points_with_stand_reset_last()
         own = _own(point)
         assert [(func.__module__, func.__name__) for func in own] == [(module, name)], f"точка {point}: {own}"
     assert _own("role_sources") == [], "tasks регистрирует role_sources"
-    assert extensions.registered("stand_reset")[-4].__module__ == "apps.tasks.stand"
-    assert extensions.registered("stand_reset")[-4].__name__ == "stand_reset"
+    assert extensions.registered("stand_reset")[-5].__module__ == "apps.tasks.stand"
+    assert extensions.registered("stand_reset")[-5].__name__ == "stand_reset"
+    assert extensions.registered("stand_reset")[-4].__module__ == "apps.groups.stand"
     assert extensions.registered("stand_reset")[-3].__module__ == "apps.instructions.stand"
 
     own_bus = [handler for handlers in events._registry.values() for handler in handlers
@@ -297,7 +298,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
     support_tasks.make_task("Задача прежнего поведения", author=person, assignee=person)
 
     full_menu = permissions.menu_for(admin)
-    assert len(full_menu) == 24, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
+    assert len(full_menu) == 25, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
     assert "tasks" in [provider.key for func in extensions.registered("search_providers") for provider in func()]
 
     with _without_tasks():
@@ -306,7 +307,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
         purposes = [purpose.purpose for func in _own("file_purposes") for purpose in func()]
         sections = [section for func in _own("card_sections") for section in func(person, person)]
 
-    assert len(menu) == 20, f"пунктов меню без задач: {len(menu)}"
+    assert len(menu) == 21, f"пунктов меню без задач: {len(menu)}"
     assert [item for item in full_menu
             if item["url"] not in ("/tasks/", "/settings/tasks/", "/instructions/",
                                     "/settings/instructions/")] == menu

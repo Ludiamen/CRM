@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.core.services import audit
 from apps.tasks.models import PlanColumn, Task
+from apps.tasks.services import access
 from apps.tasks.services.errors import TasksError
 
 DEFAULT_TITLES = ("Сегодня", "На этой неделе", "Потом")
@@ -83,6 +84,10 @@ def rename_column(user, column, title, position=None) -> PlanColumn:
 def delete_column(user, column) -> PlanColumn:
     """Удалить свою колонку; задачи уходят в первую, последнюю удалить нельзя."""
     _own(user, column)
+    access.lock_groups_read()
+    if Task.objects.filter(plan_column=column, group__archived_at__isnull=False,
+                           group__deleted_at__isnull=True).exists():
+        raise TasksError("group_archived", "column")
     columns = columns_of(user)
     if len(columns) <= 1:
         raise TasksError("column_last", "column")
@@ -96,6 +101,10 @@ def delete_column(user, column) -> PlanColumn:
 def move_task(user, task, column) -> Task:
     """Перенести задачу в свою колонку; статус не меняется, пишется журнал."""
     _own(user, column)
+    access.lock_groups_read()
+    task.refresh_from_db(fields=["group_id", "deleted_at"])
+    if access.group_read_only(task):
+        raise TasksError("group_archived", "column")
     before = task.plan_column.title if task.plan_column_id else ""
     task.plan_column = column
     task.updated_at = timezone.now()

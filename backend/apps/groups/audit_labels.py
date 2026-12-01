@@ -26,6 +26,7 @@ def audit_labels() -> dict:
             "role": "роль",
             "user": "сотрудник",
             "group": "группа",
+            "owner": "владелец",
             "decision": "решение",
             "moderator": "модератор",
         },

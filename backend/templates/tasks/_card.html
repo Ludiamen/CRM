@@ -47,6 +47,7 @@
   </form>
   {% endif %}
 
+  {% if task.group %}<p data-task-group><a href="/groups/{{ task.group_id }}/">{{ task.group.title }}</a></p>{% endif %}
   {% if can_edit %}
   <form method="post" action="/tasks/{{ task.pk }}/" data-form="task-edit"{% if request.user.pk == task.assignee_id %} data-task-field="plan_column"{% endif %} novalidate>
     {% csrf_token %}
@@ -64,6 +65,14 @@
       </select></div>
     {% endif %}
     <button class="btn btn-primary" type="submit">Сохранить</button>
+  </form>
+  <form method="post" action="/tasks/{{ task.pk }}/" data-form="task-group" data-task-field="group" class="d-flex gap-2 mb-2">
+    {% csrf_token %}
+    <select class="form-select" name="group" data-task-field="group">
+      <option value="">Без группы</option>
+      {% for workgroup in workgroups %}<option value="{{ workgroup.pk }}"{% if task.group_id == workgroup.pk %} selected{% endif %}>{{ workgroup.title }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-outline-secondary" type="submit">Сохранить группу</button>
   </form>
   <form method="post" action="/tasks/{{ task.pk }}/" data-form="task-category" data-task-field="category" class="d-flex gap-2 mb-2">
     {% csrf_token %}

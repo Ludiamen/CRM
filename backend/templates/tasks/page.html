@@ -34,6 +34,10 @@
       {% for category in categories %}<option value="{{ category.pk }}"{% if filters.category == category.pk|stringformat:"s" %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
       <option value="none"{% if filters.category == "none" %} selected{% endif %}>Без категории</option>
     </select>
+    <select name="group" class="form-select" data-task-filter="group">
+      <option value="">Любая группа</option>
+      {% for workgroup in workgroups %}<option value="{{ workgroup.pk }}"{% if filters.group == workgroup.pk|stringformat:"s" %} selected{% endif %}>{{ workgroup.title }}</option>{% endfor %}
+    </select>
     <select name="sort" class="form-select" data-task-filter="sort">
       <option value="">По сроку</option>
       <option value="updated"{% if sort == "updated" %} selected{% endif %}>По изменению</option>
