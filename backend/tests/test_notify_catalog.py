@@ -116,6 +116,15 @@ TABLE = [
      "Встреча изменена"),
     ("calendar.cancelled", "Встреча отменена", "Календарь", 262, False, ("portal", "email"), (),
      "Встреча отменена"),
+    # четыре вида групп (срез 021, SPEC-021): order 270–273, только портал
+    ("groups.invited", "Приглашение в группу", "Группы", 270, False, ("portal",), (),
+     "Вас пригласили в группу"),
+    ("groups.requested", "Заявка на вступление", "Группы", 271, False, ("portal",), (),
+     "Новая заявка на вступление в группу"),
+    ("groups.decided", "Решение по заявке", "Группы", 272, False, ("portal",), (),
+     "Принято решение по заявке в группу"),
+    ("groups.removed", "Исключение из группы", "Группы", 273, False, ("portal",), (),
+     "Вас исключили из группы"),
 ]
 MANDATORY_CODES = {row[0] for row in TABLE if row[4]}
 
@@ -173,13 +182,13 @@ def _register_core_and_notify():
 # --- каталог: состав ---------------------------------------------------------------------------------
 
 def test_catalog_contains_eight_kinds_from_three_modules():
-    """FR-301, FR-304, FR-305, FR-344: в каталоге ровно сорок три вида, по `order` (сервис-деск 10–40, база знаний
+    """FR-301, FR-304, FR-305, FR-344: в каталоге ровно сорок семь видов, по `order` (сервис-деск 10–40, база знаний
     50–52, списки 60, лента 70–77, мессенджер 80–81, ядро 110–130, уведомления 200), из модулей «Сервис-деск», «База
     знаний», «Списки», «Лента», «Мессенджер», «Задачи», «Поручения», «Ядро» и «Уведомления»."""
     catalog = _kinds().catalog()
     assert [kind.code for kind in catalog] == [row[0] for row in TABLE]
     assert {kind.module for kind in catalog} == {"Сервис-деск", "Ядро", "Уведомления", "База знаний", "Списки", "Лента",
-                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь"}
+                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь", "Группы"}
     assert [kind.module for kind in catalog].count("Сервис-деск") == 7
     assert [kind.module for kind in catalog].count("Ядро") == 3
     assert [kind.module for kind in catalog].count("Уведомления") == 1
@@ -192,6 +201,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     assert [kind.module for kind in catalog].count("Автоматизация") == 1
     assert [kind.module for kind in catalog].count("Согласования") == 5
     assert [kind.module for kind in catalog].count("Календарь") == 3
+    assert [kind.module for kind in catalog].count("Группы") == 4
 
 
 def test_catalog_kind_codes_titles_and_modules_match_plan_table():
@@ -220,6 +230,8 @@ def test_catalog_default_channels_per_kind():
             assert kind.channels == FEED_CHANNELS[code], code
             assert (kind.coalesce_text is not None) is (code in FEED_COALESCE), code
             assert kind.coalesce is (code in FEED_COALESCE), code
+        elif code.startswith("groups."):
+            assert kind.channels == ("portal",), code
         else:
             assert kind.channels is None, code
 

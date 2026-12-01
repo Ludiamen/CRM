@@ -631,3 +631,23 @@ def test_my_notifications_page_security_and_unbound_rows_without_checkboxes():
         kind_rows = list(_kind_rows(root).values())
         assert all(row.order < min(item.order for item in fixed) for row in kind_rows)
         assert not [code for code in _kind_rows(root) if code.startswith(("core.", "notify."))]
+
+
+def test_my_notifications_page_shows_four_groups_rows_for_groups_use():
+    """FR-992: с `groups.use` в таблице ровно четыре вида групп 270–273, только портал."""
+    user = support.make_with_permissions("groups.use")
+    rows = _kind_rows(_page(user))
+    assert list(rows)[-4:] == ["groups.invited", "groups.requested", "groups.decided", "groups.removed"]
+    titles = {"groups.invited": "Приглашение в группу", "groups.requested": "Заявка на вступление",
+              "groups.decided": "Решение по заявке", "groups.removed": "Исключение из группы"}
+    for code in ("groups.invited", "groups.requested", "groups.decided", "groups.removed"):
+        row = rows[code]
+        assert row.one(None, {"data-field": "title"}).text == titles[code]
+        assert row.one(None, {"data-field": "module"}).text == "Группы"
+        portal = _cell(row, "portal")
+        box = portal.one("input", {"type": "checkbox"})
+        assert "checked" in box.attrs and "disabled" in box.attrs
+        for channel in ("email", "push", "telegram", "max"):
+            cell = _cell(row, channel)
+            assert cell.attrs.get("data-available") == "0"
+            assert not cell.find_all("input")

@@ -744,3 +744,18 @@ def test_post_changes_only_own_settings_ignoring_foreign_user_id():
     assert own.quiet_mode == "own" and own.own_days == [1] and own.own_start == datetime.time(8, 0)
     assert ASSIGNED in own.matrix and "email" not in own.matrix[ASSIGNED]
     assert _audit_count(victim) == 0
+
+
+def test_table_rows_show_groups_for_groups_use():
+    """FR-992: у держателя `groups.use` в таблице четыре строки групп, только портал."""
+    from apps.core.services import permissions
+
+    user = support.make_with_permissions("groups.use")
+    permissions.forget_users([user.pk], publish=False)
+    doc = _get(support.logged_in(user))
+    table = one(doc, "table", {"data-notify-table": True})
+    rows = find(doc, "tr", {"data-notify-kind": True}, within=table)
+    assert [r.attrs["data-notify-kind"] for r in rows][-4:] == [
+        "groups.invited", "groups.requested", "groups.decided", "groups.removed"]
+    for row in rows[-4:]:
+        assert one(doc, None, {"data-field": "module"}, within=row).text == "Группы"

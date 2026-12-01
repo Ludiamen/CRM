@@ -14,8 +14,9 @@ def menu_items() -> list[dict]:
 
 def register_all() -> None:
     from apps.core import extensions
-    from apps.groups import audit_labels, stand
+    from apps.groups import audit_labels, notify_kinds, stand
 
     extensions.register("menu_items", menu_items)
+    extensions.register("notification_kinds", notify_kinds.notification_kinds)
     extensions.register("audit_labels", audit_labels.audit_labels)
     extensions.register("stand_reset", stand.stand_reset)
