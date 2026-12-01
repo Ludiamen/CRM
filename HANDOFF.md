@@ -1,24 +1,24 @@
 # Передача между сессиями — портал ИТ-отдела (CRM)
 
-**Дата передачи: 2026-11-29. Срез 016 «Календарь и встречи» реализован, прошёл код-ревью и приёмку с
-ограничениями; владелец отправил `main` в remote (`909785b`).** История прошлых сессий —
-`crm-work/HANDOFF-before-slice012.md` (не в git) и `docs/reviews/TASKS-0NN.md`; этот файл — только старт
-новой сессии.
+**Дата передачи: 2026-12-01. Срез 020 «Отчёты по эффективности» реализован, прошёл код-ревью
+и приёмку с ограничениями; `main` содержит коммиты среза до `ab2d476`, push делает владелец.**
+История прошлых сессий — `crm-work/HANDOFF-before-slice012.md` (не в git) и
+`docs/reviews/TASKS-0NN.md`; этот файл — только старт новой сессии.
 
 ## Состояние репозитория
 
-- `main` = `origin/main` на `909785b` (после этой передачи будет новый коммит HANDOFF — его push делает
-  владелец). **`git push` выполняет только владелец.**
-- `python3 tools/sdd.py проверить` — **190 документов, 0 ошибок, 0 предупреждений**;
+- `main` впереди `origin/main`: локальные коммиты среза 020 (`0c95748` подписи, `0769f65`
+  этапы 1–2, `fe234ac` этап 3, `ab2d476` отчёты прежних ревью). **`git push` выполняет только
+  владелец.**
+- `python3 tools/sdd.py проверить` — **241 документ, 0 ошибок, 0 предупреждений**;
   `python3 -m unittest discover -s tools -p "test_*.py"` — 176 OK.
 - Вне git: `crm-work/`, `AGENTS.md`, `opencode.jsonc`, `.openchamber/`.
-- **Стенд пуст:** 2026-11-29 выполнен `e2e_reset_stand` (0 пользователей, 0 календарей, 0 событий).
-  Миграции применены, включая `core 0019_meetings_permission` и `calendar 0001`. Образы `web`/`nginx`
-  собраны с финальным кодом среза 016. Для e2e администратора создаёт `E2E_ADMIN_CMD` →
-  `standtools manage.py e2e_admin --email {email}` (только при `E2E_STAND=1`).
+- **Стенд не сбрасывался:** в нём синтетические записи срезов 016–020, включая браузерные
+  круги 020. Образы `web`/`nginx` собраны с кодом 020. Для e2e администратора создаёт
+  `E2E_ADMIN_CMD` → `standtools manage.py e2e_admin --email {email}` (только при `E2E_STAND=1`).
 - Рабочие команды: тесты — `docker compose -p crm -f deploy/docker-compose.yml --profile test run --rm -T
-  test tests -q`; точечно — `… test tests/test_calendar_*.py -q`; после кода/шаблонов — `build web`
-  (+`nginx` после CSS/JS) и `up -d --force-recreate web web-heavy`.
+  test tests -q`; точечно — `… test tests/test_task_report_*.py -q`; после кода/шаблонов — `build web`
+  (+`nginx` после CSS/JS) и `up -d --force-recreate web web-heavy nginx`.
 
 ## Срез 016 «Календарь и встречи» — принят с ограничениями
 
