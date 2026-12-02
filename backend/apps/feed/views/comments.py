@@ -181,6 +181,8 @@ def edit_comment(request, comment_id):
     post = feed_comment.post
     if not visibility.can_see(request.user.pk, post.pk):
         raise Http404
+    if feed_comment.service:
+        return HttpResponseForbidden()
     if not (request.user.pk == comment.author_id):
         return HttpResponseForbidden()
 

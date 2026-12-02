@@ -120,6 +120,42 @@ def test_system_message_without_author():
     assert chat.last_message_at is not None
 
 
+def test_add_service_atomic_on_vector_failure(monkeypatch):
+    from apps.feed.services import comments, search
+
+    author = support.make_employee(full_name="Автор Ленты")
+    post = fd.make_post(author)
+    monkeypatch.setattr(search, "vectors", mock.Mock(side_effect=RuntimeError("сбой")))
+    with pytest.raises(RuntimeError):
+        comments.add_service(post, author, "Создана задача №6 — /tasks/6/")
+    assert comments.list_for(post) == []
+
+
+def test_add_service_publishes_live_after_commit(django_capture_on_commit_callbacks, monkeypatch):
+    from apps.feed.services import comments, live
+
+    author = support.make_employee(full_name="Автор Ленты")
+    post = fd.make_post(author)
+    published = []
+    monkeypatch.setattr(live, "enqueue_publish", lambda *a, **k: published.append((a, k)))
+    with django_capture_on_commit_callbacks(execute=True):
+        comments.add_service(post, author, "Создана задача №7 — /tasks/7/")
+    assert published and published[0][0][0] == post.pk
+
+
+def test_send_system_invalidates_unread_cache(django_capture_on_commit_callbacks):
+    from apps.messenger.services import messages, unread
+
+    first = ms.make_user(full_name="Первый Читатель")
+    second = ms.make_user(full_name="Второй Читатель")
+    chat = ms.personal(first, second)
+    unread.invalidate(None)
+    assert unread.counts(second.user) == {}
+    with django_capture_on_commit_callbacks(execute=True):
+        messages.send_system(chat, "Создана задача №8 — /tasks/8/")
+    assert unread.counts(second.user) == {}
+
+
 def test_messenger_system_message_not_in_unread():
     from apps.messenger.services import messages, unread
 
@@ -131,3 +167,35 @@ def test_messenger_system_message_not_in_unread():
     unread.invalidate(None)
     assert unread.counts(second.user) == {}
     assert unread.total(second.user) == 0
+
+
+def test_hidden_service_comment_delete_returns_404():
+    from apps.feed.services import comments
+
+    author = support.make_employee(full_name="Автор Ленты")
+    stranger = support.make_employee(full_name="Посторонний")
+    post = fd.make_post(author, to=[author])
+    comment = comments.add_service(post, author, "Создана задача №9 — /tasks/9/")
+    client = support.logged_in(stranger)
+    response = client.post(f"/feed/comments/{comment.pk}/delete/")
+    assert response.status_code == 404
+
+
+def test_author_cannot_delete_service_comment_by_url():
+    from apps.feed.services import comments
+
+    author = support.make_employee(full_name="Автор Ленты")
+    post = fd.make_post(author)
+    comment = comments.add_service(post, author, "Создана задача №10 — /tasks/10/")
+    client = support.logged_in(author)
+    assert client.post(f"/feed/comments/{comment.pk}/delete/").status_code == 403
+
+
+def test_direct_get_edit_service_comment_forbidden():
+    from apps.feed.services import comments
+
+    author = support.make_employee(full_name="Автор Ленты")
+    post = fd.make_post(author)
+    comment = comments.add_service(post, author, "Создана задача №11 — /tasks/11/")
+    client = support.logged_in(author)
+    assert client.get(f"/feed/comments/{comment.pk}/edit/").status_code == 403

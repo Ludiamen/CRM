@@ -233,11 +233,11 @@ def _erase_paths(paths) -> None:
 def edit(user, comment_id: int, text: str, *, files=(), remove=(), pdn_confirmed=False, now=None) -> Comment:
     """Править комментарий: ядро, edited_at, вектор, новые упоминания, файлы remove."""
     comment, feed_comment = _feed_comment_or_404(comment_id)
-    if feed_comment.service:
-        raise PermissionDenied
     post = feed_comment.post
     if not can_see(user.pk, post.pk):
         raise Http404
+    if feed_comment.service:
+        raise PermissionDenied
     if not (user.pk == comment.author_id):
         raise PermissionDenied
 
@@ -307,11 +307,11 @@ def edit(user, comment_id: int, text: str, *, files=(), remove=(), pdn_confirmed
 def delete(user, comment_id: int) -> None:
     """Удалить комментарий: файлы до delete, аудит модератора чужого, диск после фиксации."""
     comment, feed_comment = _feed_comment_or_404(comment_id)
-    if feed_comment.service:
-        raise PermissionDenied
     post = feed_comment.post
     if not can_see(user.pk, post.pk):
         raise Http404
+    if feed_comment.service:
+        raise PermissionDenied
     if not (user.pk == comment.author_id or visibility.viewer(user).moderator):
         raise PermissionDenied
 
