@@ -23,7 +23,7 @@ id: TASKS-024
 
 ## Этап 1. Модель, миграции, точки расширения и служебные записи
 
-- [ ] T-24001 [code] `apps/tasks/models.py`: `source_type`
+- [x] T-24001 [code] `apps/tasks/models.py`: `source_type`
   `CharField(20, blank, default="")`, `source_id`
   `PositiveIntegerField(null=True)`, `CheckConstraint`
   `tasks_source_pair_chk` (пусто/пусто либо тип из белого списка
@@ -31,7 +31,7 @@ id: TASKS-024
   после `0009_task_links`. `tests/test_task_source_models.py`:
   `test_pair_both_or_none`, `test_type_whitelist`,
   `test_default_empty_source`, `test_no_default_permissions` — (FR-1027).
-- [ ] T-24002 [code] `apps/feed/models.py`: `FeedComment.service`
+- [x] T-24002 [code] `apps/feed/models.py`: `FeedComment.service`
   `BooleanField(default=False)`; миграция `feed 0003_service_comment`.
   Признак проводится по всем путям выдачи: `services/comments.py`
   (`add_service(post, author, text)` — `core.Comment` +
@@ -52,7 +52,7 @@ id: TASKS-024
   обновить `tests/test_feed_comments.py`, `tests/test_feed_posts.py`,
   `tests/test_feed_boundaries.py`, если они фиксируют права или состав
   комментариев.
-- [ ] T-24003 [code] `apps/messenger/services/messages.py`:
+- [x] T-24003 [code] `apps/messenger/services/messages.py`:
   `send_system(chat, text)` — `Message(is_system=True, author=None)`,
   вектор поиска, `last_message_at`, сброс кэша непрочитанного, живое
   обновление, без уведомлений; `templates/messenger/_message.html`
@@ -62,10 +62,10 @@ id: TASKS-024
   `tests/test_task_source_marks.py::test_messenger_system_message_not_in_unread`
   (существующий `test_messenger_unread.py` проверяет только прямую вставку
   строки и не заменяет проверку службы).
-- [ ] T-24004 [code] `apps/core/extensions.py`: точки
+- [x] T-24004 [code] `apps/core/extensions.py`: точки
   `task_source_seed`, `task_source_brief` в `POINTS`;
   `apps/tasks/stand.py` не меняется (новых таблиц нет).
-- [ ] T-24005 [arch] Ворота: `tests/test_task_source_models.py
+- [x] T-24005 [arch] Ворота: `tests/test_task_source_models.py
   tests/test_tasks_models.py tests/test_tasks_stand.py
   tests/test_feed_comments.py tests/test_feed_posts.py
   tests/test_feed_boundaries.py tests/test_messenger_models.py
