@@ -6,6 +6,7 @@
 from apps.tasks.models import Task
 
 TEXTS = {
+    "link_action_invalid": "Неизвестное действие со связью",
     "link_task_missing": "Задача не найдена или недоступна",
     "link_forbidden": "Для связи нужны права менять поля обеих задач",
     "link_type_invalid": "Неизвестный тип связи",

@@ -17,6 +17,7 @@ urlpatterns = [
     path("tasks/board/category/", pages.board_category, name="board_category"),
     path("tasks/new/", pages.new_page, name="new"),
     path("tasks/<int:task_id>/", actions.task_detail, name="card"),
+    path("tasks/<int:task_id>/links/", actions.link_action, name="links"),
     path("tasks/<int:task_id>/checklists/", depth.checklist_action, name="checklists"),
     path("tasks/<int:task_id>/subtasks/new/", depth.subtask_new, name="subtask_new"),
     path("tasks/<int:task_id>/to-template/", depth.template_from_task, name="template_from_task"),

@@ -14,7 +14,7 @@ from apps.core.models import User
 from apps.core.widgets import moscow_today
 from apps.tasks.models import Task, TaskCategory
 from apps.tasks.services import access, boards, list as task_list, plan
-from apps.tasks.services import card
+from apps.tasks.services import card, links
 from apps.tasks.services import reminders, tasks as task_service
 
 PRESETS = (("mine", "Мои"), ("authored", "Поставленные мной"), ("subordinate", "Задачи подчинённых"),
@@ -103,6 +103,7 @@ def card_context(request, task):
         "checklists": task.checklists.order_by("pk").prefetch_related("items"),
         "parent_task": parent,
         "subtasks": children,
+        "task_links": links.manage_context(viewer, task),
         "can_status": access.can_change_status(request.user, task),
         "can_delete": access.can_delete(request.user, task),
         "can_comment": access.can_comment(request.user, task),

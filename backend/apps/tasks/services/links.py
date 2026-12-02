@@ -62,6 +62,45 @@ def can_manage(viewer, task, other):
             and access.can_edit_fields(viewer, task) and access.can_edit_fields(viewer, other))
 
 
+def manage_context(viewer, task):
+    """Два пакетных чтения задач/связей после общего расчёта прав и структуры.
+
+    Видимость — тот же отбор, что в списке. Правка — автор или управляемый
+    исполнитель; архив учитывается JOIN-условием, без чтения группы на пару.
+    POST этот снимок не использует и заново проверяет права под блокировками.
+    """
+    from apps.org.services import structure
+    from apps.tasks.services.list import _base
+
+    result = {"predecessors": [], "successors": [], "candidates": [],
+              "can_create": False, "types": TaskLink.Type.choices}
+    if not _has_use(viewer) or task.deleted_at is not None:
+        return result
+    visible = _base(viewer).order_by()
+    managed = structure.subtree_member_ids(access.managed_units(viewer))
+    editable = (visible.filter(Q(author_id=viewer.pk) | Q(assignee_id__in=managed))
+                .exclude(group__deleted_at__isnull=True, group__archived_at__isnull=False))
+    # Включаем текущую задачу в снимок: её архив/права не доверяются старому объекту.
+    editable_tasks = list(editable.order_by("pk"))
+    editable_ids = {row.pk for row in editable_tasks}
+    current_editable = task.pk in editable_ids
+    result["candidates"] = [row for row in editable_tasks if row.pk != task.pk] if current_editable else []
+    result["can_create"] = current_editable and bool(result["candidates"])
+    visible_ids = visible.values("pk")
+    rows = (TaskLink.objects.filter(
+        Q(task_id=task.pk) | Q(depends_on_id=task.pk),
+        task_id__in=visible_ids, depends_on_id__in=visible_ids)
+        .select_related("task", "depends_on").order_by("pk"))
+    for link in rows:
+        predecessor = link.task_id == task.pk
+        other = link.depends_on if predecessor else link.task
+        result["predecessors" if predecessor else "successors"].append({
+            "link": link, "other": other,
+            "can_manage": current_editable and other.pk in editable_ids,
+        })
+    return result
+
+
 def _locked_tasks(actor, task_id, other_id):
     # Не блокируем JOIN-строки авторов/исполнителей: только задачи, по pk.
     rows = {row.pk: row for row in Task.objects.select_related("author", "assignee")

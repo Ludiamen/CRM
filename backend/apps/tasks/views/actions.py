@@ -4,6 +4,7 @@
 """
 import datetime
 
+from django.db.models import Q
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -13,8 +14,8 @@ from apps.core.models import User
 from apps.core.services import permissions
 from apps.core.views.common import is_fragment, render_page
 from apps.core.widgets import moscow_today
-from apps.tasks.models import Task, TaskCategory
-from apps.tasks.services import access, boards, plan
+from apps.tasks.models import Task, TaskCategory, TaskLink
+from apps.tasks.services import access, boards, links, plan
 from apps.tasks.services import tasks as service
 from apps.tasks.services.errors import TasksError
 
@@ -207,6 +208,48 @@ def _card(request, task, error=None):
     from apps.tasks.views.pages import card_context
 
     return render_page(request, "tasks/_card.html", {**card_context(request, task), "error": error})
+
+
+def _link_id(value):
+    """Недоверенные номера: никаких переполнений PostgreSQL и отражения ввода."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise TasksError("link_task_missing", "depends_on") from None
+    if not 0 < number <= 2**63 - 1:
+        raise TasksError("link_task_missing", "depends_on")
+    return number
+
+
+@require_POST
+@permissions.require_permission("tasks.use")
+def link_action(request, task_id):
+    task = _task_or_404(request.user, task_id)
+    try:
+        action = request.POST.get("action")
+        if action == "create":
+            # Сервис перечитает оба конца под блокировками, в том числе
+            # отсутствующий/невидимый id; наружу не попадают названия.
+            other = Task(pk=_link_id(request.POST.get("depends_on")))
+            links.create_link(request.user, task, other,
+                              request.POST.get("type", TaskLink.Type.FINISH_START))
+        elif action == "delete":
+            link = TaskLink.objects.filter(
+                Q(task_id=task.pk) | Q(depends_on_id=task.pk),
+                pk=_link_id(request.POST.get("link"))).first()
+            if link is None:
+                raise TasksError("link_task_missing", "link")
+            links.delete_link(request.user, link)
+        else:
+            raise TasksError("link_action_invalid", "action")
+    except TasksError as exc:
+        from apps.tasks.views.pages import card_context
+
+        context = {**card_context(request, task), "link_error": _error(exc)}
+        return render_page(request, "tasks/_card.html" if is_fragment(request) else "tasks/card.html", context)
+    if is_fragment(request):
+        return _card(request, task)
+    return redirect(f"/tasks/{task.pk}/")
 
 
 @require_POST

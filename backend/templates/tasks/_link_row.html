@@ -1,0 +1,13 @@
+<li class="task-link-row" data-task-link="{{ row.link.pk }}">
+  <a href="{% url 'tasks:card' row.other.pk %}">№{{ row.other.pk }} — {{ row.other.title }}</a>
+  <span>{{ row.link.get_type_display }}</span>
+  {% if row.can_manage %}
+  <form method="post" action="{% url 'tasks:links' task.pk %}" data-link-delete="{{ row.link.pk }}"
+        hx-post="{% url 'tasks:links' task.pk %}" hx-target="closest article" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="link" value="{{ row.link.pk }}">
+    <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Удалить связь с задачей №{{ row.other.pk }}">Удалить связь</button>
+  </form>
+  {% endif %}
+</li>

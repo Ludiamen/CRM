@@ -1,0 +1,37 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'tasks/links.css' %}">
+<section class="task-links mt-3 mb-3" aria-label="Связи" data-task-links>
+  <h2 class="h6">Связи</h2>
+  {% if link_error %}<p class="text-danger" role="alert" data-error="{{ link_error.field }}" data-code="{{ link_error.code }}">{{ link_error.message }}</p>{% endif %}
+  <h3 class="h6">Предшественники</h3>
+  <ul class="list-unstyled">
+    {% for row in task_links.predecessors %}
+      {% include "tasks/_link_row.html" %}
+    {% empty %}<li class="text-muted">Предшественников нет</li>{% endfor %}
+  </ul>
+  <h3 class="h6">Последователи</h3>
+  <ul class="list-unstyled">
+    {% for row in task_links.successors %}
+      {% include "tasks/_link_row.html" %}
+    {% empty %}<li class="text-muted">Последователей нет</li>{% endfor %}
+  </ul>
+  {% if task_links.can_create %}
+  <form method="post" action="{% url 'tasks:links' task.pk %}" class="task-links-form" data-form="task-link-create"
+        hx-post="{% url 'tasks:links' task.pk %}" hx-target="closest article" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <label class="form-label">Предшественник
+      <select class="form-select" name="depends_on" required>
+        <option value="">Выберите задачу</option>
+        {% for candidate in task_links.candidates %}<option value="{{ candidate.pk }}">№{{ candidate.pk }} — {{ candidate.title }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="form-label">Тип связи
+      <select class="form-select" name="type">
+        {% for value, label in task_links.types %}<option value="{{ value }}"{% if value == "fs" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-outline-primary" type="submit">Добавить связь</button>
+  </form>
+  {% endif %}
+</section>
