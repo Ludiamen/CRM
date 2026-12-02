@@ -3,7 +3,7 @@ id: REF-MOD-TASK-SOURCE
 вид: эталон
 статус: черновик
 версия: 1
-зависит_от: REF-SRC, REF-MOD-FEED, REF-MOD-IM, REF-MOD-TASKS, REF-MOD-GROUP-D
+зависит_от: REF-SRC, REF-MOD-TASKS, REF-MOD-GROUP-D
 ---
 
 # Срез 024: сверка источников о задаче из ленты и чата
