@@ -1,9 +1,10 @@
 ---
 id: SPEC-024
 вид: спека
-статус: черновик
+статус: утверждён
 версия: 1
-зависит_от: CONST, ADR-0024, REF-CAP, REF-MOD-TASK-SOURCE, REF-MOD-TASKS, REF-MOD-FEED, REF-MOD-IM, SPEC-009, SPEC-012
+зависит_от: CONST, ADR-0024, REF-CAP, REF-MOD-TASK-SOURCE, REF-MOD-TASKS, SPEC-009, SPEC-012
+подпись: Максим | 2026-12-02T21:03+03:00 | sha256:0f343e883dfab80e33be60ce7857835dc991878f71ccade56515d17870e1619b
 ---
 
 # Срез 024: задача из записи ленты или сообщения чата (CAP-91)
