@@ -35,6 +35,7 @@ def audit_labels() -> dict:
             "groups.member": "участник группы",
             "groups.invite": "приглашение",
             "groups.request": "заявка",
+            "groups.flow": "поток группы",
         },
         "values": {},
     }

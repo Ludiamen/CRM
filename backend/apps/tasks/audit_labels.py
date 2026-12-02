@@ -41,6 +41,10 @@ def audit_labels() -> dict:
             "tasks.reminder_failed": "Напоминание не создано",
             "tasks.retention_changed": "Срок хранения задач изменён",
             "tasks.retention_purged": "Задачи удалены по сроку",
+            "tasks.flow_enabled": "Поток группы включён",
+            "tasks.flow_updated": "Поток группы изменён",
+            "tasks.flow_disabled": "Поток группы выключен",
+            "tasks.flow_distributed": "Задача распределена потоком",
         },
         "fields": {
             "title": "название",
@@ -65,6 +69,11 @@ def audit_labels() -> dict:
             "checklist_id": "чек-лист",
             "item_id": "пункт",
             "done": "выполнен",
+            "mode": "режим",
+            "workdays": "рабочие дни",
+            "distributor": "распределитель",
+            "assignee": "исполнитель",
+            "fallback": "резерв владельца",
         },
         "object_types": {
             "tasks.task": "задача",
