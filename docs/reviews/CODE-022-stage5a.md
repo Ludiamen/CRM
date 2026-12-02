@@ -4,7 +4,7 @@ id: REV-CODE-022-STAGE5A
 статус: черновик
 версия: 2
 проверяет: CODE-022-STAGE5A; HEAD dcfdb4b051d72a62c4ed921e27f14b1808611b62; файлы backend/apps/tasks/notify_kinds.py, backend/apps/tasks/tasks.py, backend/apps/tasks/services/tasks.py, backend/apps/tasks/services/template_runs.py, backend/apps/notify/services/dispatch.py, backend/tests/test_task_flow_notifications.py, backend/tests/test_notify_catalog.py, backend/tests/test_notify_catalog_2.py, backend/tests/test_notify_prefs.py, backend/tests/test_messenger_notify_2.py, backend/tests/test_tasks_notify.py, backend/tests/test_messenger_deploy.py
-исполнитель: openai/gpt-6.1-sol
+исполнитель: deepseek/deepseek-v4-pro
 дата: 2026-12-02
 ---
 
