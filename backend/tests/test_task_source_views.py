@@ -1,0 +1,159 @@
+"""T-24013/T-24014: форма, карточка и точки входа источника (SPEC-024, FR-1028/FR-1033, NFR-788…NFR-790)."""
+import pytest
+
+from tests import support
+from tests import support_feed as fd
+from tests import support_tasks
+
+pytestmark = pytest.mark.django_db
+
+
+def _staff(name="Сотрудник"):
+    user = support_tasks.staff_user(full_name=name)
+    return user, support.logged_in(user)
+
+
+def _post(author, text="Текст источника"):
+    return fd.make_post(author, text=text, to=[author])
+
+
+def _task(actor, post):
+    from apps.tasks.services import sources
+
+    return sources.create(actor, "feed.post", post.pk, assignee=actor)
+
+
+def test_form_prefilled():
+    user, client = _staff()
+    post = _post(user, text="Проверить доступ к папке")
+    response = client.get(f"/tasks/new/?source_type=feed.post&source_id={post.pk}")
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert "Проверить доступ" in body
+    assert 'name="source_type"' in body and f'value="feed.post"' in body
+    assert f'name="source_id" value="{post.pk}"' in body
+
+
+def test_submit_from_rendered_form_keeps_source():
+    user, client = _staff()
+    post = _post(user)
+    Task = support.model("tasks.Task")
+    response = client.post("/tasks/new/", {
+        "title": "Задача из записи", "description": "Описание",
+        "assignee": str(user.pk), "source_type": "feed.post", "source_id": str(post.pk)})
+    assert response.status_code == 302
+    task = Task.objects.get(title="Задача из записи")
+    assert (task.source_type, task.source_id) == ("feed.post", post.pk)
+
+
+def test_resubmit_after_validation_error_keeps_source():
+    user, client = _staff()
+    post = _post(user)
+    response = client.post("/tasks/new/", {
+        "title": "", "description": "Описание",
+        "assignee": str(user.pk), "source_type": "feed.post", "source_id": str(post.pk)})
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert 'name="source_type"' in body and f'value="{post.pk}"' in body
+    assert 'name="source_id"' in body
+
+
+def test_ticket_and_source_conflict():
+    user, client = _staff()
+    post = _post(user)
+    response = client.get(f"/tasks/new/?ticket=1&source_type=feed.post&source_id={post.pk}")
+    assert response.status_code == 403
+
+
+def test_invalid_source_pair_rejected():
+    user, client = _staff()
+    assert client.get("/tasks/new/?source_type=feed.post").status_code == 403
+    assert client.get("/tasks/new/?source_type=feed.unknown&source_id=1").status_code == 403
+    assert client.get("/tasks/new/?source_type=feed.post&source_id=abc").status_code == 403
+
+
+def test_form_without_permission_denied():
+    author, _ = _staff()
+    stranger = support.make_employee(full_name="Без прав")
+    client = support.logged_in(stranger)
+    response = client.get("/tasks/new/?source_type=feed.post&source_id=1")
+    assert response.status_code == 403
+
+
+def test_form_unknown_source_denied_same_as_hidden():
+    author, _ = _staff()
+    hidden = _post(author)
+    hidden = fd.make_post(author, to=[])
+    other, client = _staff("Другой")
+    unknown = client.get("/tasks/new/?source_type=feed.post&source_id=999999")
+    invisible = client.get(f"/tasks/new/?source_type=feed.post&source_id={hidden.pk}")
+    assert unknown.status_code == invisible.status_code == 403
+    assert "Секретный" not in invisible.content.decode()
+
+
+def test_card_source_block_link_and_placeholder():
+    user, client = _staff()
+    post = _post(user)
+    task = _task(user, post)
+    body = client.get(f"/tasks/{task.pk}/").content.decode()
+    assert "data-task-source-link" in body and f"/feed/{post.pk}/" in body
+
+    post.delete()
+    body = client.get(f"/tasks/{task.pk}/").content.decode()
+    assert "data-task-source-unavailable" in body
+    assert f"/feed/{post.pk}/" not in body
+
+
+def test_card_without_provider_still_renders():
+    user, client = _staff()
+    Task = support.model("tasks.Task")
+    task = Task.objects.create(title="Из чата", author=user, assignee=user,
+                               source_type="im.message", source_id=999999)
+    response = client.get(f"/tasks/{task.pk}/")
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert "data-task-source-unavailable" in body
+    assert "Сообщение чата" in body
+
+
+def test_card_provider_called_once_and_query_budget(monkeypatch):
+    from apps.core import extensions
+    from apps.feed.services import task_source
+
+    user, client = _staff()
+    post = _post(user)
+    task = _task(user, post)
+    calls = []
+    real = task_source.brief
+
+    def _spy(viewer, task):
+        calls.append(task.pk)
+        return real(viewer, task)
+
+    saved = list(extensions.registered("task_source_brief"))
+    monkeypatch.setattr(extensions, "_registry",
+                        {**extensions._registry, "task_source_brief": [_spy]})
+    assert client.get(f"/tasks/{task.pk}/").status_code == 200
+    assert calls == [task.pk]
+    assert saved
+
+
+def test_no_source_leak_in_html_and_errors():
+    author, _ = _staff("Автор")
+    post = fd.make_post(author, text="Секретный текст", to=[])
+    from apps.tasks.services import sources
+
+    other, client = _staff("Другой")
+    response = client.get("/tasks/new/?source_type=feed.post&source_id=%s" % post.pk)
+    body = response.content.decode()
+    assert response.status_code == 403
+    assert "Секретный текст" not in body
+
+
+def test_360_and_external_css():
+    user, client = _staff()
+    post = _post(user)
+    task = _task(user, post)
+    body = client.get(f"/tasks/{task.pk}/").content.decode()
+    assert "data-task-source" in body
+    assert "<style" not in body

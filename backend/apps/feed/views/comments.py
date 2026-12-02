@@ -60,6 +60,7 @@ def _comments_context(post, request):
         "comments": [_comment_item(c, people, link_staff, viewer_id, like_data,
                                    visibility.viewer(request.user).moderator) for c in all_comments],
         "link_staff": link_staff,
+        "can_create_task": permissions.has_permission(request.user, "tasks.use"),
     }
 
 

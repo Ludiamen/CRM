@@ -13,6 +13,7 @@
   </header>
   <div id="feed-post-{{ post.pk }}-body" class="feed-text">{{ item.body_html }}{% include "feed/_post_body.html" %}</div>
   <div id="feed-post-{{ post.pk }}-files">{% for file in card.files %}{% if not file.comment_id %}{% include "feed/_files.html" with file=file %}{% endif %}{% endfor %}</div>
+  {% if can_create_task %}<a class="btn btn-link btn-sm" data-action="create-task" href="/tasks/new/?source_type=feed.post&source_id={{ post.pk }}">Создать задачу</a>{% endif %}
   {% if post.kind == 'important' %}<div id="feed-post-{{ post.pk }}-imp" data-feed-imp>{% include "feed/_important.html" with opened=opened %}</div>{% endif %}
   {% if post.kind == 'event' %}{% include "feed/_event.html" %}{% endif %}
   <div id="feed-post-{{ post.pk }}-likers">{% include "feed/_likes.html" with liked=card.liked likers=card.likes like_count=card.like_count post=post comment=None %}</div>

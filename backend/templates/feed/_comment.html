@@ -25,5 +25,6 @@
   <div class="feed-comment-body">{{ body_html }}</div>
   <div class="feed-comment-files" data-comment-files="{{ comment.pk }}">{% for file in all_files %}{% if file.comment_id == comment.pk %}{% include "feed/_files.html" with file=file %}{% endif %}{% endfor %}</div>
   {% include "feed/_likes.html" %}
+  {% if can_create_task and not comment.service %}<a class="btn btn-link btn-sm" data-action="create-task" href="/tasks/new/?source_type=feed.comment&source_id={{ comment.pk }}">Создать задачу</a>{% endif %}
   <button type="button" data-action="reply" data-reply-id="{{ comment.author_id }}" data-reply-name="{{ comment.author.full_name }}">Ответить</button>
 </div>

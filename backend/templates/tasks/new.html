@@ -5,6 +5,9 @@
   <header class="page-head"><h1 class="page-title">{% if parent %}Новая подзадача{% else %}Новая задача{% endif %}</h1></header>
   {% if parent %}<p>Родительская задача: <a href="{% url 'tasks:card' parent.pk %}">№{{ parent.pk }} — {{ parent.title }}</a></p>{% endif %}
   {% if ticket %}<section data-task-ticket><h2>Заявка</h2><p><a href="/tickets/{{ ticket.number }}/">№{{ ticket.number }}</a> — {{ ticket.subject }}</p></section>{% endif %}
+  {% if posted.source_type %}<section data-task-source><h2>Источник</h2><p>Название и описание скопированы из источника; при необходимости их можно исправить.</p>
+    {% if error.field == 'source' %}<div class="text-danger" data-error="source" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+  </section>{% endif %}
   <form method="post" action="{% if parent %}{% url 'tasks:subtask_new' parent.pk %}{% else %}/tasks/new/{% endif %}" data-form="task-new" novalidate>
     {% csrf_token %}
     <div class="mb-3">
@@ -51,6 +54,8 @@
     </div>{% endif %}
     <button type="submit" class="btn btn-primary">Создать</button>
     {% if ticket %}<input type="hidden" name="ticket" value="{{ ticket.number }}">{% endif %}
+    {% if posted.source_type %}<input type="hidden" name="source_type" value="{{ posted.source_type }}">
+    <input type="hidden" name="source_id" value="{{ posted.source_id }}">{% endif %}
     <a class="btn btn-outline-secondary" href="{% if parent %}{% url 'tasks:card' parent.pk %}{% else %}/tasks/{% endif %}">Отмена</a>
   </form>
 </div>

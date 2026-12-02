@@ -1,0 +1,4 @@
+{% if task.source_type %}<section class="mt-3" data-task-source>
+  <h2 class="h6">Источник</h2>
+  {% if source %}<a data-task-source-link href="{{ source.path }}">{{ source.label }}</a>{% else %}<span data-task-source-unavailable>{{ source_label }} — источник удалён или недоступен</span>{% endif %}
+</section>{% endif %}

@@ -121,9 +121,23 @@ def tasks_root(request):
 
 @require_POST
 @permissions.require_permission("tasks.use")
-def create(request, ticket_number=None):
+def create(request, ticket_number=None, source_type=None, source_id=None):
     try:
-        if ticket_number is not None:
+        if source_type is not None:
+            from apps.tasks.services import sources
+            from apps.tasks.services.sources import SourceError
+
+            try:
+                task = sources.create(
+                    request.user, source_type, source_id,
+                    title=request.POST.get("title", ""), description=request.POST.get("description", ""),
+                    deadline=_deadline(request.POST.get("deadline")),
+                    assignee=_user(request.POST.get("assignee"), request.user),
+                    members=_people(request), category=_category(request.POST.get("category")),
+                    group=request.POST.get("group") or None)
+            except SourceError as exc:
+                return _form(request, {"field": exc.field, "code": exc.code, "message": exc.message})
+        elif ticket_number is not None:
             from apps.tasks.services.task_links import create_from_ticket
             task = create_from_ticket(
                 request.user, ticket_number, title=request.POST.get("title", ""),

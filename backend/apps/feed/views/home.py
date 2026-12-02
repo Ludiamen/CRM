@@ -106,6 +106,7 @@ def _context(user, flt, result, *, continuation=False):
              "date_from": date_from, "date_to": date_to,
              "filtered": flt != page.parse_filter({}), "more_url": more_url,
              "ws_url": "/ws/feed/?" + urlencode(values), "opened": result.opened,
+             "can_create_task": permissions.has_permission(user, "tasks.use"),
              "event_now": timezone.now()}
 
 

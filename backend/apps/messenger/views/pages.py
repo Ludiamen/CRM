@@ -132,6 +132,8 @@ def message_items(messages, user, chat=None) -> list[dict]:
             "quote": message.quote,
             "quote_text": _quote_text(message.quote),
             "files": list(message.files.all()),
+            "can_create_task": bool(not message.is_system
+                                    and permissions.has_permission(user, "tasks.use")),
         })
     return items
 

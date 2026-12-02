@@ -114,10 +114,27 @@ def test_copy_boundary_values():
     assert len(description) == sources.DESCRIPTION_LIMIT and description.endswith("…")
 
 
-def test_huge_address_stays_within_limit():
-    _, description = sources.copy_fields({"type": "feed.post", "title": "Т", "text": "Текст",
-                                          "path": "/" + "х" * 12_000})
-    assert len(description) <= sources.DESCRIPTION_LIMIT and description.endswith("…")
+def _path_with_absolute_len(length: int) -> str:
+    base = len(sources.absolute("/"))
+    return "/" + "х" * (length - base)
+
+
+def test_huge_address_rejected_not_truncated():
+    with pytest.raises(sources.SourceError) as error:
+        sources.copy_fields({"type": "feed.post", "title": "Т", "text": "Текст",
+                             "path": "/" + "х" * 12_000})
+    assert error.value.code == "source_too_long"
+    with pytest.raises(sources.SourceError):
+        sources.copy_fields({"type": "feed.post", "title": "Т", "text": "Текст",
+                             "path": _path_with_absolute_len(sources.DESCRIPTION_LIMIT - 3)})
+
+
+def test_address_of_maximum_length_kept_whole():
+    _, description = sources.copy_fields({"type": "feed.post", "title": "Т", "text": "б" * 12_000,
+                                          "path": _path_with_absolute_len(sources.DESCRIPTION_LIMIT - 4)})
+    assert len(description) == sources.DESCRIPTION_LIMIT
+    assert description.startswith(sources.absolute(_path_with_absolute_len(sources.DESCRIPTION_LIMIT - 4)))
+    assert description.endswith("…")
 
 
 def test_source_id_boundary_one():

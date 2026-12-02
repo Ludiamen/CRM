@@ -35,10 +35,12 @@ class SourceError(Exception):
         "source_id": "Не указан номер источника",
         "source_unavailable": "Источник удалён или недоступен",
         "source_pdn": "В источнике есть адреса почты или телефоны: задачу из него не поставить",
+        "source_too_long": "Адрес источника слишком длинный для описания задачи",
     }
 
     def __init__(self, code: str):
         self.code = code
+        self.field = code if code in ("source_type", "source_id") else "source"
         self.message = self.MESSAGES[code]
         super().__init__(self.message)
 
@@ -95,12 +97,12 @@ def copy_fields(seed: dict) -> tuple[str, str]:
         title = title[: TITLE_LIMIT - 1].rstrip() + "…"
 
     url = absolute(str(seed.get("path") or ""))
-    if len(url) >= DESCRIPTION_LIMIT:
-        return title, url[: DESCRIPTION_LIMIT - 1].rstrip() + "…"
+    if len(url) > DESCRIPTION_LIMIT - 4:
+        raise SourceError("source_too_long")
     text = str(seed.get("text") or "").strip()
     description = f"{url}\n\n{text}" if text else url
     if len(description) > DESCRIPTION_LIMIT:
-        keep = max(DESCRIPTION_LIMIT - len(url) - 3, 0)
+        keep = DESCRIPTION_LIMIT - len(url) - 3
         description = f"{url}\n\n{text[:keep].rstrip()}…"
     return title, description
 

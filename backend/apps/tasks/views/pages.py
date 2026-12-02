@@ -86,6 +86,7 @@ def card_page(request, task_id):
 
 
 def card_context(request, task):
+    from apps.tasks.services import sources
     from apps.tasks.services.task_links import ticket_for_task
     from apps.tasks.views import time_entries as time_views
 
@@ -110,6 +111,8 @@ def card_context(request, task):
         "columns": plan.columns_of(task.assignee),
         "categories": TaskCategory.objects.all(),
         "ticket": ticket_for_task(request.user, task),
+        "source": sources.brief(request.user, task),
+        "source_label": sources.source_label(task.source_type) if task.source_type else "",
         "workgroups": _workgroups(viewer),
         "card_parts": card.card_parts(request, task),
         **time_views.context(request, task),
@@ -125,9 +128,28 @@ def reminders_of(task):
 @permissions.require_permission("tasks.use")
 def new_page(request):
     ticket_number = request.GET.get("ticket") or request.POST.get("ticket")
+    source_type = (request.GET.get("source_type") or request.POST.get("source_type") or "").strip()
+    source_id = request.GET.get("source_id") or request.POST.get("source_id")
     ticket = None
     seed = None
-    if ticket_number:
+    source = None
+    if ticket_number and source_type:
+        raise PermissionDenied
+    if source_type:
+        from apps.tasks.services import sources
+
+        if source_type not in sources.TASK_SOURCE_TYPES:
+            raise PermissionDenied
+        source = sources.seed(request.user, source_type, source_id)
+        if source is None:
+            raise PermissionDenied
+        try:
+            title, description = sources.copy_fields(source)
+        except sources.SourceError:
+            raise PermissionDenied
+        seed = {"title": title, "description": description, "group": request.GET.get("group", ""),
+                "source_type": source_type, "source_id": str(source_id)}
+    elif ticket_number:
         try:
             ticket_number = int(ticket_number)
         except (TypeError, ValueError):
@@ -140,7 +162,11 @@ def new_page(request):
     if request.method == "POST":
         from apps.tasks.views import actions
 
-        return actions.create(request) if ticket is None else actions.create(request, ticket_number=ticket_number)
+        if ticket is not None:
+            return actions.create(request, ticket_number=ticket_number)
+        if source_type:
+            return actions.create(request, source_type=source_type, source_id=source_id)
+        return actions.create(request)
     from apps.tasks.views import actions
 
     posted = seed or {"group": request.GET.get("group", "")}
@@ -151,6 +177,7 @@ def new_page(request):
         "today": moscow_today().isoformat(),
         "workgroups": _workgroups(request.user),
         "posted": posted, "ticket": ticket,
+        "source": source,
         "flow_hint": actions.flow_hint(request.user, posted.get("group")),
     }
     if request.headers.get("HX-Target") == "task-assignee" and is_fragment(request):
