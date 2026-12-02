@@ -189,6 +189,8 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
     """Подписи журнала задач и чек-листов (CONTRACT-009 10.2, PLAN-017)."""
     labels = importlib.import_module("apps.tasks.audit_labels").audit_labels()
     actions = {
+        "tasks.link_created": "Связь задач создана",
+        "tasks.link_deleted": "Связь задач удалена",
         "tasks.created": "Задача создана",
         "tasks.time_started": "Таймер запущен",
         "tasks.time_stopped": "Таймер остановлен",
@@ -227,6 +229,7 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
         "tasks.flow_distributed": "Задача распределена потоком",
     }
     fields = {
+        "predecessor": "предшественник", "link_type": "тип связи",
         "title": "название", "changed_fields": "изменённые поля",
         "minutes": "минуты", "enabled": "учёт включён", "edited": "правка", "source": "источник",
         "parent_id": "родительская задача",

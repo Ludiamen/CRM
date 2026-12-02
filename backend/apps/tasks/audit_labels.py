@@ -9,6 +9,8 @@ def audit_labels() -> dict:
     """Подписи действий, полей и видов объектов задач."""
     return {
         "actions": {
+            "tasks.link_created": "Связь задач создана",
+            "tasks.link_deleted": "Связь задач удалена",
             "tasks.created": "Задача создана",
             "tasks.time_started": "Таймер запущен",
             "tasks.time_stopped": "Таймер остановлен",
@@ -47,6 +49,8 @@ def audit_labels() -> dict:
             "tasks.flow_distributed": "Задача распределена потоком",
         },
         "fields": {
+            "predecessor": "предшественник",
+            "link_type": "тип связи",
             "title": "название",
             "changed_fields": "изменённые поля",
             "minutes": "минуты",
