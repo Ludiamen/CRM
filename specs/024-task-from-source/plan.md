@@ -6,6 +6,7 @@ id: PLAN-024
 зависит_от: SPEC-024, CONST, REF-MOD-TASK-SOURCE, REF-MOD-TASKS
 основан_на: SPEC-024 sha256:06e36ec2dfca25f7632bc4415053d8f38ef6ccca7e186d6e83d5998fe32fb787
 подпись: Максим | 2026-12-02T21:31+03:00 | sha256:d396c2d9cabbeeebcdf1218142ef956640e5fad17da59626bb1576be9de8f648
+подпись: Максим | 2026-12-03T01:51+03:00 | sha256:501bf1f4182449fbfacc9481379f49edb5a79835fc5fad8da0e1f7d80a6f9d9c
 ---
 
 # План среза 024: задача из записи ленты или сообщения чата
