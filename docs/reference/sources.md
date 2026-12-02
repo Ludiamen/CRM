@@ -2,7 +2,7 @@
 id: REF-SRC
 вид: эталон
 статус: утверждён
-версия: 15
+версия: 16
 зависит_от: SDD-PROCESS
 подпись: Максим | 2026-09-30T08:43+03:00 | sha256:b072d1f3cc0d04b2ac82cfbd9e432e7d90f03ce01c0fbccab60e590c21ab79c5
 подпись: Максим | 2026-10-01T07:09+03:00 | sha256:a526613c9e64e899d71e00936f99a3f3fc00cc582a28931159030d0de08578d0
@@ -21,6 +21,7 @@ id: REF-SRC
 подпись: Максим | 2026-11-30T07:50+03:00 | sha256:998b66696318274d3c54cb5539b240d889b4b8abc0dc7f5f1e54b1226f9bf694
 подпись: Максим | 2026-12-01T13:04+03:00 | sha256:3c551ac87891f48c44227c4c58304eed51137da775ff880d359642e54b5c0aef
 подпись: Максим | 2026-12-01T17:49+03:00 | sha256:462a6250d9a918af90e81fd9701be7d0ffccbf2ac224866b38ff83fd5189f83a
+подпись: Максим | 2026-12-02T08:15+03:00 | sha256:bab5ff9fd5a3b5790afd1278b2f7dbff4ea275281e6cb8f3809b6f024c249478
 ---
 
 # Реестр источников эталона
@@ -79,6 +80,13 @@ id: REF-SRC
   доступа, действия. Файлы прочитаны в локальном дистрибутиве; опорные фразы
   интерфейса сверены дословно. Секретный тип, экстранет, скрам и коллабы
   подтверждены как существующие, но в CAP-49 не входят.
+- **SRC-808…815 добавлены 2026-12-02** (срез 022, CAP-100) по потокам задач:
+  поля и режимы потока, алгоритм очереди, поведение при отсутствии
+  распределителя, права и видимость, поля задачи из потока, уведомления и
+  пороги, список и карточка, связь с шаблоном. Файлы и диапазоны открыты
+  в локальном дистрибутиве; дословные цитаты интерфейса отмечены в опорной
+  фразе, смысловые пересказы кода проверены по указанным строкам.
+  SRC-351 остаётся опорой для трёх режимов распределения.
 - **SRC-395…399 добавлены 2026-12-01** (срез 020, CAP-48) по отчёту
   «Эффективность»: сводные тексты и счётчики, фильтр и пресеты периода, правило
   доступа «сам сотрудник, администратор или руководитель по цепочке», списки
@@ -279,6 +287,14 @@ id: REF-SRC
 | SRC-805 | Рабочие группы: настройки функционала группы (форум, сообщения, микроблоги, фотогалерея, файлы, календарь, задачи, поиск), включение по умолчанию, уровни доступа «Только владелец группы», «Владелец группы и модераторы группы», «Все члены группы» | socialnetwork/lang/ru/options.php:2–38 | коробка | 2026-12-01 | «Разрешить функционал задач для групп»; «Только владелец группы»; «Владелец группы и модераторы группы»; «Все члены группы» |
 | SRC-806 | Рабочие группы: действия списка и карточки — «Открыть», «Редактировать», «Удалить», «Добавить в архив», «Вернуть из архива», «Вступить», «Выйти», «Отменить запрос» | socialnetwork/lang/ru/lib/helper/ui/grid/workgroup/actions.php:2–33 | коробка | 2026-12-01 | «Редактировать группу»; «Добавить в архив»; «Вернуть из архива»; «Вступить»; «Выйти» |
 | SRC-807 | Рабочие группы: отдельные страницы «Участники группы» и «Модераторы группы»; отказ без прав просмотра | socialnetwork/install/components/bitrix/socialnetwork.group_users/lang/ru/component.php:2–9; socialnetwork/install/components/bitrix/socialnetwork.group_mods/lang/ru/component.php:2–8 | коробка | 2026-12-01 | «Участники группы»; «Модераторы группы» |
+| SRC-808 | Задачи: поток — поля: название, описание, создатель, владелец (администратор потока), проект (обязательное поле), шаблон, плановое время выполнения, тип распределения, эффективность, активность | tasks/lib/Flow/Internal/FlowTable.php:71–110 | коробка | 2026-12-02 | «GROUP_ID»; «TEMPLATE_ID»; «PLANNED_COMPLETION_TIME»; «DISTRIBUTION_TYPE» |
+| SRC-809 | Задачи: поток, режим «по очереди» — следующий выбирается после последнего назначенного, отсутствующие пропускаются, кольцо хранится с сортировкой; если кандидатов нет, вызывается миграция на ручное распределение | tasks/lib/Flow/Responsible/Distributor/QueueDistributorStrategy.php:24–38; tasks/lib/Flow/Responsible/ResponsibleQueue/ResponsibleQueueService.php:32–62,65–80,92–112; tasks/lib/Flow/Internal/FlowResponsibleQueueTable.php:40–50 | коробка | 2026-12-02 | «getNextResponsibleId»; «getUserIdsAfterSpecificUser»; «isUserAbsent» |
+| SRC-810 | Задачи: поток — ручной режим (выбранный распределитель; при его отсутствии задачи идут владельцу, миграция сохраняет режим «вручную» и назначает нового распределителя), самостоятельный (новую задачу и задачу в ожидании, добавленную в поток, получает создатель; иначе сохраняется текущий исполнитель, а явно переданный может заменить его), автоматический (активный, не отсутствующий исполнитель, отличный от создателя; затем активный, не отсутствующий владелец; затем создатель или администратор) | tasks/lib/Flow/Distribution/FlowDistributionType.php:7–10; tasks/lib/Flow/Responsible/Distributor/ManualDistributorStrategy.php:18–45; tasks/lib/Flow/Migration/Strategy/Type/MigrateToManual/AbstractMigrateToManual.php:45–50; tasks/lib/Flow/Responsible/Distributor/HimselfDistributorStrategy.php:13–37; tasks/lib/Flow/Responsible/Distributor/ImmutableDistributorStrategy.php:15–53 | коробка | 2026-12-02 | «MANUALLY»; «HIMSELF»; «IMMUTABLE»; «getActiveUserOrAdminId» |
+| SRC-811 | Задачи: доступ к потоку — создание по отдельному праву FLOW_CREATE, администратор всегда; чтение администратору, участнику, сотруднику подразделения и при отметке «для всех» (кроме экстранет); изменение и удаление администратору, владельцу или создателю | tasks/lib/Flow/Access/Rule/FlowCreateRule.php:15–52; tasks/lib/Flow/Access/Rule/FlowReadRule.php:15–50; tasks/lib/Flow/Access/Rule/FlowUpdateRule.php:15–40; tasks/lib/Flow/Access/Rule/FlowDeleteRule.php:15–40; tasks/lib/Flow/Access/FlowModel.php:105–193 | коробка | 2026-12-02 | «FLOW_CREATE»; «isExtranet»; «isForAll» |
+| SRC-812 | Задачи: поток задаёт исполнителя; для новой задачи или добавленной в поток ставит крайний срок от планового времени с учётом рабочих часов и пропуска выходных, проект, проверку постановщиком и право менять срок; неактивный поток исключает входной FLOW_ID из изменяемых полей и не выполняет дальнейшие подстановки; календарный расчёт срока — отдельная функция | tasks/lib/Flow/Control/Task/Field/FlowFieldHandler.php:47–80,109–143 | коробка | 2026-12-02 | «RESPONSIBLE_ID»; «DEADLINE»; «GROUP_ID»; «TASK_CONTROL»; «ALLOW_CHANGE_DEADLINE»; «getDeadlineMatchWorkTime» |
+| SRC-813 | Задачи: уведомления потока — половина срока ответственному; начальные пороги пресетов 10 задач в очереди, 5 в работе, эффективность 70; пустая очередь или все отсутствуют, смена или отсутствие ручного распределителя, «задачу не взяли»; обработчики читают текущий порог из настроек, отправка зависит от интеграции | tasks/lib/Flow/Notification/Presets.php:18–106; tasks/lib/Flow/Notification/Command/NotifyAboutSlowQueueCommandHandler.php:35–59; tasks/lib/Flow/Notification/Command/NotifyAboutBusyResponsibleCommandHandler.php:35–59; tasks/install/js/tasks/flow/edit-form/lang/ru/config.php:49–52; tasks/lang/ru/lib/integration/bizproc/document/flow.php:4–16 | коробка | 2026-12-02 | «When::SLOW_QUEUE, 10»; «When::BUSY_RESPONSIBLE, 5»; «When::SLOW_EFFICIENCY, 70» |
+| SRC-814 | Задачи: список и карточка потока — колонки «Эффективность», «В ожидании», «В работе», «Завершены», «Мои задачи», «Активность», «Администратор потока», «Аналитика»; карточка показывает владельца, администратора, команду и проект, действие «Создать задачу» | tasks/lib/Flow/Grid/Column/Efficiency.php; tasks/lib/Flow/Grid/Column/Pending.php; tasks/lib/Flow/Grid/Column/AtWork.php; tasks/lib/Flow/Grid/Column/Completed.php; tasks/lib/Flow/Grid/Column/MyTasks.php; tasks/lib/Flow/Grid/Column/Activity.php; tasks/lib/Flow/Grid/Column/Owner.php; tasks/lib/Flow/Grid/Column/BIAnalytics.php; tasks/lang/ru/lib/Flow/Grid/Column/Efficiency.php:2–3; tasks/lang/ru/lib/Flow/Grid/Column/Pending.php:1–2; tasks/lang/ru/lib/Flow/Grid/Column/AtWork.php:1–2; tasks/lang/ru/lib/Flow/Grid/Column/Completed.php:1–2; tasks/lang/ru/lib/Flow/Grid/Column/MyTasks.php:1–2; tasks/lang/ru/lib/Flow/Grid/Column/Activity.php:2; tasks/lang/ru/lib/Flow/Grid/Column/Owner.php:1–2; tasks/lang/ru/lib/Flow/Grid/Column/BIAnalytics.php:1–3; tasks/install/components/bitrix/tasks.flow.list/lang/ru/class.php:2–5; tasks/install/js/tasks/flow/view-form/lang/ru/config.php:4–9 | коробка | 2026-12-02 | «Эффективность»; «Администратор потока»; «Команда потока:»; «Создать задачу» |
+| SRC-815 | Задачи: настройки потока — кто может добавлять задачи, время на выполнение, пропуск выходных и праздников, «создавать задачи только по шаблону» с выбором шаблона, право исполнителя менять срок, проверка постановщиком, администратор потока; подсказка об автоматическом создании проекта; шаблон проверяется при сохранении | tasks/install/js/tasks/flow/edit-form/lang/ru/config.php:19–67; tasks/lib/Flow/Control/Middleware/Implementation/TemplateMiddleware.php:23–67 | коробка | 2026-12-02 | «Время на выполнение задачи»; «Создавать задачи только по шаблону»; «Шаблон для задач в потоке»; «он будет создан автоматически» |
 
 ## Снимки экранов тестового портала
 
