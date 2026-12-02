@@ -1,5 +1,6 @@
 """Модели рабочих групп и проектов (срез 021; CAP-49, SPEC-021)."""
-from django.core.validators import MaxLengthValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
@@ -74,6 +75,52 @@ class GroupMember(models.Model):
             models.CheckConstraint(condition=Q(role__in=["owner", "moderator", "member"]),
                                    name="groups_member_role"),
         ]
+
+
+class TaskFlow(models.Model):
+    """Настройка распределения новых задач группы (срез 022)."""
+
+    class Mode(models.TextChoices):
+        QUEUE = "queue", "По очереди"
+        MANUAL = "manual", "Вручную"
+
+    group = models.OneToOneField(Group, on_delete=models.CASCADE, related_name="flow")
+    mode = models.CharField("режим", max_length=6, choices=Mode.choices, default=Mode.QUEUE)
+    enabled = models.BooleanField("включён", default=False)
+    workdays = models.PositiveSmallIntegerField(
+        "рабочие дни", validators=[MinValueValidator(1), MaxValueValidator(365)])
+    manual_distributor = models.ForeignKey("core.User", on_delete=models.PROTECT,
+                                           null=True, blank=True)
+    last_assignee = models.ForeignKey("core.User", on_delete=models.SET_NULL,
+                                      null=True, blank=True, related_name="+")
+    updated_by = models.ForeignKey("core.User", on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(default=now)
+    updated_at = models.DateTimeField(default=now)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(workdays__gte=1, workdays__lte=365),
+                name="groups_flow_workdays_range"),
+            models.CheckConstraint(
+                condition=Q(enabled=False) | ~Q(mode="manual")
+                | Q(manual_distributor__isnull=False),
+                name="groups_flow_manual_distributor"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.enabled and self.mode == self.Mode.MANUAL and not self.manual_distributor_id:
+            raise ValidationError({"manual_distributor": "Выберите распределителя."})
+        if self.manual_distributor_id and self.group_id:
+            members = GroupMember.objects.using(self._state.db or "default")
+            if not members.filter(group_id=self.group_id, user_id=self.manual_distributor_id,
+                                  user__state="active").exists():
+                raise ValidationError({
+                    "manual_distributor": "Распределитель должен быть действующим участником группы.",
+                })
 
 
 class GroupInvite(models.Model):

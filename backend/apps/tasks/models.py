@@ -127,10 +127,15 @@ class TaskTemplate(models.Model):
     category = models.ForeignKey(TaskCategory, on_delete=models.SET_NULL, null=True, blank=True)
     checklist_data = models.JSONField(default=list, blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    group = models.ForeignKey("groups.Group", on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="task_templates")
 
     class Meta:
         default_permissions = ()
-        indexes = [models.Index(fields=["owner", "deleted_at"], name="tasks_template_owner_deleted")]
+        indexes = [
+            models.Index(fields=["owner", "deleted_at"], name="tasks_template_owner_deleted"),
+            models.Index(fields=["group"], name="tasks_template_group"),
+        ]
 
 
 class TaskTemplateMember(models.Model):
