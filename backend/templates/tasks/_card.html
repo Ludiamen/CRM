@@ -91,7 +91,7 @@
     <button class="btn btn-outline-primary" type="submit">Категория</button>
   </form>
   {% else %}
-  <p data-task-field="description">{{ task.description }}</p>
+  <p data-task-field="description">{{ task.description|urlize|linebreaksbr }}</p>
   {% endif %}
 
   <section class="mt-3" aria-label="Напоминания">

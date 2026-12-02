@@ -68,7 +68,9 @@ def test_ticket_and_source_conflict():
 
 def test_invalid_source_pair_rejected():
     user, client = _staff()
+    post = _post(user)
     assert client.get("/tasks/new/?source_type=feed.post").status_code == 403
+    assert client.get(f"/tasks/new/?source_id={post.pk}").status_code == 403
     assert client.get("/tasks/new/?source_type=feed.unknown&source_id=1").status_code == 403
     assert client.get("/tasks/new/?source_type=feed.post&source_id=abc").status_code == 403
 
@@ -193,6 +195,87 @@ def test_feed_live_classes_split_by_tasks_use():
     assert classes == {("reader", True, False), ("reader", True, True)}
 
 
+def test_post_via_query_string_keeps_source_after_error():
+    user, client = _staff()
+    post = _post(user)
+    response = client.post(f"/tasks/new/?source_type=feed.post&source_id={post.pk}",
+                           {"title": "", "description": "Описание", "assignee": str(user.pk)})
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert 'name="source_type"' in body and f'value="{post.pk}"' in body
+
+
+def test_card_description_has_clickable_source_url():
+    from apps.tasks.services import sources
+
+    owner, _ = _staff("Автор")
+    worker, _ = _staff("Исполнитель")
+    viewer, client = _staff("Соисполнитель")
+    Task = support.model("tasks.Task")
+    TaskMember = support.model("tasks.TaskMember")
+    url = sources.absolute("/feed/1/")
+    task = Task.objects.create(title="С источником", description=f"{url}\n\nТекст",
+                               author=owner, assignee=worker)
+    TaskMember.objects.create(task=task, user=viewer, role="coexecutor")
+    body = client.get(f"/tasks/{task.pk}/").content.decode()
+    assert f'href="{url}"' in body
+
+
+def test_card_without_providers_shows_placeholder():
+    from apps.core import extensions
+
+    user, client = _staff()
+    post = _post(user)
+    task = _task(user, post)
+    saved = {point: list(extensions.registered(point)) for point in
+             ("task_source_seed", "task_source_brief")}
+    try:
+        for point in saved:
+            extensions._registry[point] = []
+        body = client.get(f"/tasks/{task.pk}/").content.decode()
+    finally:
+        for point, funcs in saved.items():
+            extensions._registry[point] = funcs
+    assert "data-task-source-unavailable" in body
+
+
+def test_live_delivered_frame_per_tasks_use():
+    from apps.feed.services.live import variant_key as feed_key
+    from apps.messenger.consumers import MessengerConsumer
+    from apps.messenger.services.live import variant_key as chat_key
+
+    reader = MessengerConsumer()
+    reader.user_id = 1
+    reader.link_staff = False
+    reader.can_create_task = False
+    event = {"owner": 2, "variants": {"reader:0": "plain", "reader:0:1": "with-task"}}
+    assert reader._variant(event) == "plain"
+    reader.can_create_task = True
+    assert reader._variant(event) == "with-task"
+
+    assert chat_key("reader", False, False) == "reader:0"
+    assert chat_key("reader", False, True) == "reader:0:1"
+    assert feed_key("reader", True, False) == "reader:1"
+    assert feed_key("reader", True, True) == "reader:1:1"
+
+
+def test_card_query_count_constant_at_1_and_100_sources():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    user, client = _staff()
+    post = _post(user)
+    first = _task(user, post)
+    client.get(f"/tasks/{first.pk}/")
+    with CaptureQueriesContext(connection) as one:
+        client.get(f"/tasks/{first.pk}/")
+    for index in range(99):
+        _task(user, post)
+    with CaptureQueriesContext(connection) as hundred:
+        client.get(f"/tasks/{first.pk}/")
+    assert len(hundred.captured_queries) - len(one.captured_queries) <= 1
+
+
 def test_360_and_external_css():
     user, client = _staff()
     post = _post(user)
@@ -200,3 +283,4 @@ def test_360_and_external_css():
     body = client.get(f"/tasks/{task.pk}/").content.decode()
     assert "data-task-source" in body
     assert "<style" not in body
+    assert 'style="' not in body

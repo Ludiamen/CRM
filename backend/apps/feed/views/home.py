@@ -228,6 +228,7 @@ def new(request):
         "newest": newest,
         "reload_url": reload_url,
         "badge_oob": is_hx,
+        "can_create_task": permissions.has_permission(request.user, "tasks.use"),
     }
     if is_hx:
         context["count"] = unread.count(request.user, now=now)

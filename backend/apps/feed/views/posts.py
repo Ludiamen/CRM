@@ -343,6 +343,7 @@ def edit_post(request, post_id):
             return redirect(f"/feed/{post.pk}/")
         item = _post_item(request.user, post)
         context = {"item": item, "link_staff": item["link_staff"], "is_moderator": item["is_moderator"],
+                   "can_create_task": permissions.has_permission(request.user, "tasks.use"),
                    "opened": timezone.now(), "event_now": timezone.now()}
         return render(request, "feed/_post.html", context)
     context = edit_form_context(request.user, post, data=data, error=error, found=found)

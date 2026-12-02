@@ -5,7 +5,7 @@
   <header class="page-head"><h1 class="page-title">{% if parent %}Новая подзадача{% else %}Новая задача{% endif %}</h1></header>
   {% if parent %}<p>Родительская задача: <a href="{% url 'tasks:card' parent.pk %}">№{{ parent.pk }} — {{ parent.title }}</a></p>{% endif %}
   {% if ticket %}<section data-task-ticket><h2>Заявка</h2><p><a href="/tickets/{{ ticket.number }}/">№{{ ticket.number }}</a> — {{ ticket.subject }}</p></section>{% endif %}
-  {% if posted.source_type %}<section data-task-source><h2>Источник</h2><p>Название и описание скопированы из источника; при необходимости их можно исправить.</p>
+  {% if source_type or posted.source_type %}<section data-task-source><h2>Источник</h2><p>Название и описание скопированы из источника; при необходимости их можно исправить.</p>
     {% if error.field == 'source' %}<div class="text-danger" data-error="source" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
   </section>{% endif %}
   <form method="post" action="{% if parent %}{% url 'tasks:subtask_new' parent.pk %}{% else %}/tasks/new/{% endif %}" data-form="task-new" novalidate>
@@ -31,7 +31,7 @@
     <div class="mb-3">
       <label class="form-label" for="id_members">Соисполнители</label>
       <select class="form-select" id="id_members" name="members" multiple data-task-field="members">
-        {% for person in people %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}
+        {% for person in people %}<option value="{{ person.pk }}"{% if person.pk|stringformat:"s" in selected_members %} selected{% endif %}>{{ person.full_name }}</option>{% endfor %}
       </select>
       {% if error.field == 'members' %}<div class="text-danger" data-error="members" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
     </div>
@@ -48,14 +48,14 @@
       <label class="form-label" for="id_category">Категория</label>
       <select class="form-select" id="id_category" name="category" data-task-field="category">
         <option value="">Без категории</option>
-        {% for category in categories %}<option value="{{ category.pk }}">{{ category.title }}</option>{% endfor %}
+        {% for category in categories %}<option value="{{ category.pk }}"{% if category.pk|stringformat:"s" == selected_category|stringformat:"s" %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
       </select>
       {% if error.field == 'category' %}<div class="text-danger" data-error="category" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
     </div>{% endif %}
     <button type="submit" class="btn btn-primary">Создать</button>
     {% if ticket %}<input type="hidden" name="ticket" value="{{ ticket.number }}">{% endif %}
-    {% if posted.source_type %}<input type="hidden" name="source_type" value="{{ posted.source_type }}">
-    <input type="hidden" name="source_id" value="{{ posted.source_id }}">{% endif %}
+    {% if source_type or posted.source_type %}<input type="hidden" name="source_type" value="{% firstof source_type posted.source_type %}">
+    <input type="hidden" name="source_id" value="{% firstof source_id posted.source_id %}">{% endif %}
     <a class="btn btn-outline-secondary" href="{% if parent %}{% url 'tasks:card' parent.pk %}{% else %}/tasks/{% endif %}">Отмена</a>
   </form>
 </div>

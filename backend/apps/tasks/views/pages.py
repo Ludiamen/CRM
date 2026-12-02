@@ -135,6 +135,12 @@ def new_page(request):
     source = None
     if ticket_number and source_type:
         raise PermissionDenied
+    if bool(source_type) != bool(source_id):
+        raise PermissionDenied
+    if request.method == "POST" and source_type:
+        from apps.tasks.views import actions
+
+        return actions.create(request, source_type=source_type, source_id=source_id)
     if source_type:
         from apps.tasks.services import sources
 
