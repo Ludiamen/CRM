@@ -8,7 +8,7 @@ from apps.core.services import permissions
 from apps.core.views.common import render_page
 from apps.core.widgets import parse_date
 from apps.groups.models import Group, GroupInvite, GroupRequest
-from apps.groups.services import access, groups as group_service, members
+from apps.groups.services import access, flow, groups as group_service, members
 from apps.groups.services.groups import GroupError
 from apps.groups.services import tasks as group_tasks
 
@@ -102,6 +102,8 @@ def _card_context(request, group):
         tasks = list(group_tasks.visible_tasks(user, group))
     return {
         "group": group, "full": full, "role": role, "invite": invite, "request_row": request_row,
+        "flow_settings": flow.settings_for(group) if full else None,
+        "flow_distributors": group.members.filter(user__state="active").select_related("user").order_by("user__full_name", "user_id") if full else [],
         "can_request": access.can_request(user, group),
         "members": group.members.select_related("user").order_by("role", "user__full_name", "pk") if full else [],
         "tasks": tasks,
@@ -123,6 +125,29 @@ def group_card(request, group_id):
     if not access.can_view_card(request.user, group):
         raise Http404
     return render_page(request, "groups/card.html", _card_context(request, group))
+
+
+@require_POST
+@permissions.require_permission("groups.use")
+def group_flow(request, group_id):
+    group = _group_or_404(group_id)
+    if not access.can_view(request.user, group):
+        raise Http404
+    try:
+        expected = request.POST.get("updated_at", "")
+        if request.POST.get("action") == "save":
+            flow.save(request.user, group, mode=request.POST.get("mode"),
+                      workdays=request.POST.get("workdays"),
+                      distributor=request.POST.get("distributor") or None,
+                      expected_updated_at=expected)
+        elif request.POST.get("action") == "disable":
+            flow.disable(request.user, group, expected_updated_at=expected)
+        else:
+            raise GroupError("flow_action_invalid", "action", "Неизвестное действие")
+    except GroupError as exc:
+        return render_page(request, "groups/card.html", {
+            **_card_context(request, group), "flow_error": _error(exc), "flow_posted": request.POST})
+    return redirect(f"/groups/{group.pk}/")
 
 
 @require_http_methods(["GET", "POST"])

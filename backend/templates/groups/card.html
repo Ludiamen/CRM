@@ -46,6 +46,7 @@
     {% endif %}
     {% if group.kind == "project" and group.deadline %}<p data-group-deadline>Срок: {{ group.deadline|date:"d.m.Y" }}</p>{% endif %}
     <p data-group-owner>Владелец: {{ group.owner.full_name }}</p>
+    {% include "groups/_flow.html" %}
     <section aria-labelledby="group-members">
       <h2 class="h5" id="group-members">Участники</h2>
       <ul class="groups-members">

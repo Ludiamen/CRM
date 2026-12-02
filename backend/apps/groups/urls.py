@@ -11,4 +11,5 @@ urlpatterns = [
     path("groups/<int:group_id>/", views.group_card, name="card"),
     path("groups/<int:group_id>/edit/", views.group_edit, name="edit"),
     path("groups/<int:group_id>/action/", views.group_action, name="action"),
+    path("groups/<int:group_id>/flow/", views.group_flow, name="flow"),
 ]

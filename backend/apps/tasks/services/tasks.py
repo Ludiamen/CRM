@@ -162,6 +162,10 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
     task.flow_fallback = fallback
     audit.record("tasks.created", actor=actor, object_type="tasks.task", object_id=task.pk,
                  after={"title": task.title, "assignee": assignee.full_name, "deadline": _iso(task.deadline)})
+    if flow_authorized:
+        audit.record("tasks.flow_distributed", actor=actor, object_type="tasks.task", object_id=task.pk,
+                     after={"group": group.pk, "mode": settings.mode,
+                            "assignee": assignee.pk, "fallback": fallback})
     from . import events as task_events
 
     task_events.task_created(task)

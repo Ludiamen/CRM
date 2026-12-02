@@ -1,0 +1,9 @@
+{% if flow_hint %}
+<p class="form-text" role="status" data-flow-hint>Исполнителя назначит поток</p>
+{% else %}
+<label class="form-label" for="id_assignee">Исполнитель</label>
+<select class="form-select" id="id_assignee" name="assignee" data-task-field="assignee">
+  {% for person in people %}<option value="{{ person.pk }}"{% if person.pk == assignee.pk %} selected{% endif %}>{{ person.full_name }}</option>{% endfor %}
+</select>
+{% endif %}
+{% if error.field == 'assignee' %}<div class="text-danger" data-error="assignee" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}

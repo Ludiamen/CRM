@@ -1,0 +1,50 @@
+<section class="group-flow mt-3 mb-3" aria-labelledby="group-flow-title" data-group-flow>
+  <h2 class="h5" id="group-flow-title">Поток</h2>
+  {% with flow=flow_settings.flow %}
+  <dl class="group-flow-summary">
+    <dt>Состояние</dt><dd>{% if flow.enabled %}Включён{% else %}Выключен{% endif %}{% if group.archived_at %} (группа в архиве){% endif %}</dd>
+    <dt>Режим</dt><dd>{{ flow.get_mode_display|default:"По очереди" }}</dd>
+    <dt>Срок, рабочих дней</dt><dd>{{ flow.workdays|default:"—" }}</dd>
+    {% if flow.mode == "manual" %}
+    <dt>Распределитель</dt><dd>{{ flow.manual_distributor.full_name|default:"Не выбран" }}</dd>
+    {% endif %}
+    <dt>Следующий</dt><dd>{{ flow_settings.next.full_name|default:"—" }}</dd>
+    <dt>Последний назначенный</dt><dd>{{ flow.last_assignee.full_name|default:"—" }}</dd>
+  </dl>
+  {% if flow.mode != "manual" %}
+  <h3 class="h6">Очередь</h3>
+  <ol class="group-flow-queue">{% for member in flow_settings.queue %}
+    <li>{{ member.user.full_name }}</li>
+    {% empty %}<li>Очередь пуста — резерв: владелец группы</li>{% endfor %}
+  </ol>
+  {% endif %}
+  {% if flow_error %}<p role="alert" class="text-danger" data-error="{{ flow_error.field }}" data-code="{{ flow_error.code }}">{{ flow_error.message }}</p>{% endif %}
+  {% if can_manage and not group.archived_at %}
+  <form method="post" action="/groups/{{ group.pk }}/flow/" class="group-flow-form" data-flow-form
+        x-data="{ mode: '{% if flow_posted %}{{ flow_posted.mode|escapejs }}{% else %}{{ flow.mode|default:'queue' }}{% endif %}' }">
+    {% csrf_token %}
+    <input type="hidden" name="updated_at" value="{{ flow.updated_at|date:'c' }}">
+    <label class="form-label" for="flow-mode">Режим
+      <select class="form-select" id="flow-mode" name="mode" x-model="mode">
+        <option value="queue"{% if flow_posted.mode == "queue" or not flow_posted and flow.mode != "manual" %} selected{% endif %}>По очереди</option>
+        <option value="manual"{% if flow_posted.mode == "manual" or not flow_posted and flow.mode == "manual" %} selected{% endif %}>Вручную</option>
+      </select>
+    </label>
+    <label class="form-label" for="flow-workdays">Срок, рабочих дней
+      <input class="form-control" id="flow-workdays" name="workdays" type="number" min="1" max="365" required
+             value="{% if flow_posted %}{{ flow_posted.workdays }}{% else %}{{ flow.workdays|default:'3' }}{% endif %}">
+    </label>
+    <label class="form-label" for="flow-distributor" x-show="mode === 'manual'">Распределитель (для ручного режима)
+      <select class="form-select" id="flow-distributor" name="distributor" x-bind:disabled="mode !== 'manual'">
+        <option value="">Не выбран</option>
+        {% for member in flow_distributors %}<option value="{{ member.user_id }}"{% if flow_posted.distributor|stringformat:"s" == member.user_id|stringformat:"s" or not flow_posted and flow.manual_distributor_id == member.user_id %} selected{% endif %}>{{ member.user.full_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="group-flow-buttons">
+      <button class="btn btn-primary" name="action" value="save">{% if flow.enabled %}Сохранить поток{% else %}Включить поток{% endif %}</button>
+      {% if flow.enabled %}<button class="btn btn-outline-secondary" name="action" value="disable" formnovalidate>Выключить поток</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+  {% endwith %}
+</section>

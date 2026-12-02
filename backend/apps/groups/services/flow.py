@@ -2,6 +2,7 @@
 from django.db import transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from apps.core.models import UserState
 from apps.core.services import audit
@@ -37,7 +38,7 @@ def active_member(group, user):
 
 def settings_for(group):
     """Снимок настроек для карточки; чтение не расходует очередь."""
-    row = TaskFlow.objects.filter(group=group).first()
+    row = TaskFlow.objects.select_related("manual_distributor", "last_assignee").filter(group=group).first()
     queue = list(queue_for(group))
     next_user = None
     if row:
@@ -62,7 +63,10 @@ def validate(actor, group, mode, workdays, distributor):
         days = 0
     if isinstance(workdays, bool) or str(days) != str(workdays) or not 1 <= days <= 365:
         raise GroupError("flow_workdays_invalid", "workdays", "Рабочие дни — от 1 до 365")
-    user = active_member(group, distributor) if distributor not in (None, "") else None
+    try:
+        user = active_member(group, distributor) if distributor not in (None, "") else None
+    except (ValueError, TypeError, OverflowError):
+        user = None
     if (distributor not in (None, "") and user is None) or (mode == TaskFlow.Mode.MANUAL and user is None):
         raise GroupError("flow_distributor_invalid", "distributor", "Выберите действующего участника группы")
     return days, user
@@ -73,12 +77,26 @@ def _state(row):
             "distributor": row.manual_distributor_id}
 
 
+def _check_version(row, expected):
+    """None — внутренний вызов без формы; пустая строка — потока ещё нет."""
+    if expected is None:
+        return
+    try:
+        stamp = parse_datetime(expected) if isinstance(expected, str) and expected else None
+    except ValueError:
+        stamp = None
+    if (row is None and expected == "") or (row is not None and stamp == row.updated_at):
+        return
+    raise GroupError("flow_stale", "updated_at", "Состояние формы устарело. Обновите страницу.")
+
+
 @transaction.atomic
-def save(actor, group, *, mode, workdays, distributor=None, enabled=True):
+def save(actor, group, *, mode, workdays, distributor=None, enabled=True, expected_updated_at=None):
     _advisory(True)
     group = _locked(group.pk)
     days, user = validate(actor, group, mode, workdays, distributor)
     row = TaskFlow.objects.select_for_update().filter(group=group).first()
+    _check_version(row, expected_updated_at)
     before = _state(row) if row else {}
     after = {"enabled": bool(enabled), "mode": mode, "workdays": days,
              "distributor": user.pk if user else None}
@@ -98,13 +116,14 @@ def save(actor, group, *, mode, workdays, distributor=None, enabled=True):
 
 
 @transaction.atomic
-def disable(actor, group):
+def disable(actor, group, *, expected_updated_at=None):
     _advisory(True)
     group = _locked(group.pk)
     _require_active(group)
     if not access.can_manage_members(actor, group):
         raise GroupError("flow_forbidden", "group", "Настраивать поток может владелец или модератор")
     row = TaskFlow.objects.select_for_update().filter(group=group).first()
+    _check_version(row, expected_updated_at)
     if row is None or not row.enabled:
         return row
     before = _state(row)

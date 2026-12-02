@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.core.services import permissions
-from apps.core.views.common import render_page
+from apps.core.views.common import is_fragment, render_page
 from apps.core.models import User
 from apps.core.widgets import moscow_today
 from apps.tasks.models import Task, TaskCategory
@@ -98,6 +98,7 @@ def card_context(request, task):
         "comments": task.comments.select_related("author").order_by("created_at", "pk"),
         "reminders": reminders_of(task),
         "can_edit": can_edit,
+        "people": User.objects.exclude(state="dismissed").order_by("full_name", "pk"),
         "can_mark_checklist": can_edit or viewer.pk == task.assignee_id,
         "checklists": task.checklists.order_by("pk").prefetch_related("items"),
         "parent_task": parent,
@@ -139,15 +140,21 @@ def new_page(request):
         from apps.tasks.views import actions
 
         return actions.create(request) if ticket is None else actions.create(request, ticket_number=ticket_number)
-    posted = seed or {}
-    return render_page(request, "tasks/new.html", {
+    from apps.tasks.views import actions
+
+    posted = seed or {"group": request.GET.get("group", "")}
+    context = {
         "assignee": posted.get("assignee") or request.user,
         "people": User.objects.exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": TaskCategory.objects.order_by("position", "pk"),
         "today": moscow_today().isoformat(),
         "workgroups": _workgroups(request.user),
         "posted": posted, "ticket": ticket,
-    })
+        "flow_hint": actions.flow_hint(request.user, posted.get("group")),
+    }
+    if request.headers.get("HX-Target") == "task-assignee" and is_fragment(request):
+        return render_page(request, "tasks/_assignee.html", context)
+    return render_page(request, "tasks/new.html", context)
 
 
 @require_GET

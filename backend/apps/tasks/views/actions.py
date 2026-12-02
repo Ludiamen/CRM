@@ -74,6 +74,21 @@ def _people(request):
     return [user for user in (_user(value) for value in request.POST.getlist("members")) if user is not None]
 
 
+def flow_hint(user, group_id):
+    """Подсказка только для доступной группы; сервер создания проверяет её заново."""
+    from apps.groups.services import flow
+
+    try:
+        group_id = int(group_id)
+    except (ValueError, TypeError, OverflowError):
+        return False
+    group = _workgroups(user).filter(pk=group_id).first()
+    if group is None:
+        return False
+    row = flow.settings_for(group)["flow"]
+    return bool(row and row.enabled)
+
+
 def _form(request, error=None, task=None, ticket=None, parent=None):
     from apps.core.models import User as People
     from apps.tasks.models import TaskCategory as Categories
@@ -89,6 +104,7 @@ def _form(request, error=None, task=None, ticket=None, parent=None):
         "error": error,
         "ticket": ticket,
         "parent": parent,
+        "flow_hint": task is None and flow_hint(request.user, request.POST.get("group")),
     }
     return render_page(request, "tasks/new.html" if task is None else "tasks/card.html", context, status=200)
 

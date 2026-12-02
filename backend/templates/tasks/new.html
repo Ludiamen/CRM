@@ -22,12 +22,8 @@
       <input class="form-control" id="id_deadline" name="deadline" type="text" data-datefield-input inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ posted.deadline|default:'' }}" data-task-field="deadline">
       {% if error.field == 'deadline' %}<div class="text-danger" data-error="deadline" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
     </div>
-    <div class="mb-3">
-      <label class="form-label" for="id_assignee">Исполнитель</label>
-      <select class="form-select" id="id_assignee" name="assignee" data-task-field="assignee">
-        {% for person in people %}<option value="{{ person.pk }}"{% if person.pk == assignee.pk %} selected{% endif %}>{{ person.full_name }}</option>{% endfor %}
-      </select>
-      {% if error.field == 'assignee' %}<div class="text-danger" data-error="assignee" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+    <div class="mb-3" id="task-assignee">
+      {% include "tasks/_assignee.html" %}
     </div>
     <div class="mb-3">
       <label class="form-label" for="id_members">Соисполнители</label>
@@ -38,7 +34,8 @@
     </div>
     {% if not parent %}<div class="mb-3">
       <label class="form-label" for="id_group">Группа</label>
-      <select class="form-select" id="id_group" name="group" data-task-field="group">
+      <select class="form-select" id="id_group" name="group" data-task-field="group"
+              hx-get="/tasks/new/" hx-trigger="change" hx-target="#task-assignee" hx-swap="innerHTML">
         <option value="">Без группы</option>
         {% for workgroup in workgroups %}<option value="{{ workgroup.pk }}"{% if posted.group|stringformat:"s" == workgroup.pk|stringformat:"s" %} selected{% endif %}>{{ workgroup.title }}</option>{% endfor %}
       </select>

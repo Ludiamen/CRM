@@ -1,4 +1,11 @@
 /* Группы (срез 021): список, карточка и 360 px. */
+.group-flow { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.group-flow-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .3rem .8rem; }
+.group-flow-summary dd { min-width: 0; margin: 0; }
+.group-flow-queue { padding-left: 1.5rem; }
+[data-groups-page="card"] .group-flow-form { display: flex; flex-direction: column; max-width: 100%; }
+.group-flow-form .form-label, .group-flow-form .form-select, .group-flow-form .form-control { min-width: 0; max-width: 100%; width: 100%; }
+.group-flow-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
 .groups-list, .groups-members, .groups-tasks { list-style: none; padding: 0; }
 .groups-list li, .groups-members li, .groups-tasks li { display: flex; flex-wrap: wrap; gap: .4rem .8rem; padding: .5rem 0; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }
 [data-groups-page="card"] form { display: inline-flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0; }
