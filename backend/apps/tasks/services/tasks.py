@@ -115,7 +115,7 @@ def _group_for(actor, group, *, lock=False):
 def create(actor, *, title, description="", deadline=None, assignee, members=(), category=None,
            plan_column=None, assignee_authorized=False, ticket_number=None, group=None,
            suppress_notification=False, past_deadline_ok=False, flow_authorized=False,
-           observers=()) -> Task:
+           observers=(), source_type="", source_id=None) -> Task:
     """Создать задачу; проверки текста, срока, исполнителя, состава и прав.
 
     `suppress_notification` и `past_deadline_ok` — только для планового создания
@@ -153,6 +153,7 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
         title=_clean_title(title), description=_clean_description(description),
         deadline=_clean_deadline(deadline, allow_past=past_deadline_ok), author=actor, assignee=assignee,
         status=Task.Status.NEW, category=category, plan_column=plan_column, group=group,
+        source_type=source_type or "", source_id=source_id if source_type else None,
         created_at=now, updated_at=now)
     task.ticket_number = ticket_number
     if ticket_number is not None:

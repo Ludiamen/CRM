@@ -11,6 +11,7 @@ def audit_labels() -> dict:
         "actions": {
             "tasks.link_created": "Связь задач создана",
             "tasks.link_deleted": "Связь задач удалена",
+            "tasks.source_created": "Задача создана из источника",
             "tasks.created": "Задача создана",
             "tasks.time_started": "Таймер запущен",
             "tasks.time_stopped": "Таймер остановлен",
