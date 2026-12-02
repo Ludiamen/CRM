@@ -51,7 +51,7 @@ ORDER BY p.id, recent.created_at DESC, recent.id DESC
 """
 COMMENTS_SQL = """
 SELECT p.id, totals.total, recent.id, recent.object_ref, recent.author_id,
-       recent.text, recent.created_at, recent.edited_at
+       recent.text, recent.created_at, recent.edited_at, recent.service
 FROM feed_post AS p
 LEFT JOIN LATERAL (
     SELECT count(*) AS total
@@ -60,7 +60,7 @@ LEFT JOIN LATERAL (
     WHERE c.object_ref = 'feed.post:' || p.id
 ) AS totals ON TRUE
 LEFT JOIN LATERAL (
-    SELECT c.id, c.object_ref, c.author_id, c.text, c.created_at, fc.edited_at
+    SELECT c.id, c.object_ref, c.author_id, c.text, c.created_at, fc.edited_at, fc.service
     FROM core_comment AS c
     JOIN feed_feedcomment AS fc ON fc.comment_id = c.id
     WHERE c.object_ref = 'feed.post:' || p.id
@@ -301,13 +301,14 @@ def _card_data(posts, user):
 
     comments = defaultdict(list)
     comment_counts = defaultdict(int)
-    for post_id, total, comment_id, object_ref, author_id, text, created_at, edited_at in _fetchall(
+    for post_id, total, comment_id, object_ref, author_id, text, created_at, edited_at, service in _fetchall(
             COMMENTS_SQL, [post_ids]):
         comment_counts[post_id] = total
         if comment_id is not None:
-            comments[post_id].append((comment_id, object_ref, author_id, text, created_at, edited_at))
+            comments[post_id].append(
+                (comment_id, object_ref, author_id, text, created_at, edited_at, service)
+            )
             user_ids.add(author_id)
-
     audiences = _audiences(posts, recipient_rows)
     marks_by_post = defaultdict(list)
     for post_id, user_id in _fetchall("""
@@ -354,11 +355,12 @@ def _card_data(posts, user):
         post.author = users[post.author_id]
         liker_ids = likes[post.pk][2]
         comment_items = []
-        for comment_id, object_ref, author_id, text, created_at, edited_at in comments[post.pk]:
+        for comment_id, object_ref, author_id, text, created_at, edited_at, service in comments[post.pk]:
             comment = Comment(id=comment_id, object_ref=object_ref, author_id=author_id,
                               text=text, created_at=created_at)
             comment.author = users[author_id]
             comment.edited_at = edited_at
+            comment.service = service
             comment_items.append(comment)
         read_count, read, read_total = read_stats.get(post.pk, (0, False, 0))
         go, no, answer = answer_stats.get(post.pk, (0, 0, None))

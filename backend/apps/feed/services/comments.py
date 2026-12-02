@@ -154,6 +154,26 @@ def add(user, post_id: int, text: str, *, files=(), pdn_confirmed=False, now=Non
     return core_comment
 
 
+@transaction.atomic
+def add_service(post: Post, author, text: str, *, now=None) -> Comment:
+    """Служебная запись «Создана задача» (SPEC-024, FR-1034).
+
+    Пишет `core.Comment` и `FeedComment(service=True)`, вектор поиска и живое обновление; упоминания,
+    аудиторию и уведомления не трогает. Правка и удаление такой записи запрещены.
+    """
+    object_ref = f"feed.post:{post.pk}"
+    core_comment = core_comments.add(author, object_ref, text)
+    core_comment.author = author
+    FeedComment.objects.create(comment=core_comment, post=post, service=True, edited_at=now)
+    search.vectors(comment_ids=[core_comment.pk])
+    from apps.feed.services import live
+
+    transaction.on_commit(
+        lambda: live.enqueue_publish(post.pk, "comment", comment_id=core_comment.pk, owner_id=author.pk)
+    )
+    return core_comment
+
+
 def list_for(post: Post):
     """Все комментарии записи, старые первыми, с данными ленты."""
     result = list(
@@ -161,9 +181,15 @@ def list_for(post: Post):
         .select_related("author", "author__photo")
         .order_by("created_at", "id")
     )
-    edited = dict(FeedComment.objects.filter(post=post).values_list("comment_id", "edited_at"))
+    rows = {
+        comment_id: (edited_at, service)
+        for comment_id, edited_at, service in FeedComment.objects.filter(post=post)
+        .values_list("comment_id", "edited_at", "service")
+    }
     for comment in result:
-        comment.edited_at = edited.get(comment.pk)
+        edited_at, service = rows.get(comment.pk, (None, False))
+        comment.edited_at = edited_at
+        comment.service = service
     return result
 
 
@@ -175,6 +201,7 @@ def enrich(comment: Comment):
         feed_comment = None
     comment.feed_comment = feed_comment
     comment.edited_at = feed_comment.edited_at if feed_comment else None
+    comment.service = feed_comment.service if feed_comment else False
     return comment
 
 
@@ -206,6 +233,8 @@ def _erase_paths(paths) -> None:
 def edit(user, comment_id: int, text: str, *, files=(), remove=(), pdn_confirmed=False, now=None) -> Comment:
     """Править комментарий: ядро, edited_at, вектор, новые упоминания, файлы remove."""
     comment, feed_comment = _feed_comment_or_404(comment_id)
+    if feed_comment.service:
+        raise PermissionDenied
     post = feed_comment.post
     if not can_see(user.pk, post.pk):
         raise Http404
@@ -278,6 +307,8 @@ def edit(user, comment_id: int, text: str, *, files=(), remove=(), pdn_confirmed
 def delete(user, comment_id: int) -> None:
     """Удалить комментарий: файлы до delete, аудит модератора чужого, диск после фиксации."""
     comment, feed_comment = _feed_comment_or_404(comment_id)
+    if feed_comment.service:
+        raise PermissionDenied
     post = feed_comment.post
     if not can_see(user.pk, post.pk):
         raise Http404

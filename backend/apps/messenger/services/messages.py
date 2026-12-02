@@ -60,6 +60,22 @@ def send(chat, author, text, quote=None, files=()) -> Message:
     return message
 
 
+def send_system(chat, text: str) -> Message:
+    """Системная запись чата (SPEC-024, FR-1034): без автора, уведомлений и непрочитанного.
+
+    Вектор поиска и `last_message_at` обновляются, кадр уходит живым подписчикам.
+    """
+    clean = check_text(clean_text(text))
+    now = timezone.now()
+    with transaction.atomic():
+        message = Message.objects.create(chat=chat, author=None, is_system=True, text=clean, created_at=now)
+        _set_vector(message, clean)
+        Chat.objects.filter(pk=chat.pk).update(last_message_at=now)
+        unread.invalidate(None)
+        transaction.on_commit(lambda: live.enqueue(chat.pk, message.pk, "new", owner_id=None))
+    return message
+
+
 def edit(message, author, text) -> Message:
     """Правит автор живого сообщения: новый текст, `edited_at`, пересчёт вектора (FR-656)."""
     if message.author_id != getattr(author, "pk", None):

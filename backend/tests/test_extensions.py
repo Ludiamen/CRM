@@ -75,10 +75,10 @@ def test_org_registers_all_nine_extension_points():
 
     assert tuple(extensions.POINTS) == POINTS + POINTS_003 + POINTS_004 + POINTS_005 + POINTS_007 + POINTS_008 + (
         "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
-        "approval_subjects", "task_card_parts")
+        "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief")
     all_points = POINTS + POINTS_003 + POINTS_004 + POINTS_005 + POINTS_007 + POINTS_008 + (
         "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
-        "approval_subjects", "task_card_parts")
+        "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief")
     for point in POINTS:
         funcs = extensions.registered(point)
         # в реестре могут быть и функции ядра; от `org` нужна хотя бы одна обычная функция модуля apps.org (доп. 39)

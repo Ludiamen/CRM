@@ -4,6 +4,7 @@
     <span data-feed-author>
       {% if link_staff %}<a href="/staff/{{ comment.author_id }}/">{{ comment.author.full_name }}</a>{% else %}{{ comment.author.full_name }}{% endif %}
     </span>
+    {% if comment.service %}<span data-feed-service class="text-muted small">Служебная запись</span>{% endif %}
     {% timezone 'Europe/Moscow' %}
     <time data-at datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:'d.m.Y H:i' }}</time>
     {% if comment.edited_at %}<span data-feed-edited>изменено <time data-at datetime="{{ comment.edited_at|date:'c' }}">{{ comment.edited_at|date:'d.m.Y H:i' }}</time></span>{% endif %}

@@ -127,10 +127,14 @@ def can_comment(user, post) -> bool:
 
 
 def can_edit_comment(user, comment) -> bool:
+    if getattr(comment, "service", False):
+        return False
     return _is_active(user) and user.pk == comment.author_id
 
 
 def can_delete_comment(user, post, comment) -> bool:
+    if getattr(comment, "service", False):
+        return False
     if can_edit_comment(user, comment):
         return True
     return _is_active(user) and viewer(user).moderator and can_see(user.pk, post.pk)

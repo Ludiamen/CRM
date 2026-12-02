@@ -148,6 +148,8 @@ class FeedComment(models.Model):
     comment = models.OneToOneField("core.Comment", on_delete=models.CASCADE, primary_key=True, related_name="+")
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="feed_comments")
     edited_at = models.DateTimeField(null=True, blank=True)
+    # Служебная запись «Создана задача» (SPEC-024, FR-1034): не правится, не удаляется, без уведомлений.
+    service = models.BooleanField(default=False)
     search = SearchVectorField(null=True)
 
     class Meta:

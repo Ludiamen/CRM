@@ -11,6 +11,9 @@ from django.db.models import Q
 
 from apps.core.models._util import now
 
+# Типы источника задачи (SPEC-024, FR-1027): запись и комментарий ленты, сообщение чата.
+TASK_SOURCE_TYPES = ("feed.post", "feed.comment", "im.message")
+
 
 class Task(models.Model):
     """Задача: название, описание, срок-дата, постановщик и исполнитель, статус, категория, колонка плана."""
@@ -37,6 +40,9 @@ class Task(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
     # Связь с заявкой сервис-деска — номером без внешнего ключа (SPEC-012, FR-776).
     ticket_number = models.PositiveIntegerField("номер заявки", null=True, blank=True)
+    # Источник задачи — тип и номер без внешнего ключа (SPEC-024, FR-1027/1035).
+    source_type = models.CharField("тип источника", max_length=20, blank=True, default="")
+    source_id = models.PositiveIntegerField("номер источника", null=True, blank=True)
     group = models.ForeignKey("groups.Group", on_delete=models.SET_NULL, null=True, blank=True,
                               related_name="tasks")
     planned_minutes = models.PositiveIntegerField("плановые трудозатраты, минут", null=True, blank=True)
@@ -63,6 +69,10 @@ class Task(models.Model):
                 condition=Q(planned_minutes__isnull=True)
                 | (Q(planned_minutes__gte=0) & Q(planned_minutes__lte=60000)),
                 name="tasks_time_plan_range"),
+            models.CheckConstraint(
+                condition=Q(source_type="", source_id__isnull=True)
+                | (Q(source_type__in=TASK_SOURCE_TYPES) & Q(source_id__isnull=False) & Q(source_id__gt=0)),
+                name="tasks_source_pair_chk"),
         ]
 
     def __str__(self):

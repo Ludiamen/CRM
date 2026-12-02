@@ -32,6 +32,7 @@ def _people_for_comments(comments_list):
 
 def _comment_item(comment, people, link_staff, viewer_id, like_data, is_moderator=False):
     data = like_data.get(comment.pk, {"liked": False, "like_count": 0, "likers": []})
+    service = bool(getattr(comment, "service", False))
     return {
         "comment": comment,
         "body_html": text.render_plain(comment.text, people, link_staff),
@@ -41,8 +42,8 @@ def _comment_item(comment, people, link_staff, viewer_id, like_data, is_moderato
         "liked": data["liked"],
         "like_count": data["like_count"],
         "likers": data["likers"],
-        "can_edit": comment.author_id == viewer_id,
-        "can_delete": comment.author_id == viewer_id or is_moderator,
+        "can_edit": not service and comment.author_id == viewer_id,
+        "can_delete": not service and (comment.author_id == viewer_id or is_moderator),
     }
 
 

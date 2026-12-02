@@ -225,9 +225,10 @@ def _comment_render_data(comment_id: int | None) -> dict | None:
     if comment_id is None:
         return None
     from apps.core.models import Comment
-    from apps.feed.services import likes
+    from apps.feed.services import comments as comments_service, likes
 
     comment = Comment.objects.select_related("author", "author__photo").get(pk=comment_id)
+    comments_service.enrich(comment)
     like_data = likes.comment_like_data([comment.pk], 0)[comment.pk]
     return {"comment": comment, "like_data": like_data, "people": _people_for_comment(comment)}
 
@@ -264,6 +265,7 @@ def _render_variant(post, action: str, comment_id: int | None, card, people: dic
         comment = comment_data["comment"]
         like_data = comment_data["like_data"]
         body_html = text.render_plain(comment.text, comment_data["people"], link_staff)
+        service = bool(getattr(comment, "service", False))
         photo_url = None
         if link_staff or (is_author and getattr(comment.author, "photo", None)):
             photo_url = files.photo_url(comment.author, 96)
@@ -272,8 +274,8 @@ def _render_variant(post, action: str, comment_id: int | None, card, people: dic
             "body_html": body_html,
             "photo_url": photo_url,
             "link_staff": link_staff,
-            "can_edit": is_author,
-            "can_delete": is_author_or_moderator,
+            "can_edit": is_author and not service,
+            "can_delete": is_author_or_moderator and not service,
             "like_count": like_data["like_count"],
             "likers": like_data["likers"],
             "post": post,

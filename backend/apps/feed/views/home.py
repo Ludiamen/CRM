@@ -41,8 +41,9 @@ def _comment_items(card, people, link_staff, viewer_id, is_moderator, like_data)
     items = []
     for comment in card.comments:
         data = like_data[comment.pk]
-        can_edit = viewer_id == comment.author_id
-        can_delete = can_edit or is_moderator
+        service = bool(getattr(comment, "service", False))
+        can_edit = not service and viewer_id == comment.author_id
+        can_delete = not service and (can_edit or is_moderator)
         items.append(
             {
                 "comment": comment,
