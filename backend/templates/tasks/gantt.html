@@ -1,0 +1,91 @@
+{% extends layout %}
+{% load static l10n %}
+{% block title %}Диаграмма Ганта{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'tasks/gantt.css' %}">
+<section class="task-gantt" data-tasks-page="gantt">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">Диаграмма Ганта</h1>
+    <a class="btn btn-outline-secondary" href="/tasks/">Список задач</a>
+  </header>
+  <form method="get" action="{% url 'tasks:gantt' %}" class="gantt-filters">
+    <label>Месяц (Москва)
+      <input class="form-control" type="text" name="month" value="{{ month }}" pattern="[0-9]{4}-[0-9]{2}" maxlength="7" placeholder="ГГГГ-ММ" required>
+    </label>
+    <label>Группа
+      <select class="form-select" name="group">
+        <option value="">Любая группа</option>
+        {% for pk, title in groups %}<option value="{{ pk }}"{% if filters.group == pk %} selected{% endif %}>{{ title }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Исполнитель
+      <select class="form-select" name="assignee">
+        <option value="">Любой исполнитель</option>
+        {% for pk, name in people %}<option value="{{ pk }}"{% if filters.assignee == pk %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-outline-primary" type="submit">Показать</button>
+  </form>
+  <nav class="gantt-navigation" aria-label="Месяцы диаграммы">
+    {% if navigation.prev %}<a href="{{ navigation.prev }}" data-gantt-nav="prev">Предыдущий месяц</a>{% endif %}
+    <strong>{{ month }}</strong>
+    {% if navigation.next %}<a href="{{ navigation.next }}" data-gantt-nav="next">Следующий месяц</a>{% endif %}
+  </nav>
+  <p class="text-muted" id="gantt-help">Только чтение. Полосы — от даты создания по Москве до срока включительно; связи не меняют даты. Прокручивайте шкалу по горизонтали.</p>
+  {% if chart.bars %}
+  <div class="gantt-grid">
+    <div class="gantt-labels">
+      <div class="gantt-label-head">Задача</div>
+      {% for bar in chart.bars %}
+      <div class="gantt-task-label" data-gantt-task="{{ bar.task.pk }}"><a href="/tasks/{{ bar.task.pk }}/" title="{{ bar.task.title }}">#{{ bar.task.pk }} {{ bar.task.title }}</a></div>
+      {% endfor %}
+    </div>
+    <div class="gantt-scale" tabindex="0" role="region" aria-label="Шкала месяца {{ month }}" aria-describedby="gantt-help">
+      {% localize off %}
+      <svg xmlns="http://www.w3.org/2000/svg" width="{{ chart.width }}" height="{{ chart.height }}" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-labelledby="gantt-title">
+        <title id="gantt-title">Диаграмма задач за {{ month }}</title>
+        <defs>
+          <marker id="gantt-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 8 4 L 0 8 Z" class="gantt-arrow-head"/></marker>
+        </defs>
+        {% for day in chart.days %}
+        <line x1="{{ day.x }}" y1="0" x2="{{ day.x }}" y2="{{ chart.height }}" class="gantt-day-line"/>
+        <text x="{{ day.label_x }}" y="21" class="gantt-day-label">{{ day.day }}</text>
+        {% endfor %}
+        {% for bar in chart.bars %}
+        <a href="/tasks/{{ bar.task.pk }}/">
+          <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" rx="3" class="gantt-bar">
+            <title>{{ bar.task.title }}: {{ bar.created|date:"d.m.Y" }} — {{ bar.task.deadline|date:"d.m.Y" }}</title>
+          </rect>
+        </a>
+        {% endfor %}
+        {% for arrow in chart.links %}
+        <g data-gantt-link="{{ arrow.link.pk }}" role="img" aria-label="{{ arrow.label }}">
+          <title>{{ arrow.label }}</title>
+          <path d="{{ arrow.path }}" class="gantt-link" marker-end="url(#gantt-arrow)"/>
+          <text x="{{ arrow.label_x }}" y="{{ arrow.label_y }}" class="gantt-link-label">{{ arrow.type }}</text>
+        </g>
+        {% endfor %}
+      </svg>
+      {% endlocalize %}
+    </div>
+  </div>
+  <p class="text-muted">SS — Начало ↔ Начало; SF — Начало → Завершение; FS — Завершение → Начало; FF — Завершение ↔ Завершение.</p>
+  {% else %}
+  <p data-empty-state="gantt">Нет задач на шкале за этот месяц.</p>
+  {% endif %}
+  {% if data.no_deadline %}
+  <section class="gantt-unscaled" aria-label="Без срока">
+    <h2>Без срока</h2>
+    <p>Эти задачи не показаны на шкале: срок не задан.</p>
+    <ul>{% for task in data.no_deadline %}<li><a href="/tasks/{{ task.pk }}/">{{ task.title }}</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if data.out_of_scale %}
+  <section class="gantt-unscaled" aria-label="Вне шкалы">
+    <h2>Вне шкалы</h2>
+    <p>Срок раньше даты создания по Москве. Полоса не отображается.</p>
+    <ul>{% for task in data.out_of_scale %}<li><a href="/tasks/{{ task.pk }}/">{{ task.title }}</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

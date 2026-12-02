@@ -149,3 +149,26 @@ def test_query_count_is_constant_and_values_are_parameters():
     queries = support_tasks.queries_with_params(
         lambda: listing().rows(viewer, preset="authored", filters={"assignee": string.pk}))
     assert any(str(string.pk) in str(params) for _sql, params in queries), "номер исполнителя не ушёл параметром"
+
+
+def test_list_query_count_constant():
+    """SPEC-023 / NFR-781: полный HTML списка не добавляет запрос на задачу."""
+    viewer = support_tasks.staff_user()
+    client = support.logged_in(viewer)
+
+    def measure(expected):
+        assert client.get("/tasks/").status_code == 200
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as captured:
+            response = client.get("/tasks/", {"per_page": 50})
+        assert response.status_code == 200
+        assert response.content.decode().count('data-task-id=') == expected
+        return len(captured)
+
+    support_tasks.make_task(author=viewer)
+    count = measure(1)
+    for index in range(15):
+        support_tasks.make_task(f"Список {index}", author=viewer)
+    assert measure(16) == count

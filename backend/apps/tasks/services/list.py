@@ -136,6 +136,6 @@ def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
     offset = (page - 1) * per_page
-    query = _with_time(query)
+    query = _with_time(query).select_related("assignee")
     return {"rows": list(query[offset:offset + per_page]), "total": total, "pages": pages, "page": page,
             "per_page": per_page}

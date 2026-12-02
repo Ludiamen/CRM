@@ -7,6 +7,7 @@
     <a class="btn btn-primary" href="/tasks/new/">Новая задача</a>
     <a class="btn btn-outline-secondary" href="{% url 'tasks:templates' %}">Шаблоны</a>
     <a class="btn btn-outline-secondary" href="{% url 'tasks:report' %}">Отчёты</a>
+    <a class="btn btn-outline-secondary" href="{% url 'tasks:gantt' %}">Диаграмма Ганта</a>
   </header>
   <nav class="d-flex flex-wrap gap-2 mb-2" aria-label="Пресеты">
     {% for key, title in presets %}
