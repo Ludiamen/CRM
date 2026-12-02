@@ -2,7 +2,7 @@
 id: REF-SRC
 вид: эталон
 статус: утверждён
-версия: 17
+версия: 18
 зависит_от: SDD-PROCESS
 подпись: Максим | 2026-09-30T08:43+03:00 | sha256:b072d1f3cc0d04b2ac82cfbd9e432e7d90f03ce01c0fbccab60e590c21ab79c5
 подпись: Максим | 2026-10-01T07:09+03:00 | sha256:a526613c9e64e899d71e00936f99a3f3fc00cc582a28931159030d0de08578d0
@@ -23,6 +23,7 @@ id: REF-SRC
 подпись: Максим | 2026-12-01T17:49+03:00 | sha256:462a6250d9a918af90e81fd9701be7d0ffccbf2ac224866b38ff83fd5189f83a
 подпись: Максим | 2026-12-02T08:15+03:00 | sha256:bab5ff9fd5a3b5790afd1278b2f7dbff4ea275281e6cb8f3809b6f024c249478
 подпись: Максим | 2026-12-02T16:57+03:00 | sha256:7766c93f812dd53580ff3b838cb9cf8ddf00d00c588449ff86b919699a3d2ab8
+подпись: Максим | 2026-12-02T17:08+03:00 | sha256:ee48d3d8f865d1555665dbbe44412c128aa57c9fcbd9e63c011d145d9d564e19
 ---
 
 # Реестр источников эталона
@@ -95,6 +96,10 @@ id: REF-SRC
   права, AJAX-контроллер, ограничение тарифа, карточка и поля задачи.
   Файлы и диапазоны открыты в локальном дистрибутиве; поведения, которых
   нет в указанных строках, в описаниях не заявляются.
+- **SRC-822 уточнён 2026-12-02** (срез 023, ревью R23-1): `recountDates`
+  дополняет отсутствующие плановые даты, а не пересчитывает заданные;
+  обход зависимостей `processEntity` описан отдельно и не приписан
+  добавлению связи.
 - **SRC-395…399 добавлены 2026-12-01** (срез 020, CAP-48) по отчёту
   «Эффективность»: сводные тексты и счётчики, фильтр и пресеты периода, правило
   доступа «сам сотрудник, администратор или руководитель по цепочке», списки
@@ -309,7 +314,7 @@ id: REF-SRC
 | SRC-819 | Задачи: названия и описания четырёх типов связей; короткие подписи сетки | tasks/install/js/tasks/v2/application/gantt-popup/lang/ru/config.php:2–17; tasks/lang/ru/lib/grid/task/row/content/linktype.php:3–6 | коробка | 2026-12-02 | «Начало ↔ Начало»; «Завершение → Начало» |
 | SRC-820 | Задачи: запрет циклических связей и связи базовой задачи с подзадачей; сообщения | tasks/lib/V2/Internal/Service/Task/Gantt/GanttDependenceService.php:27–50; tasks/lib/internals/task/projectdependence.php:136–142,144–178; tasks/lang/ru/gantt.php:11,15 | коробка | 2026-12-02 | «Нельзя создавать циклическую зависимость»; «Нельзя связывать базовую задачу с подзадачей» |
 | SRC-821 | Задачи: старый путь создания связи проверяет `CREATED_DATE` и `END_DATE_PLAN` обеих задач и выдаёт ошибку, если заданное поле пустое; V2-планировщик может дополнить отсутствующие плановые даты | tasks/lib/internals/task/projectdependence.php:104–124; tasks/lib/processor/task/scheduler.php:120–139; tasks/lang/ru/gantt.php:10 | коробка | 2026-12-02 | «Для создания связи необходимо установить дату финиша»; «CREATED_DATE»; «END_DATE_PLAN» |
-| SRC-822 | Задачи: пересчёт дат при добавлении связи и через планировщик; защита от повторов и лимит шагов | tasks/lib/V2/Internal/Service/Task/Gantt/GanttDependenceService.php:52–82; tasks/lib/V2/Internal/Service/Task/Gantt/ScheduleService.php:13–25; tasks/lib/processor/task/scheduler.php:40–114,120–139 | коробка | 2026-12-02 | «recountDates»; «defineTaskDates» |
+| SRC-822 | Задачи: при добавлении связи V2 дополняет отсутствующие плановые даты обеих задач; если обе даты заданы, они не меняются; отдельный обход зависимостей `processEntity` с защитой от повторов и лимитом 10 000; его вызов при добавлении этой связью не подтверждён | tasks/lib/V2/Internal/Service/Task/Gantt/GanttDependenceService.php:52–82; tasks/lib/V2/Internal/Service/Task/Gantt/ScheduleService.php:13–25; tasks/lib/processor/task/scheduler.php:40–114,120–139 | коробка | 2026-12-02 | «recountDates»; «defineTaskDates»; «processEntity» |
 | SRC-823 | Задачи: формулы старта по типу связи, лаг из текущих дат, учёт рабочего времени | tasks/lib/processor/task/scheduler/relationmanager/project/relation.php:61–129,131–220; tasks/lib/processor/task/scheduler/relationmanager/project.php:154–200 | коробка | 2026-12-02 | «getMatchWorkTime»; «getStartDate»; «getMinDate» |
 | SRC-824 | Задачи: права на связи — создание проверяет чтение и право менять срок задачи; изменение проверяет обе задачи при заданной второй, иначе разрешает; старый путь добавления требует срок обеих; администратор всегда | tasks/lib/access/rule/taskcreateganttdependencerule.php:27–44; tasks/lib/access/rule/taskchangeganttdependencerule.php:29–70; tasks/classes/general/taskitem.php:3363–3367; tasks/lang/ru/gantt.php:12 | коробка | 2026-12-02 | «ACTION_TASK_DEADLINE»; «TASKS_TASK_CHANGE_GANTT_DEPENDENCE_RULE_DEADLINE_DENIED» |
 | SRC-825 | Задачи: AJAX-контроллер связей — `list`, `listByIds`, `check`, `add`, `update`, `delete` | tasks/lib/V2/Infrastructure/Controller/Task/Relation/Gantt/Dependence.php:26–172 | коробка | 2026-12-02 | «function list»; «function add»; «function delete» |
