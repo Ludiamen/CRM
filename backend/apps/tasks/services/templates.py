@@ -51,6 +51,7 @@ def _checklist_snapshot(data):
 
 @transaction.atomic
 def save_template(actor, *, template_id=None, **fields):
+    access.lock_groups_read()
     if template_id is None:
         if not _can_use(actor):
             raise TasksError("template_forbidden")
@@ -59,7 +60,11 @@ def save_template(actor, *, template_id=None, **fields):
         template = get_template(actor, template_id, lock=True)
 
     stored_fields = {name: getattr(template, name) for name in ("title", "description", "category_id", "assignee_id",
-                                                               "checklist_data")}
+                                                               "checklist_data", "group_id")}
+    if "group" in fields:
+        template.group = tasks._group_for(actor, fields["group"], lock=True)
+    elif template.group_id is not None:
+        template.group = tasks._group_for(actor, template.group_id, lock=True)
     for name in TASK_FIELDS:
         if name in fields:
             setattr(template, name, fields[name])
@@ -103,6 +108,7 @@ def save_template(actor, *, template_id=None, **fields):
 def save_from_task(actor, task_id):
     if not _can_use(actor):
         raise TasksError("template_forbidden")
+    access.lock_groups_read()
     source = Task.objects.select_for_update().filter(pk=task_id, deleted_at__isnull=True).first()
     if source is None or not access.visible(actor, source):
         raise TasksError("template_source_missing")
@@ -131,8 +137,10 @@ def delete_template(actor, template_id):
 
 @transaction.atomic
 def create_task_from_template(actor, template_id, **overrides):
+    access.lock_groups_read()
     template = get_template(actor, template_id, lock=True)
     fields = {name: getattr(template, name) for name in TASK_FIELDS}
+    fields["group"] = template.group_id
     fields["members"] = [row.user for row in template.members.order_by("pk").select_related("user")]
     fields.update({name: overrides[name] for name in OVERRIDABLE if name in overrides})
     task = tasks.create(actor, **fields)

@@ -28,6 +28,8 @@ def _template(request, template_id):
 
 
 def _context(request, template, error=None, posted=None):
+    from apps.groups.services import access as group_access
+
     schedule = TaskTemplateSchedule.objects.filter(template=template).first()
     runs = []
     if schedule is not None:
@@ -44,6 +46,10 @@ def _context(request, template, error=None, posted=None):
         "posted": posted if posted is not None else {},
         "people": User.objects.exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": TaskCategory.objects.order_by("position", "pk"),
+        "groups": group_access.visible_groups(request.user).filter(
+            members__user=request.user, archived_at__isnull=True).order_by("title", "pk"),
+        "selected_group": (posted.get("group", "") if posted is not None
+                           else str(template.group_id or "")),
         "frequencies": FREQUENCIES,
         "weekdays": WEEKDAYS,
         "today": timezone.localdate().strftime("%d.%m.%Y"),
@@ -113,6 +119,7 @@ def template_edit(request, template_id):
         "assignee": actions._user(data.get("assignee"), template.assignee),
         "category": actions._category(data.get("category")),
         "members": actions._people(request),
+        "group": data.get("group") or None,
     }
     try:
         template = templates.save_template(request.user, template_id=template.pk, **fields)

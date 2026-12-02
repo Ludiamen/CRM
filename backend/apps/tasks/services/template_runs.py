@@ -131,14 +131,14 @@ def _create(owner, template, schedule, due, rule):
     task = task_service.create(owner, title=template.title, description=template.description,
                                deadline=deadline, assignee=template.assignee, members=members,
                                category=template.category, suppress_notification=True,
-                               past_deadline_ok=True)
+                                past_deadline_ok=True, group=template.group_id)
     templates.copy_checklists(owner, task, template.checklist_data)
     TaskTemplateRun.objects.create(schedule=schedule, scheduled_at=due, result="created", task=task)
     return task
 
 
 def _run_one(schedule_id, now):
-    """Один запуск: блокировки в порядке «шаблон → расписание», как у всех пишущих путей."""
+    """Ключ групп до строк; шаблон блокируется раньше расписания."""
     from apps.tasks import tasks as jobs
     from apps.tasks.services import notify_rules
 
@@ -147,6 +147,9 @@ def _run_one(schedule_id, now):
     if template_id is None:
         return 0
     with transaction.atomic():
+        # Удерживается внешней транзакцией и при откате экземпляра:
+        # архив/состав не вклинятся между созданием и копированием чек-листов.
+        templates.access.lock_groups_read()
         template = templates.TaskTemplate.objects.select_for_update().filter(pk=template_id).first()
         schedule = TaskTemplateSchedule.objects.select_for_update().filter(pk=schedule_id).first()
         if template is None or schedule is None or schedule.state != TaskTemplateSchedule.State.ACTIVE:
@@ -175,26 +178,36 @@ def _run_one(schedule_id, now):
         if not templates._can_use(owner):
             _deny(owner, schedule, due, "template_forbidden")
             return 0
-        if template.assignee.state == "dismissed":
-            _deny(owner, schedule, due, "assignee_dismissed")
-            return 0
         try:
-            task = _create(owner, template, schedule, due, rule)
+            with transaction.atomic():
+                group = templates.tasks._group_for(owner, template.group_id, lock=True)
+                flow_enabled = False
+                if group is not None:
+                    from apps.groups.services import flow as group_flow
+
+                    flow = group_flow.settings_for(group)["flow"]
+                    flow_enabled = flow is not None and flow.enabled
+                if not flow_enabled and template.assignee.state == "dismissed":
+                    raise TasksError("assignee_dismissed", "assignee")
+                task = _create(owner, template, schedule, due, rule)
+                schedule.processed_at = due
+                schedule.success_count += 1
+                schedule.retry_not_before = None
+                schedule.next_run_at = _next(schedule, rule, due)
+                if schedule.next_run_at is None:
+                    schedule.state = TaskTemplateSchedule.State.FINISHED
+                schedule.save(update_fields=["processed_at", "success_count", "retry_not_before",
+                                             "next_run_at", "state"])
+                audit.record("tasks.template_run_created", actor=None, object_type="tasks.template_run",
+                             object_id=task.pk, after={"task": task.pk})
         except TasksError as exc:
+            # atomic откатывает БД, но не значения полей Python-экземпляра.
+            schedule.refresh_from_db()
             _deny(owner, schedule, due, exc.code)
             return 0
-        schedule.processed_at = due
-        schedule.success_count += 1
-        schedule.retry_not_before = None
-        schedule.next_run_at = _next(schedule, rule, due)
-        if schedule.next_run_at is None:
-            schedule.state = TaskTemplateSchedule.State.FINISHED
-        schedule.save(update_fields=["processed_at", "success_count", "retry_not_before",
-                                     "next_run_at", "state"])
-        audit.record("tasks.template_run_created", actor=None, object_type="tasks.template_run",
-                     object_id=task.pk, after={"task": task.pk})
-        jobs.notify(task, "tasks.assigned", [user for user in notify_rules.targets(task, "assigned")
-                                            if user.pk != owner.pk])
+        transaction.on_commit(lambda: jobs.notify(
+            task, "tasks.assigned", [user for user in notify_rules.targets(task, "assigned")
+                                     if user.pk != owner.pk]))
         return 1
 
 

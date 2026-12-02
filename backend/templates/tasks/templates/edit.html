@@ -37,6 +37,13 @@
         {% for category in categories %}<option value="{{ category.pk }}"{% if category.pk == template.category_id %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
       </select>
     </div>
+    <div class="mb-3">
+      <label class="form-label" for="template-group">Группа или проект</label>
+      <select class="form-select" id="template-group" name="group">
+        <option value=""{% if not selected_group %} selected{% endif %}>Без группы</option>
+        {% for group in groups %}<option value="{{ group.pk }}"{% if group.pk|stringformat:"s" == selected_group %} selected{% endif %}>{{ group.title }}</option>{% endfor %}
+      </select>
+    </div>
     <button type="submit" class="btn btn-primary">Сохранить</button>
   </form>
 
