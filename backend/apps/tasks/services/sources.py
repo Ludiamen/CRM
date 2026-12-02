@@ -95,6 +95,8 @@ def copy_fields(seed: dict) -> tuple[str, str]:
         title = title[: TITLE_LIMIT - 1].rstrip() + "…"
 
     url = absolute(str(seed.get("path") or ""))
+    if len(url) >= DESCRIPTION_LIMIT:
+        return title, url[: DESCRIPTION_LIMIT - 1].rstrip() + "…"
     text = str(seed.get("text") or "").strip()
     description = f"{url}\n\n{text}" if text else url
     if len(description) > DESCRIPTION_LIMIT:

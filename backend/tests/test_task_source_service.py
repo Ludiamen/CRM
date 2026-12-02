@@ -114,6 +114,12 @@ def test_copy_boundary_values():
     assert len(description) == sources.DESCRIPTION_LIMIT and description.endswith("…")
 
 
+def test_huge_address_stays_within_limit():
+    _, description = sources.copy_fields({"type": "feed.post", "title": "Т", "text": "Текст",
+                                          "path": "/" + "х" * 12_000})
+    assert len(description) <= sources.DESCRIPTION_LIMIT and description.endswith("…")
+
+
 def test_source_id_boundary_one():
     actor = _user()
     with _Registry() as ext:
@@ -174,6 +180,59 @@ def test_failure_leaves_no_audit_notification_or_mark(monkeypatch):
     assert not support.model("tasks.Task").objects.exists()
     assert not support.model("core.AuditEvent").objects.filter(action="tasks.source_created").exists()
     assert all(a[0] != "tasks.task_source_created" for a, _ in published)
+
+
+def test_source_event_after_commit(django_capture_on_commit_callbacks):
+    from apps.core import events
+    from apps.tasks.services import events as task_events
+
+    actor = _user()
+    published = []
+
+    def _spy(**payload):
+        published.append(payload)
+
+    events.subscribe(task_events.TASK_SOURCE_CREATED, _spy)
+    try:
+        with _Registry() as ext:
+            ext.register("task_source_seed", _feed_seed)
+            with django_capture_on_commit_callbacks(execute=False) as callbacks:
+                task = sources.create(actor, "feed.post", 20, assignee=actor)
+        assert published == [], "событие не должно уходить до фиксации транзакции"
+        for callback in callbacks:
+            callback()
+    finally:
+        events.unsubscribe(task_events.TASK_SOURCE_CREATED, _spy)
+    assert len(published) == 1
+    payload = published[0]
+    assert (payload["source_type"], payload["source_id"], payload["task_id"], payload["author_id"]) == (
+        "feed.post", 20, task.pk, actor.pk)
+
+
+def test_late_failure_after_task_insert_rolls_back_all(monkeypatch):
+    from tests import support_org
+
+    unit = support_org.make_unit("Отдел источника")
+    actor = support.make_with_permissions("tasks.use", "tasks.assign", full_name="Руководитель")
+    support_org.make_member(actor, unit, mark="head")
+    assignee = support.make_employee(full_name="Исполнитель отдела")
+    support_org.make_member(assignee, unit)
+
+    real_record = sources.audit.record
+
+    def _record(action, *args, **kwargs):
+        if action == "tasks.source_created":
+            raise RuntimeError("сбой аудита источника")
+        return real_record(action, *args, **kwargs)
+
+    monkeypatch.setattr(sources.audit, "record", _record)
+    with _Registry() as ext:
+        ext.register("task_source_seed", _feed_seed)
+        with pytest.raises(RuntimeError):
+            sources.create(actor, "feed.post", 21, assignee=assignee)
+    assert not support.model("tasks.Task").objects.exists()
+    assert not support.model("notify.Notification").objects.filter(user=assignee).exists()
+    assert not support.model("core.AuditEvent").objects.filter(action="tasks.source_created").exists()
 
 
 def test_source_audit_has_type_and_id_without_text():
