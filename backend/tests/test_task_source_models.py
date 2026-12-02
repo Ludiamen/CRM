@@ -138,12 +138,16 @@ def test_add_service_publishes_live_after_commit(django_capture_on_commit_callba
     post = fd.make_post(author)
     published = []
     monkeypatch.setattr(live, "enqueue_publish", lambda *a, **k: published.append((a, k)))
-    with django_capture_on_commit_callbacks(execute=True):
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
         comments.add_service(post, author, "Создана задача №7 — /tasks/7/")
+    assert published == [], "live-публикация не должна идти до фиксации транзакции"
+    assert callbacks, "после записи должен быть отложенный callback"
+    for callback in callbacks:
+        callback()
     assert published and published[0][0][0] == post.pk
 
 
-def test_send_system_invalidates_unread_cache(django_capture_on_commit_callbacks):
+def test_send_system_invalidates_unread_cache(django_capture_on_commit_callbacks, monkeypatch):
     from apps.messenger.services import messages, unread
 
     first = ms.make_user(full_name="Первый Читатель")
@@ -151,8 +155,12 @@ def test_send_system_invalidates_unread_cache(django_capture_on_commit_callbacks
     chat = ms.personal(first, second)
     unread.invalidate(None)
     assert unread.counts(second.user) == {}
+    calls = []
+    real_invalidate = unread.invalidate
+    monkeypatch.setattr(unread, "invalidate", lambda *a, **k: (calls.append((a, k)), real_invalidate(*a, **k))[1])
     with django_capture_on_commit_callbacks(execute=True):
         messages.send_system(chat, "Создана задача №8 — /tasks/8/")
+    assert calls, "сброс кэша непрочитанного не вызван"
     assert unread.counts(second.user) == {}
 
 
