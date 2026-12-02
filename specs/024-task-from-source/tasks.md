@@ -2,9 +2,9 @@
 id: TASKS-024
 вид: задачи
 статус: черновик
-версия: 1
+версия: 3
 зависит_от: PLAN-024
-основан_на: PLAN-024 sha256:d396c2d9cabbeeebcdf1218142ef956640e5fad17da59626bb1576be9de8f648
+основан_на: PLAN-024 sha256:c27669d6fd8d10456982f608928a5473eab820dbf4659dac8edcfda44dba674c
 ---
 
 # Задачи среза 024: задача из записи ленты или сообщения чата
@@ -171,14 +171,11 @@ id: TASKS-024
   `test_source_edit_does_not_change_copy` и запретом обратного списка
   в представлениях.
 - [ ] T-24012 [arch] Интеграционные ворота этапа 3: повторно
-  `tests/test_task_source_races.py` (настоящие провайдеры),
-  `test_creation_query_budget_by_type`, плюс NFR-788:
-  `test_form_seed_once_and_query_budget`,
-  `test_card_query_budget_at_1_and_100_sources`,
-  `test_card_provider_called_once`,
-  `test_list_no_provider_and_constant_queries`;
-  `tests/test_task_source_marks.py tests/test_feed_* tests/test_messenger_*
-  tests/test_tasks_*`; ревью и коммит.
+  `tests/test_task_source_races.py` (настоящие провайдеры) и
+  `test_creation_query_budget_by_type` (настоящая каноническая
+  видимость и SQL-бюджет); `tests/test_task_source_marks.py
+  tests/test_feed_* tests/test_messenger_* tests/test_tasks_*`;
+  ревью и коммит.
 
 ## Этап 4. Форма, карточка и точки входа
 
@@ -204,6 +201,9 @@ id: TASKS-024
   `test_card_source_block_link_and_placeholder`,
   `test_card_without_provider_still_renders`,
   `test_card_provider_called_once_and_query_budget`,
+  `test_form_seed_once_and_query_budget`,
+  `test_card_query_budget_at_1_and_100_sources`,
+  `test_list_no_provider_and_constant_queries`,
   `test_no_source_leak_in_html_and_errors`,
   `test_360_and_external_css` — (FR-1028 / FR-1033 / NFR-788…NFR-790).
 - [ ] T-24014 [code] Кнопки: лента — «Создать задачу» у видимой записи
