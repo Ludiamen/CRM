@@ -9,6 +9,7 @@
   {% if not message.is_system %}
   <details class="messenger-message-menu"><summary aria-label="Действия с сообщением">⋯</summary>
     <button type="button" class="btn btn-link btn-sm" data-action="reply">Ответить</button>
+    {% if can_create_task %}<a class="btn btn-link btn-sm" data-action="create-task" href="/tasks/new/?source_type=im.message&source_id={{ message.pk }}">Создать задачу</a>{% endif %}
   </details>
   {% endif %}
   <div class="messenger-message-text">{{ body_html }}</div>

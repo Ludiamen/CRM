@@ -3,6 +3,7 @@ import pytest
 
 from tests import support
 from tests import support_feed as fd
+from tests import support_messenger as ms
 from tests import support_tasks
 
 pytestmark = pytest.mark.django_db
@@ -148,6 +149,48 @@ def test_no_source_leak_in_html_and_errors():
     body = response.content.decode()
     assert response.status_code == 403
     assert "Секретный текст" not in body
+
+
+def test_live_button_respects_tasks_use_both_orders():
+    from apps.messenger.services import live
+
+    plain = support.make_with_permissions("staff.view", full_name="Читатель")
+    creator = support.make_with_permissions("staff.view", "tasks.use", full_name="Постановщик")
+    first = ms.make_user(full_name="Первый")
+    chat = ms.group(creator, [plain, first])
+    message = ms.post(chat, first)
+    for audience in ({plain.pk, creator.pk}, {creator.pk, plain.pk}):
+        variants = live._variants(chat, message, frozenset(audience), first.user.pk)
+        assert len(variants) == 2
+        html_with = [value for value in variants.values() if data_task_link(value)]
+        assert len(html_with) == 1
+
+
+def data_task_link(html: str) -> bool:
+    return 'data-action="create-task"' in html
+
+
+def test_live_system_mark_renders_in_frame_template():
+    from apps.messenger.services import live, messages
+
+    first = ms.make_user(full_name="Первый")
+    second = ms.make_user(full_name="Второй")
+    chat = ms.personal(first, second)
+    message = messages.send_system(chat, "Создана задача №12 — /tasks/12/")
+    html = live._frame(chat, message, second.user, "reader", False, can_create_task=True)
+    assert "Системная запись" in html
+    assert "Создать задачу" not in html
+    assert "/tasks/12/" in html
+
+
+def test_feed_live_classes_split_by_tasks_use():
+    from apps.feed.services import live
+
+    plain = support.make_with_permissions("staff.view", full_name="Читатель")
+    creator = support.make_with_permissions("staff.view", "tasks.use", full_name="Постановщик")
+    classes = live._classes(frozenset({plain.pk, creator.pk}), 0, frozenset(), frozenset({plain.pk, creator.pk}),
+                            frozenset({creator.pk}))
+    assert classes == {("reader", True, False), ("reader", True, True)}
 
 
 def test_360_and_external_css():

@@ -119,25 +119,34 @@ def _people(user_ids) -> dict[int, User]:
     return {person.pk: person for person in User.objects.filter(pk__in=ids)}
 
 
+def variant_key(role: str, link_staff: bool, can_create_task: bool) -> str:
+    """Ключ кадра: роль, ссылка на карточки и (только при праве) возможность ставить задачу."""
+    return f"{role}:{1 if link_staff else 0}" + (":1" if can_create_task else "")
+
+
 def _variants(chat, message, audience, owner_id, action: str = "new") -> dict:
     """Фрагмент один раз на класс «роль + link_staff»: не больше четырёх вариантов (FR-661)."""
     variants = {}
     for user_id, person in _people(audience).items():
         role = ROLE_AUTHOR if user_id == owner_id else ROLE_READER
         link_staff = permissions.has_permission(person, "staff.view")
-        key = f"{role}:{1 if link_staff else 0}"
+        can_create_task = permissions.has_permission(person, "tasks.use")
+        key = variant_key(role, link_staff, can_create_task)
         if key not in variants:
-            variants[key] = _frame(chat, message, person, role, link_staff, action)
+            variants[key] = _frame(chat, message, person, role, link_staff, action,
+                                   can_create_task=can_create_task)
     return variants
 
 
-def _frame(chat, message, person, role: str, link_staff: bool, action: str = "new") -> str:
+def _frame(chat, message, person, role: str, link_staff: bool, action: str = "new",
+           *, can_create_task: bool = False) -> str:
     """HTML кадра: сообщение с учётом роли и права на карточки; у `read` — ещё строка «Прочитали N из M»."""
     body = ""
     if message is not None:
         body = text_service.render_plain(message.text, link_staff=link_staff, chat=chat, viewer=person)
     html = render_to_string("messenger/_frame_message.html", {
-        "chat": chat, "message": message, "body_html": body, "role": role, "viewer": person})
+        "chat": chat, "message": message, "body_html": body, "role": role, "viewer": person,
+        "can_create_task": can_create_task})
     if action == "read":
         from apps.messenger.services import read
 

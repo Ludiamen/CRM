@@ -268,7 +268,10 @@ class FeedConsumer(SessionGuardMixin, AsyncWebsocketConsumer):
         if owner != self.user_id:
             role = "moderator" if self.user_id in set(event.get("moderators", [])) else "reader"
         link_staff = self.user_id in set(event.get("staff_viewers", []))
-        key = f"{role}:{int(link_staff)}"
+        can_create_task = self.user_id in set(event.get("task_creators", []))
+        from apps.feed.services.live import variant_key
+
+        key = variant_key(role, link_staff, can_create_task)
         html = event.get("variants", {}).get(key)
         if html:
             await self.send(text_data=html)

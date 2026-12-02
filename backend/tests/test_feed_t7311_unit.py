@@ -89,7 +89,7 @@ def test_publish_event_resolves_recipients_and_rights_once():
          mock.patch.object(live.visibility, "audience", return_value=audience), \
          mock.patch.object(live, "_recipient_users", return_value=users) as rec, \
          mock.patch.object(live, "_moderators_and_staff",
-                           return_value=(frozenset(), frozenset())) as mods, \
+                           return_value=(frozenset(), frozenset(), frozenset())) as mods, \
          mock.patch.object(live, "_render_variants", return_value={"reader:0": "x"}) as render, \
          mock.patch.object(live, "async_to_sync", lambda coro: (lambda *a, **k: None)), \
          mock.patch.object(live, "_push_counts"):
@@ -115,10 +115,11 @@ def test_moderators_and_staff_reads_permissions_once_per_user():
         3: frozenset(),
     }
     with mock.patch.object(permissions, "permissions_of", side_effect=lambda user: grants[user.pk]) as perms:
-        moderators, staff = live._moderators_and_staff(users)
+        moderators, staff, creators = live._moderators_and_staff(users)
     assert perms.call_count == len(users), "по одному чтению прав на получателя"
     assert moderators == frozenset({1})
     assert staff == frozenset({2})
+    assert creators == frozenset()
 
 
 # --- C: кэш числа «Ленты» на 5 с ------------------------------------------------------------------------------

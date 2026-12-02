@@ -64,6 +64,12 @@ def _staff_view(user) -> bool:
     return permissions.has_permission(user, "staff.view")
 
 
+def _can_create_task(user) -> bool:
+    from apps.core.services import permissions
+
+    return permissions.has_permission(user, "tasks.use")
+
+
 @database_sync_to_async
 def _mark_read(user, chat_id: int, at) -> None:
     from apps.messenger.services import members, read
@@ -85,6 +91,7 @@ class MessengerConsumer(SessionGuardMixin, AsyncWebsocketConsumer):
     user_id = None
     chat_id = None
     link_staff = False
+    can_create_task = False
 
     def check_interval(self) -> float:
         return CHECK_INTERVAL
@@ -105,6 +112,7 @@ class MessengerConsumer(SessionGuardMixin, AsyncWebsocketConsumer):
             return
         self.chat_id = chat
         self.link_staff = await database_sync_to_async(_staff_view)(user)
+        self.can_create_task = await database_sync_to_async(_can_create_task)(user)
         # Подписка до `accept()`: клиент сразу получает соединение уже в личной группе кадров.
         try:
             await self.channel_layer.group_add(self._group(), self.channel_name)
@@ -188,4 +196,7 @@ class MessengerConsumer(SessionGuardMixin, AsyncWebsocketConsumer):
 
     def _variant(self, event) -> str:
         role = "author" if event.get("owner") == self.user_id else "reader"
-        return event.get("variants", {}).get(f"{role}:{int(self.link_staff)}", "")
+        from apps.messenger.services.live import variant_key
+
+        return event.get("variants", {}).get(
+            variant_key(role, self.link_staff, self.can_create_task), "")

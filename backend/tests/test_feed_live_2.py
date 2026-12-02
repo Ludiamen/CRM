@@ -214,7 +214,8 @@ def test_layer_message_is_feed_event_with_post_action_owner_moderators_staff_vie
     assert isinstance(message["staff_viewers"], list) and all(isinstance(i, int) for i in message["staff_viewers"])
     assert isinstance(message["variants"], dict) and message["variants"]
     assert all(isinstance(variant, str) and isinstance(html, str) and html.strip() for variant, html in message["variants"].items())
-    assert set(message) == {"type", "post", "action", "owner", "comment", "moderators", "staff_viewers", "variants"}, \
+    assert set(message) == {"type", "post", "action", "owner", "comment", "moderators", "staff_viewers",
+                            "task_creators", "variants"}, \
         "в сообщении не `new` ключа `meta` нет"
 
 

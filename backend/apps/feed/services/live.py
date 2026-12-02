@@ -44,22 +44,29 @@ def _recipient_users(recipient_ids: frozenset[int]) -> dict[int, User]:
     }
 
 
-def _moderators_and_staff(users: dict[int, User]) -> tuple[frozenset[int], frozenset[int]]:
-    """Модераторы и держатели `staff.view`/`accounts.manage` среди получателей.
+def variant_key(role: str, link_staff: bool, can_create_task: bool) -> str:
+    """Ключ кадра: роль, ссылка на карточки и (только при праве) возможность ставить задачу."""
+    return f"{role}:{1 if link_staff else 0}" + (":1" if can_create_task else "")
+
+
+def _moderators_and_staff(users: dict[int, User]) -> tuple[frozenset[int], frozenset[int], frozenset[int]]:
+    """Модераторы, держатели `staff.view`/`accounts.manage` и `tasks.use` среди получателей.
 
     Права каждого получателя читаются один раз (`permissions_of`), из одного набора прав
-    выводятся оба признака — без двойного обращения к кэшу прав на получателя (диагноз T-7304:
-    200 последовательных GET прав на аудиторию 100).
+    выводятся все признаки — без двойного обращения к кэшу прав на получателя.
     """
     moderators: set[int] = set()
     staff_viewers: set[int] = set()
+    task_creators: set[int] = set()
     for uid, user in users.items():
         granted = permissions.permissions_of(user)
         if "feed.moderate" in granted:
             moderators.add(uid)
         if granted.intersection(("staff.view", "accounts.manage")):
             staff_viewers.add(uid)
-    return frozenset(moderators), frozenset(staff_viewers)
+        if "tasks.use" in granted:
+            task_creators.add(uid)
+    return frozenset(moderators), frozenset(staff_viewers), frozenset(task_creators)
 
 
 def _now():
@@ -115,10 +122,11 @@ def publish_event(post_id: int, action: str, *, comment_id: int | None = None,
         if action == "delete":
             audience = recipients if recipients is not None else frozenset()
             users = _recipient_users(audience)
-            moderator_ids, staff_viewer_ids = _moderators_and_staff(users)
-            variants = _render_delete_variants(post_id, audience, owner_id, moderator_ids, staff_viewer_ids)
+            moderator_ids, staff_viewer_ids, task_creator_ids = _moderators_and_staff(users)
+            variants = _render_delete_variants(post_id, audience, owner_id, moderator_ids, staff_viewer_ids,
+                                               task_creator_ids)
             message = _build_message(post_id, action, owner_id, comment_id,
-                                     moderator_ids, staff_viewer_ids, variants)
+                                     moderator_ids, staff_viewer_ids, task_creator_ids, variants)
             async_to_sync(_send_to_groups)(
                 layer, [f"feed.u.{uid}" for uid in audience], message
             )
@@ -130,16 +138,17 @@ def publish_event(post_id: int, action: str, *, comment_id: int | None = None,
         post = Post.objects.get(pk=post_id)
         audience = recipients if recipients is not None else visibility.audience(post)
         users = _recipient_users(audience)
-        moderator_ids, staff_viewer_ids = _moderators_and_staff(users)
+        moderator_ids, staff_viewer_ids, task_creator_ids = _moderators_and_staff(users)
 
         if action == "new":
             variants = {}
         else:
             variants = _render_variants(
-                post, action, comment_id, audience, moderator_ids, staff_viewer_ids, users, owner_id or post.author_id
+                post, action, comment_id, audience, moderator_ids, staff_viewer_ids, task_creator_ids,
+                users, owner_id or post.author_id
             )
         message = _build_message(post_id, action, owner_id, comment_id,
-                                 moderator_ids, staff_viewer_ids, variants, post)
+                                 moderator_ids, staff_viewer_ids, task_creator_ids, variants, post)
 
         async_to_sync(_send_to_groups)(
             layer, [f"feed.u.{uid}" for uid in audience], message
@@ -153,7 +162,7 @@ def publish_event(post_id: int, action: str, *, comment_id: int | None = None,
 
 def _build_message(post_id: int, action: str, owner_id: int | None, comment_id: int | None,
                    moderator_ids: frozenset[int], staff_viewer_ids: frozenset[int],
-                   variants: dict[str, str], post=None) -> dict:
+                   task_creator_ids: frozenset[int], variants: dict[str, str], post=None) -> dict:
     message = {
         "type": "feed.event",
         "post": post_id,
@@ -162,6 +171,7 @@ def _build_message(post_id: int, action: str, owner_id: int | None, comment_id: 
         "comment": comment_id,
         "moderators": sorted(moderator_ids),
         "staff_viewers": sorted(staff_viewer_ids),
+        "task_creators": sorted(task_creator_ids),
         "variants": variants,
     }
     if action == "new" and post is not None:
@@ -175,19 +185,20 @@ def _build_message(post_id: int, action: str, owner_id: int | None, comment_id: 
 
 
 def _classes(audience: frozenset[int], owner_id: int, moderator_ids: frozenset[int],
-             staff_viewer_ids: frozenset[int]) -> set[tuple[str, bool]]:
+             staff_viewer_ids: frozenset[int], task_creator_ids: frozenset[int]) -> set[tuple[str, bool, bool]]:
     classes = set()
     for uid in audience:
         role = _classify_role(uid, owner_id, moderator_ids)
         link_staff = uid in staff_viewer_ids
-        classes.add((role, link_staff))
+        can_create_task = uid in task_creator_ids
+        classes.add((role, link_staff, can_create_task))
     return classes
 
 
 def _render_variants(post, action: str, comment_id: int | None, audience: frozenset[int],
                      moderator_ids: frozenset[int], staff_viewer_ids: frozenset[int],
-                     users: dict[int, User], owner_id: int) -> dict[str, str]:
-    classes = _classes(audience, owner_id, moderator_ids, staff_viewer_ids)
+                     task_creator_ids: frozenset[int], users: dict[int, User], owner_id: int) -> dict[str, str]:
+    classes = _classes(audience, owner_id, moderator_ids, staff_viewer_ids, task_creator_ids)
     variants = {}
     opened = _now()
     event_now = opened
@@ -213,9 +224,10 @@ def _render_variants(post, action: str, comment_id: int | None, audience: frozen
         else None
     )
 
-    for role, link_staff in classes:
-        variants[f"{role}:{int(link_staff)}"] = _render_variant(
-            post, action, comment_id, card, people, role, link_staff, opened, event_now, comment_data
+    for role, link_staff, can_create_task in classes:
+        variants[variant_key(role, link_staff, can_create_task)] = _render_variant(
+            post, action, comment_id, card, people, role, link_staff, opened, event_now, comment_data,
+            can_create_task
         )
     return variants
 
@@ -250,7 +262,8 @@ def _people_for_comment(comment) -> dict[int, str]:
 
 
 def _render_variant(post, action: str, comment_id: int | None, card, people: dict[int, str],
-                    role: str, link_staff: bool, opened, event_now, comment_data: dict | None = None) -> str:
+                    role: str, link_staff: bool, opened, event_now, comment_data: dict | None = None,
+                    can_create_task: bool = False) -> str:
     is_author = role == "author"
     is_moderator = role == "moderator"
     is_author_or_moderator = is_author or is_moderator
@@ -274,6 +287,7 @@ def _render_variant(post, action: str, comment_id: int | None, card, people: dic
             "body_html": body_html,
             "photo_url": photo_url,
             "link_staff": link_staff,
+            "can_create_task": can_create_task,
             "can_edit": is_author and not service,
             "can_delete": is_author_or_moderator and not service,
             "like_count": like_data["like_count"],
@@ -298,6 +312,7 @@ def _render_variant(post, action: str, comment_id: int | None, card, people: dic
         "likers": card.likes,
         "body_html": body_html,
         "link_staff": link_staff,
+        "can_create_task": can_create_task,
         "is_author": is_author,
         "is_moderator": is_moderator,
         "is_author_or_moderator": is_author_or_moderator,
@@ -316,13 +331,15 @@ def _render_variant(post, action: str, comment_id: int | None, card, people: dic
 
 
 def _render_delete_variants(post_id: int, audience: frozenset[int], owner_id: int | None,
-                            moderator_ids: frozenset[int], staff_viewer_ids: frozenset[int]) -> dict[str, str]:
+                            moderator_ids: frozenset[int], staff_viewer_ids: frozenset[int],
+                            task_creator_ids: frozenset[int]) -> dict[str, str]:
     html = render_to_string("feed/_frame_delete_post.html", {"post_id": post_id})
     if not audience:
         return {}
     variants = {}
-    for role, link_staff in _classes(audience, owner_id or 0, moderator_ids, staff_viewer_ids):
-        variants[f"{role}:{int(link_staff)}"] = html
+    for role, link_staff, can_create_task in _classes(
+            audience, owner_id or 0, moderator_ids, staff_viewer_ids, task_creator_ids):
+        variants[variant_key(role, link_staff, can_create_task)] = html
     return variants
 
 
