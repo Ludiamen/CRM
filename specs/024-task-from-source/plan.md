@@ -4,7 +4,7 @@ id: PLAN-024
 статус: черновик
 версия: 2
 зависит_от: SPEC-024, CONST, REF-MOD-TASK-SOURCE, REF-MOD-TASKS
-основан_на: SPEC-024 sha256:0f343e883dfab80e33be60ce7857835dc991878f71ccade56515d17870e1619b
+основан_на: SPEC-024 sha256:1ad513deb887018cc6887393df438733cefe3166f9bbec6a62fd782c2b891be7
 ---
 
 # План среза 024: задача из записи ленты или сообщения чата
@@ -147,15 +147,15 @@ id: PLAN-024
     и видимость записи; ошибки логируются с номером задачи, задача
     не откатывается.
 - `apps.messenger.services.task_source`:
-  - `seed` — сообщение и чат читаются одним запросом
-    (`select_related("chat")`), доступ — прямая проверка участия
-    (`ChatMember` для личных и групповых, ветка узла для чата отдела,
-    настройка «Общего чата»); итого не больше двух запросов;
-  - `brief` — та же проверка, адрес `/messenger/chats/<chat>/#m<id>`,
+  - `seed` — канонические `members.get_chat(actor, chat_id)` и сообщение
+    (`select_related("chat")`); отдельных копий правил видимости нет —
+    собственное правило участия не вводится. `brief` и `mark`
+    используют те же `get_chat` и проверку исходного сообщения;
+  - `brief` — каноническая проверка, адрес `/messenger/chats/<chat>/#m<id>`,
     иначе `None`;
   - `mark(**event)` — системное сообщение «Создана задача №N» со ссылкой;
-    перед записью заново проверяются чат и исходное сообщение (не мягко
-    удалено); ошибки логируются с номером задачи.
+    перед записью заново проверяются чат (`get_chat`) и исходное
+    сообщение (не мягко удалено); ошибки логируются с номером задачи.
 - `apps.feed.services.comments` — новый `add_service(post, author, text)`:
   запись `core.Comment` и `FeedComment(service=True)` в одной транзакции,
   вектор поиска и живое обновление ленты; без упоминаний, расчёта
@@ -191,11 +191,19 @@ id: PLAN-024
 - **NFR-791 (создание).** `CaptureQueriesContext` вокруг вызова
   `sources.create` и вокруг `tasks.create` с теми же actor, исполнителем,
   группой, составом, сроком и уведомлениями; кэши прогреты одинаково.
-  Считаются все SQL сервиса до commit включительно; отметка и работа
-  подписчиков после commit в бюджет создания не входят и измеряются
-  отдельно тестом отметки. Результат — три строки (запись, комментарий,
-  сообщение) и дельта к baseline; цель — не больше двух добавленных
-  запросов, иначе остановка и вопрос владельцу до реализации.
+  Фазы считаются раздельно: (1) синхронные SQL сервиса до выхода из
+  транзакции; (2) callback `on_commit` — удерживаются
+  `captureOnCommitCallbacks(execute=False)` и выполняются отдельно,
+  чтобы работа подписчиков не пряталась внутри бюджета создания.
+  Отдельно фиксируются транзакционные команды (BEGIN/COMMIT/SAVEPOINT/
+  RELEASE) и вложенная savepoint от `tasks.create`; в лимит они
+  не входят, но указываются в отчёте строкой. Результат — три строки
+  (запись, комментарий, сообщение), состав запросов и дельта к baseline.
+  Метрика — по решению владельца (SPEC-024, п. 9): не больше двух
+  запросов чтения источника и одной записи аудита; транзакционные
+  команды и подписчики в лимит не входят и перечисляются отдельной
+  строкой. Превышение — остановка и вопрос владельцу, а не подмена
+  метрики исполнителем.
 - **NFR-788 (карточка и список).** Карточка задачи с источником
   и без него: 1 и 100 источников в базе; отдельно spy на провайдера
   (вызван ровно один раз) и счётчик SQL. Список задач — без вызовов
@@ -288,7 +296,11 @@ id: PLAN-024
 - Лента: ссылка «Создать задачу» у видимой записи (без заглушки) и
   у видимого комментария при `tasks.use`; адрес строкой.
 - Мессенджер: пункт «Создать задачу» в меню видимого сообщения при
-  `tasks.use`.
+  `tasks.use` — и в обычном `_message.html`, и в live-шаблоне
+  `_frame_message.html`; live-группировка получателей (`live._variants`)
+  учитывает `tasks.use`, чтобы одно сообщение не отдавало HTML первого
+  зрителя читателям с другими правами. Системная отметка отображается
+  в обоих шаблонах с подписью «Системная запись» и ссылкой.
 - RED: `tests/test_task_source_views.py` — `test_form_prefilled`,
   `test_submit_from_rendered_form_keeps_source`,
   `test_resubmit_after_validation_error_keeps_source`,
@@ -302,6 +314,8 @@ id: PLAN-024
   `test_card_provider_called_once_and_query_budget`,
   `test_feed_buttons_only_for_visible_source`,
   `test_messenger_button_only_for_member`,
+  `test_live_button_respects_tasks_use_both_orders`,
+  `test_live_system_mark_renders_in_frame_template`,
   `test_no_source_leak_in_html_and_errors`,
   `test_360_and_external_css`.
 - GREEN: представления, шаблоны, ссылки, CSS.
@@ -329,13 +343,13 @@ id: PLAN-024
 | Проверка | Требование | Этап | Тест |
 |---|---|---|---|
 | P1 | FR-1027 | 1 | `test_task_source_models.py::test_pair_both_or_none`, `::test_type_whitelist`, `::test_default_empty_source` |
-| P2 | FR-1028 | 2, 4 | `test_form_prefilled`, `test_submit_from_rendered_form_keeps_source`, `test_form_without_permission_denied`, `test_feed_buttons_only_for_visible_source`, `test_messenger_button_only_for_member` |
+| P2 | FR-1028 | 2, 4 | `test_form_prefilled`, `test_submit_from_rendered_form_keeps_source`, `test_form_without_permission_denied`, `test_feed_buttons_only_for_visible_source`, `test_messenger_button_only_for_member`, `test_live_button_respects_tasks_use_both_orders` |
 | P3 | FR-1029 | 2 | `test_copy_title_event_and_first_line`, `test_copy_description_absolute_url_and_limit`, `test_fallback_titles_by_type`, `test_no_task_file_or_attachment_link`, `test_observers_not_copied_from_source` |
-| P4 | FR-1030 | 2 | `test_seed_requires_visible_source`, `test_form_unknown_source_denied_same_as_hidden`, `test_source_races.py::test_delete_post_during_create_one_outcome`, `::test_delete_comment_during_create_one_outcome` |
+| P4 | FR-1030 | 2 | `test_seed_requires_visible_source`, `test_form_unknown_source_denied_same_as_hidden`, `test_task_source_races.py::test_delete_post_during_create_one_outcome`, `::test_delete_comment_during_create_one_outcome` |
 | P5 | FR-1031 | 2 | `test_pdn_in_title_and_event_title_blocked`, `test_pdn_beyond_truncation_blocked`, `test_create_is_atomic_on_failure` |
 | P6 | FR-1032 | 2, 4 | `test_assignee_rules_unchanged`, `test_archive_group_rejected`, `test_provider_dispatch_both_orders_and_disabled_module` |
 | P7 | FR-1033 | 3, 4 | `test_card_source_block_link_and_placeholder`, `test_card_without_provider_still_renders` |
-| P8 | FR-1034 | 3 | `test_feed_comment_marked_once_per_task`, `test_chat_system_message_created`, `test_mark_text_has_link_not_title`, `test_assigned_notification_has_one_link` |
+| P8 | FR-1034 | 3 | `test_feed_comment_marked_once_per_task`, `test_chat_system_message_created`, `test_mark_text_has_link_not_title`, `test_live_system_mark_renders_in_frame_template`, `test_assigned_notification_has_one_link` |
 | P9 | FR-1035 | 3 | `test_feed_mark_skips_deleted_post`, `test_feed_mark_skips_deleted_comment`, `test_chat_mark_skips_deleted_message`, `test_task_delete_keeps_mark`, `test_source_edit_does_not_change_copy` |
 | P10 | FR-1036 | 2 | `test_source_audit_has_type_and_id_without_text` |
 | P11 | NFR-786 | 2 | `test_create_is_atomic_on_failure`, `test_failure_leaves_no_audit_notification_or_mark`, `test_pdn_in_title_and_event_title_blocked` |
