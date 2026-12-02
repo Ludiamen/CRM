@@ -366,7 +366,7 @@ id: PLAN-024
 | P1 | FR-1027 | 1 | `test_task_source_models.py::test_pair_both_or_none`, `::test_type_whitelist`, `::test_default_empty_source` |
 | P2 | FR-1028 | 2, 4 | `test_form_prefilled`, `test_submit_from_rendered_form_keeps_source`, `test_form_without_permission_denied`, `test_feed_buttons_only_for_visible_source`, `test_messenger_button_only_for_member`, `test_live_button_respects_tasks_use_both_orders` |
 | P3 | FR-1029 | 2 | `test_copy_title_event_and_first_line`, `test_copy_description_absolute_url_and_limit`, `test_fallback_titles_by_type`, `test_no_task_file_or_attachment_link`, `test_observers_not_copied_from_source` |
-| P4 | FR-1030 | 2 | `test_seed_requires_visible_source`, `test_form_unknown_source_denied_same_as_hidden`, `test_task_source_races.py::test_delete_post_during_create_one_outcome`, `::test_delete_comment_during_create_one_outcome` |
+| P4 | FR-1030 | 2, 3 | `test_seed_requires_visible_source`, `test_form_unknown_source_denied_same_as_hidden`, `test_task_source_races.py::test_delete_post_during_create_one_outcome`, `::test_delete_comment_during_create_one_outcome` (unit — этап 2, интеграционный — этап 3) |
 | P5 | FR-1031 | 2 | `test_pdn_in_title_and_event_title_blocked`, `test_pdn_beyond_truncation_blocked`, `test_create_is_atomic_on_failure` |
 | P6 | FR-1032 | 2, 4 | `test_assignee_rules_unchanged`, `test_archive_group_rejected`, `test_provider_dispatch_both_orders_and_disabled_module` |
 | P7 | FR-1033 | 3, 4 | `test_card_source_block_link_and_placeholder`, `test_card_without_provider_still_renders` |
@@ -375,10 +375,10 @@ id: PLAN-024
 | P10 | FR-1036 | 2 | `test_source_audit_has_type_and_id_without_text` |
 | P11 | NFR-786 | 2 | `test_create_is_atomic_on_failure`, `test_failure_leaves_no_audit_notification_or_mark`, `test_pdn_in_title_and_event_title_blocked` |
 | P12 | NFR-787 | 3 | `test_mark_failure_keeps_task_and_logs_task_id` |
-| P13 | NFR-788 | 4 | `test_card_provider_called_once_and_query_budget`, `test_card_query_count_constant`, `test_creation_query_budget_by_type` |
+| P13 | NFR-788 | 4 | `test_form_seed_once_and_query_budget`, `test_card_query_budget_at_1_and_100_sources`, `test_card_provider_called_once_and_query_budget`, `test_list_no_provider_and_constant_queries` |
 | P14 | NFR-789 | 2, 4 | `test_seed_requires_visible_source`, `test_form_unknown_source_denied_same_as_hidden`, `test_no_source_leak_in_html_and_errors`, `test_card_without_provider_still_renders` |
 | P15 | NFR-790 | 4, 5 | `test_360_and_external_css`, `test_card_source_block_link_and_placeholder`; E2E `test_t24_task_source.py::test_360_source_block` |
-| P16 | NFR-791 | 2, 4, 5 | `test_creation_query_budget_by_type`, `test_card_provider_called_once_and_query_budget`; замер `crm-work/slice024/load/measure.log` |
+| P16 | NFR-791 | 2, 3, 4, 5 | `test_creation_query_budget_by_type` (unit — этап 2, интеграционный — этап 3); `test_card_provider_called_once_and_query_budget` (этап 4); замер `crm-work/slice024/load/measure.log` (этап 5) |
 
 ## Риски
 
