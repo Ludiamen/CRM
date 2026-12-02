@@ -1,17 +1,20 @@
 """Сброс данных задач на стенде (срез 009, T-9010; CONTRACT-009, 1.3).
 
 `stand_reset()` приводит данные задач к состоянию сразу после миграций:
-- стирает таблицы по `TABLES` (зависимые раньше: `TaskChecklistItem`, `TaskChecklist`,
-  `TaskFile`, `TaskComment`, `TaskReminder`, `TaskMember`, `Task`,
-  `PlanColumn`, `TaskCategory`, `TaskSettings`); вместе с `Task` уходит и `ticket_number` связи с заявкой
-  (SPEC-012, FR-776) — отдельной очистки не нужно;
+- стирает таблицы по `TABLES` (зависимые раньше: `TaskLink`,
+  `TaskChecklistItem`, `TaskChecklist`, `TaskFile`, `TaskComment`,
+  `TaskReminder`, `TaskMember`, `Task`, `PlanColumn`, `TaskCategory`,
+  `TaskSettings`); вместе с `Task` уходит и `ticket_number` связи с заявкой
+  (SPEC-012, FR-776) — отдельной очистки не нужно; связи `TaskLink`
+  на задачу удаляются каскадом и явной строкой `TABLES`;
 - стирает строки `core.StoredFile` назначения `task`, собранные по строкам `TaskFile` до их удаления;
 - файлы оригиналов удаляет с диска после фиксации (`on_commit` того же алиаса);
 - возвращает данные установки: `TaskSettings(pk=1, retention_years=3)`.
 
-Идёт под владельцем схемы (алиас `migrate`, если он настроен, иначе `default`) в одной транзакции. На задачи никто
-не ссылается, поэтому регистрация точки — последней записью `register_all`, а вызов в общей команде сброса —
-первым (функции зовутся в обратном порядке).
+Идёт под владельцем схемы (алиас `migrate`, если он настроен, иначе `default`) в одной транзакции. На задачу
+ссылаются `TaskLink` и внешние модули через точки расширения, поэтому сброс стирает связи до задачи и
+регистрируется последней записью `register_all`; вызов в общей команде сброса — первым (функции зовутся
+в обратном порядке).
 
 Здесь же — проверка стенда `require_stand()` для команд `e2e_tasks_*` (копия образца `feed`/`messenger`, не импорт).
 Модели импортируются внутри `stand_reset`: каркас T-9010 живёт до моделей T-9201.
@@ -37,6 +40,7 @@ TABLES = (
     "tasks_taskcomment",
     "tasks_taskreminder",
     "tasks_taskmember",
+    "tasks_tasklink",
     "tasks_task",
     "tasks_plancolumn",
     "tasks_taskcategory",
@@ -61,7 +65,7 @@ def stand_reset() -> None:
 
     try:
         from apps.tasks.models import (PlanColumn, Task, TaskCategory, TaskChecklist, TaskChecklistItem,
-                                       TaskComment, TaskFile, TaskMember, TaskReminder, TaskSettings,
+                                       TaskComment, TaskFile, TaskLink, TaskMember, TaskReminder, TaskSettings,
                                        TaskTemplate, TaskTemplateMember, TaskTemplateRun, TaskTemplateSchedule,
                                        TimeClosureRequest, TimeEntry, TimerSlot)
     except ImportError:
@@ -86,7 +90,7 @@ def stand_reset() -> None:
         for model in (TimeClosureRequest, TimeEntry, TimerSlot,
                       TaskTemplateRun, TaskTemplateSchedule, TaskTemplateMember, TaskTemplate,
                       TaskChecklistItem, TaskChecklist,
-                      TaskFile, TaskComment, TaskReminder, TaskMember, Task, PlanColumn,
+                      TaskFile, TaskComment, TaskReminder, TaskMember, TaskLink, Task, PlanColumn,
                       TaskCategory, TaskSettings):
             model.objects.using(alias).all().delete()
         StoredFile.objects.using(alias).filter(purpose=FILE_PURPOSE).delete()

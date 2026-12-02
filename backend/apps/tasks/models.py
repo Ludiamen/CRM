@@ -69,6 +69,35 @@ class Task(models.Model):
         return f"#{self.pk} {self.title}"
 
 
+class TaskLink(models.Model):
+    """Направленная связь задачи с предшественником; даты задач не пересчитывает."""
+
+    class Type(models.TextChoices):
+        START_START = "ss", "Начало ↔ Начало"
+        START_FINISH = "sf", "Начало → Завершение"
+        FINISH_START = "fs", "Завершение → Начало"
+        FINISH_FINISH = "ff", "Завершение ↔ Завершение"
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="outgoing_links")
+    depends_on = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="incoming_links")
+    type = models.CharField("тип", max_length=2, choices=Type.choices, default=Type.FINISH_START)
+    created_by = models.ForeignKey("core.User", on_delete=models.PROTECT)
+    created_at = models.DateTimeField(default=now)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["task", "depends_on"], name="tasks_link_pair_uniq"),
+            models.CheckConstraint(condition=~Q(task=models.F("depends_on")), name="tasks_link_not_self"),
+            models.CheckConstraint(condition=Q(type__in=["ss", "sf", "fs", "ff"]),
+                                   name="tasks_link_type_valid"),
+        ]
+        indexes = [
+            models.Index(fields=["depends_on"], name="tasks_link_depends_on"),
+            models.Index(fields=["task"], name="tasks_link_task"),
+        ]
+
+
 class TaskChecklist(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="checklists")
     title = models.CharField("название", max_length=300)
