@@ -222,6 +222,16 @@ def _kind_rows(root: _Node) -> dict:
     return {row.attrs["data-notify-kind"]: row for row in _table(root).find_all("tr", {"data-notify-kind": True})}
 
 
+def test_task_flow_kind_row_for_tasks_use():
+    """NFR-779: держатель tasks.use видит девять строк задач в порядке каталога."""
+    user = support.make_with_permissions("tasks.use")
+    rows = _kind_rows(_page(user))
+    assert [code for code in rows if code.startswith("tasks.")] == [
+        "tasks.assigned", "tasks.due_soon", "tasks.due", "tasks.overdue",
+        "tasks.subordinate_overdue", "tasks.reminder", "tasks.comment",
+        "tasks.subordinate_digest", "tasks.flow_no_assignee"]
+
+
 def _cell(row: _Node, channel: str) -> _Node:
     return row.one("td", {"data-channel": channel})
 

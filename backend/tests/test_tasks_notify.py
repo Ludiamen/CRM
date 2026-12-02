@@ -34,6 +34,7 @@ KINDS = (
     ("tasks.reminder", "Вы просили напомнить", 215, "Напоминание о задаче"),
     ("tasks.comment", "Новый комментарий", 216, "Новый комментарий к задаче"),
     ("tasks.subordinate_digest", "Сводка по задачам подчинённых", 217, "Сводка по задачам подчинённых"),
+    ("tasks.flow_no_assignee", "В потоке некому назначить задачу", 218, "В потоке некому назначить задачу"),
 )
 CODES = tuple(item[0] for item in KINDS)
 CHANNELS = ("portal", "email")
@@ -104,14 +105,14 @@ def _chain_tree():
 # --- 9.1: виды уведомлений -------------------------------------------------------------------------------------
 
 def test_eight_kinds_titles_orders_channels_and_external_text():
-    """FR-691, NFR-714 (CONTRACT-009, 9.1): в каталоге восемь видов «Задачи» с кодами `tasks.*`, названиями,
-    `order` 210–217 подряд, каналами по умолчанию «портал» и «почта», постоянным внешним текстом; подписок на шину
+    """FR-1010, NFR-779: в каталоге девять видов «Задачи» с кодами `tasks.*`, названиями,
+    `order` 210–218 подряд, каналами по умолчанию «портал» и «почта», постоянным внешним текстом; подписок на шину
     событий у среза нет, `still_relevant` — правило `notify_rules`, вид доступен сотруднику с `tasks.use`."""
     catalog = _catalog()
     module_kinds = [kind for kind in catalog if kind.module == MODULE]
     assert [kind.code for kind in module_kinds] == list(CODES), (
         f"виды задач в каталоге: {[kind.code for kind in module_kinds]}")
-    assert [kind.order for kind in module_kinds] == list(range(210, 218))
+    assert [kind.order for kind in module_kinds] == list(range(210, 219))
 
     previous_orders = [kind.order for kind in catalog if kind.order < 210]  # прежние модули до задач
     assert min(kind.order for kind in module_kinds) > max(previous_orders), "виды задач не после прежних модулей"

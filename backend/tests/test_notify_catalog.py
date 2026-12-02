@@ -53,7 +53,7 @@ TABLE = [
     ("core.second_factor_reset", "Второй фактор сброшен", "Ядро", 130, True, ("portal",),
      ("core.second_factor_reset",), ""),
     ("notify.channel_unbound", "Канал отвязан", "Уведомления", 200, True, ("portal",), (), ""),
-    # восемь видов модуля «Задачи» (CONTRACT-009, раздел 9.1): order 210–217, каналы «На портале» и «Почта»
+    # Девять видов задач (SPEC-022/FR-1010): order 210–218, портал и почта.
     ("tasks.assigned", "Назначена задача", "Задачи", 210, False, ("portal", "email"), (), "Вам назначена задача"),
     ("tasks.due_soon", "Задача скоро просрочена", "Задачи", 211, False, ("portal", "email"), (),
      "Срок задачи приближается"),
@@ -66,6 +66,8 @@ TABLE = [
      "Новый комментарий к задаче"),
     ("tasks.subordinate_digest", "Сводка по задачам подчинённых", "Задачи", 217, False, ("portal", "email"), (),
      "Сводка по задачам подчинённых"),
+    ("tasks.flow_no_assignee", "В потоке некому назначить задачу", "Задачи", 218, False,
+     ("portal", "email"), (), "В потоке некому назначить задачу"),
     # десять видов модуля «Поручения» (CONTRACT-010, 9.1): order 220–229
     ("instructions.assigned", "Вам поручено", "Поручения", 220, False, ("portal", "email"), (), "Вам поручено"),
     ("instructions.deadline", "Срок поручения приближается", "Поручения", 221, False, ("portal", "email"), (),
@@ -196,7 +198,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     assert [kind.module for kind in catalog].count("Списки") == 1
     assert [kind.module for kind in catalog].count("Лента") == 8
     assert [kind.module for kind in catalog].count("Мессенджер") == 2
-    assert [kind.module for kind in catalog].count("Задачи") == 8
+    assert [kind.module for kind in catalog].count("Задачи") == 9
     assert [kind.module for kind in catalog].count("Поручения") == 10
     assert [kind.module for kind in catalog].count("Автоматизация") == 1
     assert [kind.module for kind in catalog].count("Согласования") == 5

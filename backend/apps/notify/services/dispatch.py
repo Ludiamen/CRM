@@ -169,6 +169,36 @@ def create(kind_code: str, drafts) -> list[int]:
     return created
 
 
+@transaction.atomic
+def create_once(kind_code: str, drafts) -> list[int]:
+    """Однократное событие на получателя, вид и объект, включая уже прочитанное.
+
+    Для T-22016: обычная склейка ограничена непрочитанными, а повтор доставки
+    события потока не должен создавать новую запись после прочтения. Замок
+    тот же, что у склейки; записи и доставки откатываются вместе с действием.
+    Гарантия действует, пока запись хранится в журнале уведомлений.
+    """
+    kind = kinds.get(kind_code)
+    drafts = list(drafts or [])
+    if not drafts:
+        return []
+    if any(not draft.object_ref for draft in drafts):
+        raise ValueError("Для однократного уведомления нужен object_ref")
+    user_ids = {draft.user_id for draft in drafts}
+    states = dict(get_user_model().objects.filter(pk__in=user_ids).values_list("pk", "state"))
+    _lock_coalesce(kind, drafts, states)
+    seen = set(Notification.objects.filter(
+        kind=kind_code, user_id__in=user_ids,
+        object_ref__in={draft.object_ref for draft in drafts}).values_list("user_id", "object_ref"))
+    pending = []
+    for draft in drafts:
+        key = (draft.user_id, draft.object_ref)
+        if key not in seen:
+            pending.append(draft)
+            seen.add(key)
+    return create(kind_code, pending)
+
+
 def _external(kind, user_id: int, note, now, delay, immediate: list, held_users: list) -> bool:
     """Доставки одной записи по включённым и доступным каналам вида; возвращает «рабочее ли время у получателя»."""
     row = prefs.row_of(user_id)

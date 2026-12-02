@@ -179,6 +179,8 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
 
         jobs.notify(task, "tasks.assigned", [user for user in notify_rules.targets(task, "assigned")
                                              if user.pk != actor.pk])
+        if fallback:
+            jobs.notify(task, "tasks.flow_no_assignee", [group.owner])
     return task
 
 

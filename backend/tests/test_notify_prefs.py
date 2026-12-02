@@ -759,3 +759,18 @@ def test_table_rows_show_groups_for_groups_use():
         "groups.invited", "groups.requested", "groups.decided", "groups.removed"]
     for row in rows[-4:]:
         assert one(doc, None, {"data-field": "module"}, within=row).text == "Группы"
+
+
+def test_task_flow_row_saves_email_preference():
+    """NFR-779: новая строка задач по умолчанию с почтой; снятая галочка сохраняется."""
+    user = support.make_with_permissions("tasks.use")
+    client = support.logged_in(user)
+    code = "tasks.flow_no_assignee"
+    doc = _get(client)
+    row = one(doc, "tr", {"data-notify-kind": code})
+    assert one(doc, None, {"data-field": "title"}, within=row).text == "В потоке некому назначить задачу"
+    assert one(doc, None, {"data-field": "module"}, within=row).text == "Задачи"
+    assert _on(doc, code, "portal") and _on(doc, code, "email")
+    doc = _saved(client, _form_data(doc, off=[f"{code}:email"]))
+    assert not _on(doc, code, "email") and _on(doc, code, "portal")
+    assert _settings_row(user).matrix[code] == []

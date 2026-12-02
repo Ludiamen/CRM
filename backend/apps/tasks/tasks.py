@@ -15,16 +15,17 @@ TEXT_OF = {"tasks.due_soon": "Задача скоро просрочена", "ta
            "tasks.overdue": "Задача просрочена", "tasks.reminder": "Вы просили напомнить",
            "tasks.assigned": "Назначена задача", "tasks.comment": "Новый комментарий",
            "tasks.subordinate_overdue": "Задача подчинённого просрочена",
-           "tasks.subordinate_digest": "Сводка по задачам подчинённых"}
+           "tasks.subordinate_digest": "Сводка по задачам подчинённых",
+           "tasks.flow_no_assignee": "В потоке некому назначить задачу"}
 
 
 def notify(task, code: str, users) -> list[int]:
-    """Создать уведомления вида `code` перечисленным сотрудникам (без автора текущего действия)."""
-    from apps.tasks.services import notify_rules
-
+    """Создать уведомления; исключение автора выполняет вызывающая служба."""
     drafts = [Draft(user_id=user.pk, text=f"{TEXT_OF.get(code, code)}: №{task.pk}",
                     url=f"/tasks/{task.pk}/", object_ref=f"tasks.task:{task.pk}")
               for user in users if user is not None]
+    if code == "tasks.flow_no_assignee":
+        return dispatch.create_once(code, drafts)
     return dispatch.create(code, drafts) if drafts else []
 
 

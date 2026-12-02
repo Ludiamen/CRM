@@ -208,6 +208,10 @@ def _run_one(schedule_id, now):
         transaction.on_commit(lambda: jobs.notify(
             task, "tasks.assigned", [user for user in notify_rules.targets(task, "assigned")
                                      if user.pk != owner.pk]))
+        if task.flow_fallback:
+            # После успешного savepoint, при откате внешней транзакции callback
+            # отбрасывается: https://docs.djangoproject.com/en/5.2/topics/db/transactions/#savepoints
+            transaction.on_commit(lambda: jobs.notify(task, "tasks.flow_no_assignee", [group.owner]))
         return 1
 
 

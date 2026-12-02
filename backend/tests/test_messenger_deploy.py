@@ -483,7 +483,7 @@ def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61()
     purposes = tuple(StoredFile.Purpose.values)
     assert purposes == messenger.PURPOSES_008, f"назначения файлов: {purposes}"
     catalog = notify_kinds.catalog()
-    assert len(catalog) == 56, f"видов уведомлений {len(catalog)}"
+    assert len(catalog) == 57, f"видов уведомлений {len(catalog)}"
     orders = {kind.code: kind.order for kind in catalog}
     assert (orders.get("messenger.message"), orders.get("messenger.mention")) == (80, 81), orders
     providers = {provider.key: provider for func in extensions.registered("search_providers") for provider in func()}

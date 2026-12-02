@@ -1,6 +1,6 @@
 """Виды уведомлений задач (срез 009, T-9212; FR-691, NFR-714; CONTRACT-009, 9.1).
 
-Восемь видов после мессенджера (order 210–217); каналы по умолчанию — портал и почта; внешний текст постоянный, без
+Девять видов после мессенджера (order 210–218); каналы по умолчанию — портал и почта; внешний текст постоянный, без
 названия, описания и ФИО. `still_relevant` — правило задач (`notify_rules`), `available` — право `tasks.use`.
 """
 from apps.core.extensions import NotificationKind
@@ -16,6 +16,7 @@ KINDS = (
     ("tasks.reminder", "Вы просили напомнить", 215, "Напоминание о задаче"),
     ("tasks.comment", "Новый комментарий", 216, "Новый комментарий к задаче"),
     ("tasks.subordinate_digest", "Сводка по задачам подчинённых", 217, "Сводка по задачам подчинённых"),
+    ("tasks.flow_no_assignee", "В потоке некому назначить задачу", 218, "В потоке некому назначить задачу"),
 )
 
 
@@ -26,7 +27,7 @@ def _available(user) -> bool:
 
 
 def notification_kinds() -> list:
-    """Записи точки `notification_kinds`: восемь видов задач (order 210–217)."""
+    """Записи точки `notification_kinds`: девять видов задач (order 210–218)."""
     from apps.tasks.services import notify_rules
 
     return [
