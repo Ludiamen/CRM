@@ -53,6 +53,36 @@ def day_kind(day: datetime.date) -> str:
     return _kind(day, weekdays, special, loaded)
 
 
+def add_working_days(day: datetime.date, count: int, *, limit=5000) -> datetime.date | None:
+    """Прибавить рабочие дни пакетно, не считая исходный день (SPEC-022/FR-1005).
+
+    Не более 5000 календарных дней и 15 календарных лет, независимо от ввода.
+    Незагруженные годы используют рабочую неделю; перенос и короткий день рабочие.
+    """
+    if count < 0:
+        raise ValueError("Число рабочих дней не может быть отрицательным")
+    if count == 0:
+        return day
+    horizon = min(max(0, limit), 5000, (datetime.date.max - day).days)
+    if not horizon:
+        return None
+    last = min(day + datetime.timedelta(days=horizon),
+               datetime.date(min(day.year + 14, 9999), 12, 31))
+    row = _settings()
+    # Подзапрос года в том же SQL: нет отдельного чтения на год или день.
+    years = CalendarYear.objects.filter(year__range=(day.year, last.year)).values("year")
+    special = dict(SpecialDay.objects.filter(
+        date__gt=day, date__lte=last, date__year__in=years).values_list("date", "kind"))
+    loaded = {current.year for current in special}
+    for offset in range(1, (last - day).days + 1):
+        current = day + datetime.timedelta(days=offset)
+        if _kind(current, row.work_weekdays, special, loaded) not in OFF_KINDS:
+            count -= 1
+            if count == 0:
+                return current
+    return None
+
+
 def _bounds(kind: str, row: WorkCalendar) -> tuple[datetime.time, datetime.time]:
     end = row.day_end
     if kind == "short":

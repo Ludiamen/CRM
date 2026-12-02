@@ -6,6 +6,8 @@
 from apps.tasks.models import Task
 
 TEXTS = {
+    "flow_no_assignee": "Нет доступного исполнителя",
+    "flow_deadline_unreachable": "Не удалось рассчитать срок по рабочему календарю",
     "time_task_missing": "Задача не найдена",
     "time_tracking_off": "Учёт времени по задаче выключен",
     "timer_conflict": "Таймер уже изменился: обновите страницу",

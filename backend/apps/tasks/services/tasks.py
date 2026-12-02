@@ -114,16 +114,40 @@ def _group_for(actor, group, *, lock=False):
 @transaction.atomic
 def create(actor, *, title, description="", deadline=None, assignee, members=(), category=None,
            plan_column=None, assignee_authorized=False, ticket_number=None, group=None,
-           suppress_notification=False, past_deadline_ok=False) -> Task:
+           suppress_notification=False, past_deadline_ok=False, flow_authorized=False,
+           observers=()) -> Task:
     """Создать задачу; проверки текста, срока, исполнителя, состава и прав.
 
     `suppress_notification` и `past_deadline_ok` — только для планового создания
     по шаблону: форма и HTTP их не передают; уведомление ставит планировщик.
     """
-    _allowed_assignee(actor, assignee, ticket_number=ticket_number,
-                      assignee_authorized=assignee_authorized)
-    _active(assignee, "assignee_dismissed", "assignee")
+    if group not in (None, ""):
+        access.lock_groups_read()
     group = _group_for(actor, group, lock=True)
+    # Флаг не является разрешением на произвольное назначение: основание
+    # возникает только из включённого потока проверенной группы.
+    flow_authorized, fallback = False, False
+    if group is not None:
+        from apps.groups.services import flow as group_flow
+
+        settings = group_flow.settings_for(group)["flow"]
+        if settings is not None and settings.enabled:
+            from apps.core.services import permissions
+            from apps.tasks.services import flow
+
+            if "tasks.use" not in permissions.permissions_of(actor, fresh=True):
+                raise TasksError("tasks_forbidden")
+            assignee, fallback, deadline = flow.apply(group, actor, deadline=deadline)
+            assignee = group_flow.active_member(group, assignee)
+            if assignee is None:
+                raise TasksError("flow_no_assignee", "assignee")
+            flow_authorized = True
+            members = [user for user in members or () if user.pk != assignee.pk]
+            observers = [user for user in observers or () if user.pk != assignee.pk]
+    if not flow_authorized:
+        _allowed_assignee(actor, assignee, ticket_number=ticket_number,
+                          assignee_authorized=assignee_authorized)
+        _active(assignee, "assignee_dismissed", "assignee")
     now = timezone.now()
     task = Task.objects.create(
         title=_clean_title(title), description=_clean_description(description),
@@ -133,7 +157,9 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
     task.ticket_number = ticket_number
     if ticket_number is not None:
         task.save(update_fields=["ticket_number"])
-    TaskMember.objects.bulk_create(_members(task, members, assignee=assignee))
+    TaskMember.objects.bulk_create(_members(task, members, assignee=assignee, observers=observers))
+    # Для уведомления этапа 5; это результат создания, а не новое поле БД.
+    task.flow_fallback = fallback
     audit.record("tasks.created", actor=actor, object_type="tasks.task", object_id=task.pk,
                  after={"title": task.title, "assignee": assignee.full_name, "deadline": _iso(task.deadline)})
     from . import events as task_events
