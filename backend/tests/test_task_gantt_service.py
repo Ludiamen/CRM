@@ -1,5 +1,6 @@
 """SPEC-023, этап 4: календарные интервалы, видимость и пакетная SVG-раскладка."""
 from datetime import date, datetime, timezone as dt_timezone
+import time
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -145,3 +146,41 @@ def test_query_count_constant():
         raw(target, task_at(actor, f"Пакетная {index}"))
     many_count, many_size = measure()
     assert many_size == 21 and many_count == count
+
+
+def test_500_tasks_1000_links_under_two_seconds(capsys):
+    """NFR-785: 500 зависимых задач и два корня, 1000 связей без N+1."""
+    gantt = service()
+    actor = helpers.staff_user()
+    roots = [task_at(actor, f"Корень {index}") for index in range(2)]
+
+    def measure():
+        with CaptureQueriesContext(connection) as captured:
+            started = time.perf_counter()
+            data = gantt.rows(actor, "2026-12")
+            chart = gantt.layout(data, data["links"])
+            elapsed = time.perf_counter() - started
+        return data, chart, elapsed, len(captured)
+
+    gantt.rows(actor, "2026-12")  # одинаковый прогрев прав/структуры
+    small_data, small_chart, _, small_queries = measure()
+    assert len(small_data["rows"]) == len(small_chart["bars"]) == 2
+    assert small_data["links"] == small_chart["links"] == []
+
+    tasks = [task_at(actor, f"Нагрузочная {index}") for index in range(500)]
+    TaskLink = support.model("tasks.TaskLink")
+    TaskLink.objects.bulk_create([
+        TaskLink(task=task, depends_on=root, type="fs", created_by=actor)
+        for task in tasks for root in roots
+    ])
+
+    gantt.rows(actor, "2026-12")  # тот же прогрев, не входит в замер
+    data, chart, elapsed, queries = measure()
+    assert ids(data["rows"]) == ids([*roots, *tasks])
+    assert len(chart["bars"]) == 502
+    assert len(data["links"]) == len(chart["links"]) == 1000
+    assert queries == small_queries, (small_queries, queries)
+    assert elapsed < 2.0, f"NFR-785: {elapsed:.6f} с, {queries} SQL"
+    with capsys.disabled():
+        print(f"\nNFR-785: {elapsed:.6f} с; SQL {small_queries} → {queries}; "
+              "502 задачи, 1000 связей")
