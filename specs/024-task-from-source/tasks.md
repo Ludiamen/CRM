@@ -32,30 +32,43 @@ id: TASKS-024
   `test_default_empty_source`, `test_no_default_permissions` — (FR-1027).
 - [ ] T-24002 [code] `apps/feed/models.py`: `FeedComment.service`
   `BooleanField(default=False)`; миграция `feed 0003_service_comment`.
-  `apps/feed/services/comments.py`: `add_service(post, author, text)` —
-  `core.Comment` + `FeedComment(service=True)` в одной транзакции,
-  вектор поиска и живое обновление; без упоминаний, аудитории
-  и уведомлений; `list_for`/`enrich` передают `service`;
-  `can_edit_comment`/`can_delete_comment` для служебной записи ложны;
-  `comments.edit/delete` её отклоняют. `templates/feed/_comment.html` —
-  пометка «Служебная запись», без кнопок правки/удаления.
+  Признак проводится по всем путям выдачи: `services/comments.py`
+  (`add_service(post, author, text)` — `core.Comment` +
+  `FeedComment(service=True)` в одной транзакции, вектор поиска и живое
+  обновление, без упоминаний, аудитории и уведомлений;
+  `list_for`/`enrich` передают `service`), пакетная сборка главной ленты
+  (`services/page.py` — ручные `core.Comment` получают `service` из
+  `FeedComment`), права (`visibility.can_edit_comment/can_delete_comment`
+  ложны для служебной), представления (`views/home.py`,
+  `views/comments.py` — кнопки не строятся по автору/модератору в обход
+  этих функций), обычный и live-шаблоны
+  (`templates/feed/_comment.html`, `_frame_comment_content.html` —
+  пометка «Служебная запись», без кнопок). `comments.edit/delete`
+  служебную запись отклоняют.
   `tests/test_task_source_models.py::test_service_comment_not_editable`,
-  `::test_service_comment_not_counted_in_mentions`;
-  обновить точные списки `tests/test_feed_*`, если они фиксируют права.
+  `::test_service_comment_not_counted_in_mentions`,
+  `::test_service_flag_in_feed_page_and_live_context`;
+  обновить `tests/test_feed_comments.py`, `tests/test_feed_posts.py`,
+  `tests/test_feed_boundaries.py`, если они фиксируют права или состав
+  комментариев.
 - [ ] T-24003 [code] `apps/messenger/services/messages.py`:
   `send_system(chat, text)` — `Message(is_system=True, author=None)`,
   вектор поиска, `last_message_at`, сброс кэша непрочитанного, живое
   обновление, без уведомлений; `templates/messenger/_message.html`
   и `_frame_message.html` показывают подпись «Системная запись».
-  `tests/test_task_source_models.py::test_system_message_without_author`,
-  `tests/test_messenger_*::test_system_message_not_in_unread`
-  (существующее правило не ломается).
+  `tests/test_task_source_models.py::test_system_message_without_author`;
+  исключение системных из непрочитанного проверяется новым
+  `tests/test_task_source_marks.py::test_messenger_system_message_not_in_unread`
+  (существующий `test_messenger_unread.py` проверяет только прямую вставку
+  строки и не заменяет проверку службы).
 - [ ] T-24004 [code] `apps/core/extensions.py`: точки
   `task_source_seed`, `task_source_brief` в `POINTS`;
   `apps/tasks/stand.py` не меняется (новых таблиц нет).
 - [ ] T-24005 [arch] Ворота: `tests/test_task_source_models.py
   tests/test_tasks_models.py tests/test_tasks_stand.py
-  tests/test_feed_models.py tests/test_messenger_models.py`;
+  tests/test_feed_comments.py tests/test_feed_posts.py
+  tests/test_feed_boundaries.py tests/test_messenger_models.py
+  tests/test_messenger_unread.py`;
   `makemigrations tasks feed --check --dry-run`; ревью и коммит.
 
 ## Этап 2. Сервис источника, копия, ПДн и аудит
@@ -101,17 +114,26 @@ id: TASKS-024
   `test_soft_delete_message_during_create_one_outcome`,
   `test_membership_revoked_during_create_one_outcome`,
   `test_post_hidden_during_create_one_outcome` (viewer-кэш
-  не маскирует) — (FR-1030 / NFR-786).
-- [ ] T-24009 [arch] Замер бюджета NFR-791 по протоколу плана:
-  `CaptureQueriesContext` вокруг `sources.create` и `tasks.create`
-  с одинаковыми параметрами, фазы до commit и callbacks отдельно
-  (`TestCase` + `captureOnCommitCallbacks(execute=False)`, затем
-  `TransactionTestCase` только для факта отметки), транзакционные
-  команды отдельной строкой; три типа источника; отчёт
-  `crm-work/slice024/load/measure.log`. Тест
-  `test_creation_query_budget_by_type` — (NFR-791). Ворота:
-  `tests/test_task_source_service.py tests/test_task_source_races.py
-  tests/test_tasks_*`; ревью и коммит.
+  не маскирует) — (FR-1030 / NFR-786). На этапе 2 файл пишется
+  с тестовыми провайдерами и доказывает только атомарность оболочки;
+  интеграционный GREEN на настоящих `visible_posts`/`get_chat`
+  выполняется после T-24010/T-24011 и входит в ворота T-24012.
+  Задачи этапа 3 нельзя отмечать выполненными по подменам.
+- [ ] T-24009 [arch] Unit-замер бюджета NFR-791 с тестовым провайдером
+  по протоколу плана: `CaptureQueriesContext` вокруг `sources.create`
+  и `tasks.create` с одинаковыми параметрами; фазы до commit и callbacks
+  отдельно (`TestCase` + `captureOnCommitCallbacks(execute=False)`);
+  транзакционные команды отдельной строкой; три типа источника.
+  Доказательство реального commit — нетранзакционное окружение по
+  образцу `tests/test_task_links_races.py` (`migrate` и точечная очистка
+  синтетики, сервис через `default`): штатный `TransactionTestCase`
+  неприменим, потому что схему создаёт `crm_owner`, а приложение работает
+  под `crm_app` без прав на очистку таблиц. Тест
+  `test_creation_query_budget_by_type` — (NFR-791). Интеграционный
+  прогон бюджета, гонок и NFR-788 — только после T-24010/T-24011
+  (T-24012); подменять его тестовым провайдером нельзя. Ворота этапа:
+  `tests/test_task_source_service.py tests/test_tasks_*`; ревью и коммит
+  unit-части.
 
 ## Этап 3. Провайдеры ленты и чата, отметки
 
@@ -129,7 +151,8 @@ id: TASKS-024
   `test_feed_mark_skips_deleted_comment`,
   `test_mark_text_has_link_not_title`,
   `test_service_comment_has_no_feed_notification`,
-  `test_assigned_notification_has_one_link` — (FR-1034 / NFR-787).
+  `test_assigned_notification_has_one_link` — (FR-1034 / FR-1035 /
+  NFR-787).
 - [ ] T-24011 [code] `apps/messenger/services/task_source.py`: `seed`
   через канонический `members.get_chat` и сообщение
   (`select_related("chat")`), `brief` — та же проверка и адрес
@@ -144,9 +167,18 @@ id: TASKS-024
   `::test_source_edit_does_not_change_copy`, а также матрица видимости
   `test_seed_requires_visible_source` для личного/группового/отдела/
   общего чата, выключенного общего и скрытых состояний пользователя.
-- [ ] T-24012 [arch] Ворота: `tests/test_task_source_marks.py
-  tests/test_feed_* tests/test_messenger_* tests/test_tasks_*`; ревью
-  и коммит.
+  FR-1035 явно закрывается `test_task_delete_keeps_mark`,
+  `test_source_edit_does_not_change_copy` и запретом обратного списка
+  в представлениях.
+- [ ] T-24012 [arch] Интеграционные ворота этапа 3: повторно
+  `tests/test_task_source_races.py` (настоящие провайдеры),
+  `test_creation_query_budget_by_type`, плюс NFR-788:
+  `test_form_seed_once_and_query_budget`,
+  `test_card_query_budget_at_1_and_100_sources`,
+  `test_card_provider_called_once`,
+  `test_list_no_provider_and_constant_queries`;
+  `tests/test_task_source_marks.py tests/test_feed_* tests/test_messenger_*
+  tests/test_tasks_*`; ревью и коммит.
 
 ## Этап 4. Форма, карточка и точки входа
 
@@ -177,13 +209,23 @@ id: TASKS-024
 - [ ] T-24014 [code] Кнопки: лента — «Создать задачу» у видимой записи
   (без заглушки, при `tasks.use`) и у видимого комментария;
   мессенджер — пункт в меню видимого сообщения при `tasks.use`
-  в `_message.html` и live `_frame_message.html`; live-группировка
-  `live._variants` учитывает `tasks.use`, чтобы HTML не переиспользовался
-  между читателями с разными правами. `tests/test_task_source_views.py::
+  в `_message.html` и live `_frame_message.html`. Live-группировка
+  обоих приложений (`messenger.services.live._variants`,
+  `feed.services.live` классы) учитывает `tasks.use`, и контракт
+  ключа варианта согласован с потребителями:
+  `messenger/consumers.py` и `feed/consumers.py` выбирают вариант по
+  тому же ключу, который строится отправителем, иначе доставленный
+  кадр будет пустым. Тесты доставленного кадра двум читателям
+  с одинаковыми ролью/`staff.view`, но разными `tasks.use`,
+  в обоих порядках; плюс полный GET и live системной отметки.
+  `tests/test_task_source_views.py::
   test_feed_buttons_only_for_visible_source`,
   `::test_messenger_button_only_for_member`,
   `::test_live_button_respects_tasks_use_both_orders`,
-  `::test_live_system_mark_renders_in_frame_template`.
+  `::test_live_system_mark_renders_in_frame_template`,
+  `::test_feed_live_service_comment_frame`,
+  а также сквозная проверка кадра по образцу
+  `tests/test_messenger_consumers.py`.
 - [ ] T-24015 [arch] Ворота: `tests/test_task_source_views.py
   tests/test_tasks_card_section.py tests/test_tasks_edit.py
   tests/test_tasks_list.py tests/test_feed_* tests/test_messenger_*
@@ -200,7 +242,10 @@ id: TASKS-024
   уходят с задачей, служебные комментарии — сбросом ленты, сообщения —
   мессенджера; новых таблиц нет. Тест сброса: `tests/test_tasks_stand.py`
   и `tests/test_feed_stand.py` с точечными проверками.
-- [ ] T-24018 [arch] Полный серверный прогон
+- [ ] T-24018 [arch] Замер NFR-788 на 1 и 100 источниках (форма, карточка,
+  список: SQL-счётчик, spy на провайдера, отсутствие роста в списке)
+  и бюджета NFR-791 по трём типам; сырые числа и команды —
+  `crm-work/slice024/load/measure.log`. Полный серверный прогон
   `systemd-run --user --unit=crm-full-024` с
   `crm-work/slice024/{full.log,full.status,full.exit}`; браузеры
   Chromium/Firefox/Edge/Яндекс; приёмка
