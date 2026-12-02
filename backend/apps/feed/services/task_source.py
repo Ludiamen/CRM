@@ -44,12 +44,11 @@ def seed(actor, source_type: str, source_id: int):
         return {"type": source_type, "id": post.pk, "title": title, "text": post.text or "",
                 "path": _post_path(post.pk)}
     if source_type == "feed.comment":
-        feed_comment = FeedComment.objects.select_related("post").filter(comment_id=source_id).first()
-        if feed_comment is None or not visibility.can_see(actor.pk, feed_comment.post_id):
+        feed_comment = (FeedComment.objects.select_related("comment")
+                        .filter(comment_id=source_id, post_id__in=visibility.visible_posts(actor)).first())
+        if feed_comment is None:
             return None
-        comment = Comment.objects.filter(pk=source_id).first()
-        if comment is None:
-            return None
+        comment = feed_comment.comment
         return {"type": source_type, "id": comment.pk, "title": _first_line(comment.text),
                 "text": comment.text, "path": _comment_path(feed_comment.post_id, comment.pk)}
     return None
@@ -62,8 +61,9 @@ def brief(viewer, task):
             return None
         return {"label": POST_LABEL, "path": _post_path(task.source_id)}
     if task.source_type == "feed.comment":
-        feed_comment = FeedComment.objects.filter(comment_id=task.source_id).first()
-        if feed_comment is None or not visibility.can_see(viewer.pk, feed_comment.post_id):
+        feed_comment = (FeedComment.objects.filter(comment_id=task.source_id,
+                                                   post_id__in=visibility.visible_posts(viewer)).first())
+        if feed_comment is None:
             return None
         return {"label": COMMENT_LABEL, "path": _comment_path(feed_comment.post_id, task.source_id)}
     return None

@@ -8,6 +8,7 @@ import logging
 from django.conf import settings
 from django.http import Http404
 
+from apps.core.models import User
 from apps.messenger.models import Message
 from apps.messenger.services import members, messages
 
@@ -66,6 +67,13 @@ def mark(*, source_type, source_id, task_id, author_id, **extra) -> None:
             return
         message = _message(source_id)
         if message is None or message.deleted_at is not None:
+            return
+        author = User.objects.filter(pk=author_id).first()
+        if author is None:
+            return
+        try:
+            members.get_chat(author, message.chat_id)
+        except Http404:
             return
         chat = message.chat
         url = f"{settings.PORTAL_URL.rstrip('/')}/tasks/{task_id}/"

@@ -44,8 +44,10 @@ def test_feed_mark_skips_deleted_post():
     author = _author()
     post = fd.make_post(author)
     post_id = post.pk
+    before = support.model("feed.FeedComment").objects.count()
     post.delete()
     task_source.mark(source_type="feed.post", source_id=post_id, task_id=1, author_id=author.pk)
+    assert support.model("feed.FeedComment").objects.count() == before
 
 
 def test_feed_mark_skips_deleted_comment():
@@ -55,8 +57,9 @@ def test_feed_mark_skips_deleted_comment():
     post = fd.make_post(author)
     comment = fd.comment(post, author)
     comments.delete(author, comment.pk)
+    before = support.model("feed.FeedComment").objects.count()
     task_source.mark(source_type="feed.comment", source_id=comment.pk, task_id=1, author_id=author.pk)
-    assert _marks(post) == []
+    assert support.model("feed.FeedComment").objects.count() == before
 
 
 def test_chat_system_message_created(django_capture_on_commit_callbacks):
@@ -80,7 +83,10 @@ def test_chat_mark_skips_deleted_chat():
     chat = ms.personal(first, second)
     message = ms.post(chat, first)
     chats.delete(chat, first.user)
+    before = support.model("messenger.Message").objects.count()
     task_source.mark(source_type="im.message", source_id=message.pk, task_id=1, author_id=first.user.pk)
+    assert support.model("messenger.Message").objects.count() == before
+    assert not support.model("messenger.Chat").objects.filter(pk=chat.pk).exists()
 
 
 def test_chat_mark_skips_deleted_message():
@@ -91,9 +97,24 @@ def test_chat_mark_skips_deleted_message():
     chat = ms.personal(first, second)
     message = ms.post(chat, first)
     messages.delete(message, first.user)
+    before = support.model("messenger.Message").objects.count()
     task_source.mark(source_type="im.message", source_id=message.pk, task_id=1, author_id=first.user.pk)
-    Message = support.model("messenger.Message")
-    assert not Message.objects.filter(chat=chat, is_system=True).exists()
+    assert support.model("messenger.Message").objects.count() == before
+    assert not support.model("messenger.Message").objects.filter(chat=chat, is_system=True).exists()
+
+
+def test_chat_mark_skips_author_without_access():
+    from apps.messenger.services import task_source
+
+    first = ms.make_user(full_name="Первый Читатель")
+    second = ms.make_user(full_name="Второй Читатель")
+    chat = ms.personal(first, second)
+    message = ms.post(chat, first)
+    support.model("messenger.ChatMember").objects.filter(chat=chat, user=first.user).delete()
+    before = support.model("messenger.Message").objects.count()
+    task_source.mark(source_type="im.message", source_id=message.pk, task_id=1, author_id=first.user.pk)
+    assert support.model("messenger.Message").objects.count() == before
+    assert not support.model("messenger.Message").objects.filter(chat=chat, is_system=True).exists()
 
 
 def test_mark_failure_keeps_task_and_logs_task_id(django_capture_on_commit_callbacks, monkeypatch, caplog):
@@ -111,8 +132,9 @@ def test_mark_failure_keeps_task_and_logs_task_id(django_capture_on_commit_callb
     caplog.set_level(logging.ERROR)
     with django_capture_on_commit_callbacks(execute=True):
         task = _create_from(first.user, "im.message", message.pk)
-    assert task.pk is not None
+    assert support.model("tasks.Task").objects.filter(pk=task.pk).exists()
     assert str(task.pk) in caplog.text
+    assert not support.model("messenger.Message").objects.filter(chat=chat, is_system=True).exists()
 
 
 def test_mark_text_has_link_not_title(django_capture_on_commit_callbacks):
