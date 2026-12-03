@@ -131,6 +131,7 @@ def _add_comment(request, post_id):
         "likers": item["likers"],
         "can_edit": item["can_edit"],
         "can_delete": item["can_delete"],
+        "can_create_task": permissions.has_permission(request.user, "tasks.use"),
         "all_files": all_files,
     })
 
@@ -225,6 +226,7 @@ def edit_comment(request, comment_id):
             "likers": item["likers"],
             "can_edit": True,
             "can_delete": True,
+            "can_create_task": permissions.has_permission(request.user, "tasks.use"),
             "all_files": all_files,
         })
     context = _comment_form_context(comment, post, request, text=data.get("text"), error=error, found=found)
