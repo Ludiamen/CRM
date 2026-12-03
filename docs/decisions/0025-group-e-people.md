@@ -1,7 +1,7 @@
 ---
 id: ADR-0025
 вид: adr
-статус: черновик
+статус: на-проверке
 версия: 1
 зависит_от: CONST, ADR-0020, REF-CAP, REF-MOD-COMPANY, REF-SRC, SPEC-002, SPEC-012, SPEC-014, SPEC-016
 ---

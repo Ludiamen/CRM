@@ -1,7 +1,7 @@
 ---
 id: SPEC-025
 вид: спека
-статус: черновик
+статус: на-проверке
 версия: 2
 зависит_от: CONST, ADR-0025, REF-CAP, REF-MOD-COMPANY, REF-SRC, SPEC-002, SPEC-012, SPEC-014, SPEC-016
 ---
