@@ -51,6 +51,8 @@ def audit_labels() -> dict:
         },
         "fields": {
             "predecessor": "предшественник",
+            "source_type": "тип источника",
+            "source_id": "номер источника",
             "link_type": "тип связи",
             "title": "название",
             "changed_fields": "изменённые поля",

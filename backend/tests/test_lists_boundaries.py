@@ -259,7 +259,8 @@ def test_points_still_have_seventeen_names():
     from apps.core import extensions
 
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
-            "approval_subjects", "task_card_parts")
+            "approval_subjects", "task_card_parts",
+            "task_source_seed", "task_source_brief")
     assert tuple(extensions.POINTS) == POINTS_19 + auto
     assert len(extensions.POINTS) == len(POINTS_19) + len(auto)
     assert set(extensions._registry) == set(POINTS_19 + auto)

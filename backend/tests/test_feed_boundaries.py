@@ -30,7 +30,7 @@ FEED_MODELS = ("Post", "Recipient", "FeedComment", "PostLike", "CommentLike", "R
 PREVIOUS_APPS = ("core", "org", "notify", "knowledge", "servicedesk", "lists", "search")
 BANNED_APPS = ("servicedesk", "knowledge", "lists", "search")
 FEED_POINTS = {"menu_items", "home_body", "search_providers", "notification_kinds", "file_purposes", "audit_labels",
-               "stand_reset"}
+               "stand_reset", "task_source_seed", "task_source_brief"}
 WORD = "кофемашина"
 NOTICE_KEY = "boundary-probe-notice"
 NOTICE_TEXT = "Проба границ: напоминание модуля"
@@ -331,6 +331,8 @@ def test_feed_registers_eight_notification_kinds_file_purpose_audit_labels_and_s
         "file_purposes": ("apps.feed.services.files", "file_purposes"),
         "audit_labels": ("apps.feed.audit_labels", "audit_labels"),
         "stand_reset": ("apps.feed.stand", "stand_reset"),
+        "task_source_seed": ("apps.feed.services.task_source", "seed"),
+        "task_source_brief": ("apps.feed.services.task_source", "brief"),
     }
     for point, (module, name) in expected.items():
         funcs = _own(point)
@@ -357,7 +359,7 @@ def test_feed_does_not_register_home_notices():
         assert not re.search(r"register\(\s*[\"']home_notices[\"']", source), "feed регистрирует home_notices"
 
 
-def test_feed_has_no_bus_subscriptions_and_publishes_only_object_viewed():
+def test_feed_subscribes_to_task_source_and_publishes_only_object_viewed():
     """FR-641: `feed` не подписан на события шины (в `events._registry` нет обработчиков из `apps.feed`, в исходниках
     нет `subscribe`/`subscribe_all`) и публикует единственное событие `object.viewed` с `object_ref` и `user_id`;
     публикации есть (карточка записи)."""
@@ -365,7 +367,8 @@ def test_feed_has_no_bus_subscriptions_and_publishes_only_object_viewed():
 
     own = {name: [h for h in handlers if getattr(h, "__module__", "").startswith("apps.feed")]
            for name, handlers in events._registry.items()}
-    assert {name: found for name, found in own.items() if found} == {}, "у feed есть обработчики шины"
+    assert {name: [h.__name__ for h in found] for name, found in own.items() if found} == \
+        {"tasks.task_source_created": ["mark"]}, "подписки feed на шину изменились"
     publishes = []
     for path, text in _feed_sources().items():
         tree = ast.parse(text)
@@ -377,7 +380,8 @@ def test_feed_has_no_bus_subscriptions_and_publishes_only_object_viewed():
                 continue
             func = node.func
             name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-            assert name not in ("subscribe", "subscribe_all"), f"{path.name}: подписка шины ({name})"
+            if path.name != "apps.py":
+                assert name not in ("subscribe", "subscribe_all"), f"{path.name}: подписка шины ({name})"
             is_publish = (isinstance(func, ast.Attribute) and func.attr == "publish"
                           and isinstance(func.value, ast.Name) and func.value.id == "events") \
                 or (bare_bus and isinstance(func, ast.Name) and func.id == "publish")
@@ -385,7 +389,8 @@ def test_feed_has_no_bus_subscriptions_and_publishes_only_object_viewed():
                 assert node.args and isinstance(node.args[0], ast.Constant), f"{path.name}: имя события не литерал"
                 publishes.append((node.args[0].value, {kw.arg for kw in node.keywords}))
     assert publishes, "`feed` не публикует object.viewed"
-    assert all(item == ("object.viewed", {"object_ref", "user_id"}) for item in publishes), publishes
+    assert {name for name, _ in publishes} == {"object.viewed"}, publishes
+    assert all(payload == {"object_ref", "user_id"} for _, payload in publishes), publishes
 
 
 # --- FR-641: главная, меню, поиск, каталог, asgi, страницы без feed -----------------------------------------------

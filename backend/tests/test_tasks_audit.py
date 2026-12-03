@@ -190,6 +190,7 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
     labels = importlib.import_module("apps.tasks.audit_labels").audit_labels()
     actions = {
         "tasks.link_created": "Связь задач создана",
+        "tasks.source_created": "Задача создана из источника",
         "tasks.link_deleted": "Связь задач удалена",
         "tasks.created": "Задача создана",
         "tasks.time_started": "Таймер запущен",
@@ -240,6 +241,7 @@ def test_audit_labels_cover_all_actions_fields_and_object_types():
         "checklist_id": "чек-лист", "item_id": "пункт", "done": "выполнен",
         "mode": "режим", "workdays": "рабочие дни", "distributor": "распределитель",
         "assignee": "исполнитель", "fallback": "резерв владельца",
+        "source_type": "тип источника", "source_id": "номер источника",
     }
     object_types = {"tasks.task": "задача", "tasks.comment": "комментарий задачи",
                     "tasks.settings": "настройки задач", "tasks.subtask_link": "связь подзадачи",
