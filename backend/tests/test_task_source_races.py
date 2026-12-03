@@ -169,6 +169,14 @@ def test_creation_query_budget_real_providers(django_capture_on_commit_callbacks
             assert reads_delta <= 4, f"{source_type}: {reads_delta} чтений сверх обычного создания"
             transaction_commands = len(captured.captured_queries) - len(data)
             assert transaction_commands >= 2, f"{source_type}: команды транзакции не учтены отдельно"
+            for callback in callbacks:
+                callback()
+            if source_type.startswith("feed."):
+                assert support.model("feed.FeedComment").objects.filter(service=True).exists(), \
+                    f"{source_type}: callback после фиксации не создал отметку"
+            else:
+                assert support.model("messenger.Message").objects.filter(is_system=True).exists(), \
+                    f"{source_type}: callback после фиксации не создал отметку"
 
 
 def _real_db(django_db_setup, django_db_blocker):
@@ -193,36 +201,35 @@ def real_db_fixture(django_db_setup, django_db_blocker):
     yield from _real_db(django_db_setup, django_db_blocker)
 
 
-def test_concurrent_delete_and_create_one_outcome(real_db):
-    """Реальная гонка на отдельных соединениях: провайдер отдал источник, удаление фиксируется, затем вставка."""
+def _race_create(real_db, *, source_type, make_source, delete_source, actor):
     import threading
 
     from django.db import close_old_connections, connections
 
-    author = _staff("Гонка")
-    post = fd.make_post(author)
+    source_id = make_source()
     ready = threading.Event()
     deleted = threading.Event()
-    real = {func.__module__: func for func in extensions.registered("task_source_seed")
-            if func.__module__.startswith("apps.feed")}
-    provider = next(iter(real.values()))
+    providers = list(extensions.registered("task_source_seed"))
+    prefix = "apps.feed" if source_type.startswith("feed.") else "apps.messenger"
+    provider = next(func for func in providers if func.__module__.startswith(prefix))
 
-    def racing(actor, source_type, source_id):
-        result = provider(actor, source_type, source_id)
+    def racing(*args, **kwargs):
+        result = provider(*args, **kwargs)
         ready.set()
-        deleted.wait(15)
+        if not deleted.wait(15):
+            raise TimeoutError("барьер гонки не снят")
         return result
 
-    saved = list(extensions.registered("task_source_seed"))
-    extensions._registry["task_source_seed"] = [
-        racing if func.__module__.startswith("apps.feed") else func for func in saved]
+    saved = list(providers)
+    extensions._registry["task_source_seed"] = [racing if func is provider else func for func in providers]
     errors = []
     result = {}
+    thread = None
 
     def creator():
         close_old_connections()
         try:
-            result["task"] = sources.create(author, "feed.post", post.pk, assignee=author)
+            result["task"] = sources.create(actor, source_type, source_id, assignee=actor)
         except Exception as exc:  # noqa: BLE001 — исход фиксируется в тесте
             errors.append(exc)
         finally:
@@ -231,19 +238,57 @@ def test_concurrent_delete_and_create_one_outcome(real_db):
     try:
         thread = threading.Thread(target=creator, daemon=True)
         thread.start()
-        assert ready.wait(15), "провайдер не дошёл до окна гонки"
-        support.model("feed.Post").objects.filter(pk=post.pk).delete()
+        assert ready.wait(20), "провайдер не дошёл до окна гонки"
+        delete_source(source_id)
         deleted.set()
-        thread.join(20)
-        assert not thread.is_alive(), "создание задачи не завершилось"
     finally:
-        extensions._registry["task_source_seed"] = saved
         deleted.set()
+        if thread is not None:
+            thread.join(25)
+        extensions._registry["task_source_seed"] = saved
+    assert thread is not None and not thread.is_alive(), "создание задачи не завершилось"
     assert not errors, errors
     task = result["task"]
     task.refresh_from_db()
-    assert (task.source_type, task.source_id) == ("feed.post", post.pk)
+    assert (task.source_type, task.source_id) == (source_type, source_id)
+    return task
+
+
+def test_concurrent_delete_post_and_create_one_outcome(real_db):
+    author = _staff("Гонка записи")
+    post = fd.make_post(author)
+
+    def _delete(post_id):
+        support.model("feed.Post").objects.filter(pk=post_id).delete()
+
+    task = _race_create(real_db, source_type="feed.post", make_source=lambda: post.pk,
+                        delete_source=_delete, actor=author)
     assert sources.brief(author, task) is None
+
+
+def test_concurrent_delete_comment_and_create_one_outcome(real_db):
+    from apps.feed.services import comments
+
+    author = _staff("Гонка комментария")
+    post = fd.make_post(author)
+    comment = fd.comment(post, author)
+    task = _race_create(real_db, source_type="feed.comment", make_source=lambda: comment.pk,
+                        delete_source=lambda comment_id: comments.delete(author, comment_id), actor=author)
+    assert sources.brief(author, task) is None
+
+
+def test_concurrent_delete_message_and_create_one_outcome(real_db):
+    from apps.messenger.services import messages
+
+    first = ms.make_user(full_name="Гонка сообщения")
+    second = ms.make_user(full_name="Второй участник")
+    chat = ms.personal(first, second)
+    message = ms.post(chat, first)
+    task = _race_create(real_db, source_type="im.message", make_source=lambda: message.pk,
+                        delete_source=lambda message_id: messages.delete(
+                            support.model("messenger.Message").objects.get(pk=message_id), first.user),
+                        actor=first.user)
+    assert sources.brief(first.user, task) is None
 
 
 def test_real_commit_runs_event_and_mark(real_db):

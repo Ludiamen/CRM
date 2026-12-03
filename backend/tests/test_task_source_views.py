@@ -104,7 +104,7 @@ def test_card_source_block_link_and_placeholder():
     post.delete()
     body = client.get(f"/tasks/{task.pk}/").content.decode()
     assert "data-task-source-unavailable" in body
-    assert f"/feed/{post.pk}/" not in body
+    assert "data-task-source-link" not in body
 
 
 def test_card_without_provider_still_renders():
@@ -205,6 +205,18 @@ def test_post_via_query_string_keeps_source_after_error():
     assert 'name="source_type"' in body and f'value="{post.pk}"' in body
 
 
+def test_post_pair_beats_query_string():
+    user, client = _staff()
+    post_a = _post(user, "Источник A")
+    post_b = _post(user, "Источник B")
+    response = client.post(f"/tasks/new/?source_type=feed.post&source_id={post_a.pk}",
+                           {"title": "Конфликт пар", "assignee": str(user.pk),
+                            "source_type": "feed.post", "source_id": str(post_b.pk)})
+    assert response.status_code == 302
+    task = support.model("tasks.Task").objects.get(title="Конфликт пар")
+    assert (task.source_type, task.source_id) == ("feed.post", post_b.pk)
+
+
 def test_resubmit_after_query_string_error_keeps_post_source():
     import re
 
@@ -229,11 +241,12 @@ def test_resubmit_after_query_string_error_keeps_post_source():
 def test_source_deleted_between_get_and_post():
     user, client = _staff()
     post = _post(user)
-    assert client.get(f"/tasks/new/?source_type=feed.post&source_id={post.pk}").status_code == 200
+    post_id = post.pk
+    assert client.get(f"/tasks/new/?source_type=feed.post&source_id={post_id}").status_code == 200
     post.delete()
     response = client.post("/tasks/new/", {
         "title": "Поздняя задача", "description": "Описание",
-        "assignee": str(user.pk), "source_type": "feed.post", "source_id": str(post.pk)})
+        "assignee": str(user.pk), "source_type": "feed.post", "source_id": str(post_id)})
     assert response.status_code == 200
     assert 'data-code="source_unavailable"' in response.content.decode()
     assert not support.model("tasks.Task").objects.filter(title="Поздняя задача").exists()
@@ -254,24 +267,40 @@ def test_source_changed_between_get_and_post_uses_current_text():
     assert "Новый текст" in task.description and "Старый текст" not in task.description
 
 
-def test_feed_live_frame_delivered_to_consumer():
+def test_feed_live_frame_delivered_per_tasks_use():
     import asyncio
 
     from apps.feed.consumers import FeedConsumer
 
     class _Fake(FeedConsumer):
-        def __init__(self):
-            self.user_id = 1
+        def __init__(self, user_id):
+            self.user_id = user_id
             self.sent = []
 
         async def send(self, text_data=None, **kwargs):
             self.sent.append(text_data)
 
-    consumer = _Fake()
-    event = {"owner": 2, "moderators": [], "staff_viewers": [1], "task_creators": [1],
+    event = {"owner": 2, "moderators": [], "staff_viewers": [1, 3], "task_creators": [1],
              "variants": {"reader:1": "plain", "reader:1:1": "with-task"}}
-    asyncio.run(consumer._send_variant(event))
-    assert any("with-task" in (item or "") for item in consumer.sent)
+    with_task = _Fake(1)
+    asyncio.run(with_task._send_variant(event))
+    plain = _Fake(3)
+    asyncio.run(plain._send_variant(event))
+    assert any("with-task" in (item or "") for item in with_task.sent)
+    assert any("plain" in (item or "") and "with-task" not in (item or "") for item in plain.sent)
+
+
+def test_card_source_placeholder_for_viewer_without_source_access():
+    owner, _ = _staff("Автор")
+    viewer, client = _staff("Соисполнитель")
+    post = fd.make_post(owner, to=[owner])
+    from apps.tasks.services import sources
+
+    task = sources.create(owner, "feed.post", post.pk, assignee=owner)
+    support.model("tasks.TaskMember").objects.create(task=task, user=viewer, role="coexecutor")
+    body = client.get(f"/tasks/{task.pk}/").content.decode()
+    assert "data-task-source-unavailable" in body
+    assert "data-task-source-link" not in body
 
 
 def test_source_form_and_list_call_seed_only_where_needed(monkeypatch):
