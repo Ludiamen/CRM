@@ -1,5 +1,6 @@
 """T-24010/T-24011: провайдеры ленты и чата, отметки о задаче (SPEC-024, FR-1034/FR-1035, NFR-787)."""
 import logging
+from unittest import mock
 
 import pytest
 
@@ -38,27 +39,33 @@ def test_feed_comment_marked_once_per_task(django_capture_on_commit_callbacks):
     assert "Слово коллеги" not in marks[0].text
 
 
-def test_feed_mark_skips_deleted_post():
+def test_feed_mark_skips_deleted_post(monkeypatch):
     from apps.feed.services import task_source
 
     author = _author()
     post = fd.make_post(author)
     post_id = post.pk
     before = support.model("feed.FeedComment").objects.count()
+    add_service = mock.Mock()
+    monkeypatch.setattr(task_source.comments, "add_service", add_service)
     post.delete()
     task_source.mark(source_type="feed.post", source_id=post_id, task_id=1, author_id=author.pk)
+    add_service.assert_not_called()
     assert support.model("feed.FeedComment").objects.count() == before
 
 
-def test_feed_mark_skips_deleted_comment():
+def test_feed_mark_skips_deleted_comment(monkeypatch):
     from apps.feed.services import comments, task_source
 
     author = _author()
     post = fd.make_post(author)
     comment = fd.comment(post, author)
+    add_service = mock.Mock()
+    monkeypatch.setattr(task_source.comments, "add_service", add_service)
     comments.delete(author, comment.pk)
     before = support.model("feed.FeedComment").objects.count()
     task_source.mark(source_type="feed.comment", source_id=comment.pk, task_id=1, author_id=author.pk)
+    add_service.assert_not_called()
     assert support.model("feed.FeedComment").objects.count() == before
 
 
@@ -75,30 +82,36 @@ def test_chat_system_message_created(django_capture_on_commit_callbacks):
     assert f"№{task.pk}" in system.text and "/tasks/" in system.text
 
 
-def test_chat_mark_skips_deleted_chat():
+def test_chat_mark_skips_deleted_chat(monkeypatch):
     from apps.messenger.services import chats, task_source
 
     first = ms.make_user(full_name="Первый Читатель")
     second = ms.make_user(full_name="Второй Читатель")
     chat = ms.personal(first, second)
     message = ms.post(chat, first)
+    send_system = mock.Mock()
+    monkeypatch.setattr(task_source.messages, "send_system", send_system)
     chats.delete(chat, first.user)
     before = support.model("messenger.Message").objects.count()
     task_source.mark(source_type="im.message", source_id=message.pk, task_id=1, author_id=first.user.pk)
+    send_system.assert_not_called()
     assert support.model("messenger.Message").objects.count() == before
     assert not support.model("messenger.Chat").objects.filter(pk=chat.pk).exists()
 
 
-def test_chat_mark_skips_deleted_message():
+def test_chat_mark_skips_deleted_message(monkeypatch):
     from apps.messenger.services import messages, task_source
 
     first = ms.make_user(full_name="Первый Читатель")
     second = ms.make_user(full_name="Второй Читатель")
     chat = ms.personal(first, second)
     message = ms.post(chat, first)
-    messages.delete(message, first.user)
     before = support.model("messenger.Message").objects.count()
+    send_system = mock.Mock()
+    monkeypatch.setattr(task_source.messages, "send_system", send_system)
+    messages.delete(message, first.user)
     task_source.mark(source_type="im.message", source_id=message.pk, task_id=1, author_id=first.user.pk)
+    send_system.assert_not_called()
     assert support.model("messenger.Message").objects.count() == before
     assert not support.model("messenger.Message").objects.filter(chat=chat, is_system=True).exists()
 

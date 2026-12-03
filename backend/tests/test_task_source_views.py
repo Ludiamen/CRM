@@ -205,6 +205,67 @@ def test_post_via_query_string_keeps_source_after_error():
     assert 'name="source_type"' in body and f'value="{post.pk}"' in body
 
 
+def test_resubmit_after_query_string_error_creates_task():
+    import re
+
+    user, client = _staff()
+    post = _post(user)
+    first = client.post(f"/tasks/new/?source_type=feed.post&source_id={post.pk}",
+                        {"title": "", "description": "Описание", "assignee": str(user.pk)})
+    body = first.content.decode()
+    source_type = re.search(r'name="source_type" value="([^"]+)"', body).group(1)
+    source_id = re.search(r'name="source_id" value="([^"]+)"', body).group(1)
+    second = client.post("/tasks/new/", {
+        "title": "Повторная отправка", "description": "Описание",
+        "assignee": str(user.pk), "source_type": source_type, "source_id": source_id})
+    assert second.status_code == 302
+    Task = support.model("tasks.Task")
+    task = Task.objects.get(title="Повторная отправка")
+    assert (task.source_type, task.source_id) == ("feed.post", post.pk)
+
+
+def test_source_form_and_list_call_seed_only_where_needed(monkeypatch):
+    from apps.core import extensions
+
+    user, client = _staff()
+    post = _post(user)
+    calls = []
+    saved = list(extensions.registered("task_source_seed"))
+
+    def _spy(*args, **kwargs):
+        calls.append(args)
+        return saved[0](*args, **kwargs)
+
+    monkeypatch.setattr(extensions, "_registry",
+                        {**extensions._registry, "task_source_seed": [_spy]})
+    client.get("/tasks/")
+    assert calls == [], "список задач не должен обращаться к источнику"
+    client.get(f"/tasks/new/?source_type=feed.post&source_id={post.pk}")
+    assert len(calls) == 1, "форма обращается к источнику один раз"
+
+
+def test_live_variants_reach_consumer_with_task_button():
+    from apps.messenger.consumers import MessengerConsumer
+    from apps.messenger.services import live
+
+    plain = support.make_with_permissions("staff.view", full_name="Читатель")
+    creator = support.make_with_permissions("staff.view", "tasks.use", full_name="Постановщик")
+    first = ms.make_user(full_name="Первый")
+    chat = ms.group(creator, [plain, first])
+    message = ms.post(chat, first)
+    variants = live._variants(chat, message, frozenset({plain.pk, creator.pk}), first.user.pk)
+
+    def _frame(user, can_create):
+        consumer = MessengerConsumer()
+        consumer.user_id = user.pk
+        consumer.link_staff = True
+        consumer.can_create_task = can_create
+        return consumer._variant({"owner": first.user.pk, "variants": variants})
+
+    assert "create-task" not in _frame(plain, False)
+    assert "create-task" in _frame(creator, True)
+
+
 def test_card_description_has_clickable_source_url():
     from apps.tasks.services import sources
 

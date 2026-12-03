@@ -127,9 +127,16 @@ def reminders_of(task):
 @require_http_methods(["GET", "POST"])
 @permissions.require_permission("tasks.use")
 def new_page(request):
-    ticket_number = request.GET.get("ticket") or request.POST.get("ticket")
-    source_type = (request.GET.get("source_type") or request.POST.get("source_type") or "").strip()
-    source_id = request.GET.get("source_id") or request.POST.get("source_id")
+    is_post = request.method == "POST"
+
+    def _pair(name):
+        own = request.POST if is_post else request.GET
+        other = request.GET if is_post else request.POST
+        return own.get(name) or other.get(name)
+
+    ticket_number = _pair("ticket")
+    source_type = (_pair("source_type") or "").strip()
+    source_id = _pair("source_id")
     ticket = None
     seed = None
     source = None

@@ -113,21 +113,21 @@ def test_membership_revoked_during_create_one_outcome():
     assert sources.brief(first.user, task) is None
 
 
-def test_post_hidden_during_create_one_outcome():
-    author = _staff()
-    other = _staff("Зритель")
-    post = fd.make_post(author, to=[author, other])
+def test_author_access_lost_during_create_one_outcome():
+    owner = _staff("Автор записи")
+    actor = _staff("Создатель задачи")
+    post = fd.make_post(owner, to=[owner, actor])
     Recipient = support.model("feed.Recipient")
     Post = support.model("feed.Post")
 
-    def _hide():
+    def _revoke_actor():
         Post.objects.filter(pk=post.pk).update(to_all=False)
-        Recipient.objects.filter(post_id=post.pk).delete()
+        Recipient.objects.filter(post_id=post.pk, user_id=actor.pk).delete()
+        Recipient.objects.filter(post_id=post.pk, user_id=owner.pk).update(via="to")
 
-    viewer = _staff("Третий")
-    with _Racing(_hide, source_type="feed.post"):
-        task = sources.create(author, "feed.post", post.pk, assignee=author)
-    assert sources.brief(viewer, task) is None
+    with _Racing(_revoke_actor, source_type="feed.post"):
+        task = sources.create(actor, "feed.post", post.pk, assignee=actor)
+    assert sources.brief(actor, task) is None
 
 
 def _data_queries(captured):
@@ -135,8 +135,8 @@ def _data_queries(captured):
             if not q["sql"].lstrip().upper().startswith(("SAVEPOINT", "RELEASE", "BEGIN", "COMMIT"))]
 
 
-def test_creation_query_budget_real_providers():
-    """NFR-791: не больше 4 чтений источника + 1 записи аудита (решение владельца, SPEC-024 п. 9)."""
+def test_creation_query_budget_real_providers(django_capture_on_commit_callbacks):
+    """NFR-791 по протоколу: 4 чтения источника + 1 запись аудита; команды транзакции и callbacks — отдельно."""
     author = _staff()
     post = fd.make_post(author)
     comment = fd.comment(post, author)
@@ -144,14 +144,24 @@ def test_creation_query_budget_real_providers():
     second = ms.make_user(full_name="Второй")
     chat = ms.personal(first, second)
     message = ms.post(chat, first)
+    audit_sql = 'INSERT INTO "core_auditevent"'
 
-    with _Plain(), CaptureQueriesContext(connection) as baseline:
-        task_service.create(author, title="Обычная", assignee=author)
-    baseline_count = len(_data_queries(baseline))
-    for source_type, source_id, actor in (
-            ("feed.post", post.pk, author), ("feed.comment", comment.pk, author),
-            ("im.message", message.pk, first.user)):
-        with CaptureQueriesContext(connection) as captured:
-            sources.create(actor, source_type, source_id, assignee=actor)
-        delta = len(_data_queries(captured)) - baseline_count
-        assert delta <= 5, f"{source_type}: {delta} запросов сверх обычного создания"
+    with _Plain():
+        for source_type, source_id, actor in (
+                ("feed.post", post.pk, author), ("feed.comment", comment.pk, author),
+                ("im.message", message.pk, first.user)):
+            with CaptureQueriesContext(connection) as baseline:
+                task_service.create(actor, title="Обычная", assignee=actor)
+            baseline_data = _data_queries(baseline)
+            with django_capture_on_commit_callbacks(execute=False) as callbacks:
+                with CaptureQueriesContext(connection) as captured:
+                    sources.create(actor, source_type, source_id, assignee=actor)
+            assert callbacks, f"{source_type}: событие не отложено до фиксации"
+            data = _data_queries(captured)
+            audits = [sql for sql in data if sql.startswith(audit_sql)]
+            source_audits = [sql for sql in audits if "tasks.source_created" in sql]
+            assert len(source_audits) == 1, f"{source_type}: записей аудита источника {len(source_audits)}"
+            reads_delta = len(data) - len(baseline_data) - 1
+            assert reads_delta <= 4, f"{source_type}: {reads_delta} чтений сверх обычного создания"
+            transaction_commands = len(captured.captured_queries) - len(data)
+            assert transaction_commands >= 2, f"{source_type}: команды транзакции не учтены отдельно"
