@@ -1,5 +1,6 @@
 """T-24013/T-24014: форма, карточка и точки входа источника (SPEC-024, FR-1028/FR-1033, NFR-788…NFR-790)."""
 import pytest
+from django.utils import timezone
 
 from tests import support
 from tests import support_feed as fd
@@ -308,19 +309,27 @@ def test_source_form_and_list_call_seed_only_where_needed(monkeypatch):
 
     user, client = _staff()
     post = _post(user)
-    calls = []
-    saved = list(extensions.registered("task_source_seed"))
+    seed_calls, brief_calls = [], []
+    saved = {point: list(extensions.registered(point)) for point in ("task_source_seed", "task_source_brief")}
 
-    def _spy(*args, **kwargs):
-        calls.append(args)
-        return saved[0](*args, **kwargs)
+    def _seed(*args, **kwargs):
+        seed_calls.append(args)
+        return saved["task_source_seed"][0](*args, **kwargs)
+
+    def _brief(*args, **kwargs):
+        brief_calls.append(args)
+        return saved["task_source_brief"][0](*args, **kwargs)
 
     monkeypatch.setattr(extensions, "_registry",
-                        {**extensions._registry, "task_source_seed": [_spy]})
-    client.get("/tasks/")
-    assert calls == [], "список задач не должен обращаться к источнику"
-    client.get(f"/tasks/new/?source_type=feed.post&source_id={post.pk}")
-    assert len(calls) == 1, "форма обращается к источнику один раз"
+                        {**extensions._registry, "task_source_seed": [_seed], "task_source_brief": [_brief]})
+    assert client.get("/tasks/").status_code == 200
+    assert seed_calls == [] and brief_calls == [], "список задач не должен обращаться к источнику"
+    assert client.get(f"/tasks/new/?source_type=feed.post&source_id={post.pk}").status_code == 200
+    assert len(seed_calls) == 1, "форма обращается к источнику один раз"
+    assert client.post("/tasks/new/", {
+        "title": "Из формы", "assignee": str(user.pk),
+        "source_type": "feed.post", "source_id": str(post.pk)}).status_code == 302
+    assert len(seed_calls) == 2, "POST обращается к источнику ещё один раз"
 
 
 def test_live_variants_reach_consumer_with_task_button():
@@ -414,6 +423,64 @@ def test_card_query_count_constant_at_1_and_100_sources():
     with CaptureQueriesContext(connection) as hundred:
         client.get(f"/tasks/{first.pk}/")
     assert len(hundred.captured_queries) - len(one.captured_queries) <= 1
+
+
+def test_entry_points_http_for_visible_and_hidden_sources():
+    author, _ = _staff("Автор ссылок")
+    reader, reader_client = _staff("Читатель ссылок")
+    visor = support.make_employee(full_name="Без права задач")
+    plain_client = support.logged_in(visor)
+    post = fd.make_post(author, to=[author, reader])
+    hidden = fd.make_post(author, to=[author])
+    body = reader_client.get("/").content.decode()
+    assert f'/tasks/new/?source_type=feed.post&amp;source_id={post.pk}' in body or \
+        f'/tasks/new/?source_type=feed.post&source_id={post.pk}' in body
+    assert f"source_id={hidden.pk}" not in body
+    comment = fd.comment(post, author)
+    body = reader_client.get(f"/feed/{post.pk}/").content.decode()
+    assert f"source_id={comment.pk}" in body
+    assert "create-task" not in plain_client.get("/").content.decode()
+
+    first = support_tasks.staff_user(full_name="Первый Чат")
+    second = support.make_employee(full_name="Второй Чат")
+    chat = ms.personal(first, second)
+    message = ms.post(chat, first)
+    guest = support.make_employee(full_name="Гость чата")
+    support.model("messenger.ChatMember").objects.create(
+        chat=chat, user=guest, is_creator=False, joined_at=timezone.now())
+    with_tasks = support.logged_in(first)
+    body = with_tasks.get(f"/messenger/chats/{chat.pk}/messages/").content.decode()
+    assert f"source_id={message.pk}" in body and "create-task" in body
+    body = support.logged_in(guest).get(f"/messenger/chats/{chat.pk}/messages/").content.decode()
+    assert "create-task" not in body
+
+
+def _real_live_html_for_both_apps():
+    from apps.feed.services import live as feed_live
+    from apps.messenger.services import live as chat_live
+
+    plain = support.make_with_permissions("staff.view", full_name="Читатель Live")
+    creator = support.make_with_permissions("staff.view", "tasks.use", full_name="Постановщик Live")
+    first = ms.make_user(full_name="Автор Live")
+    chat = ms.group(creator, [plain, first])
+    message = ms.post(chat, first)
+    chat_variants = chat_live._variants(chat, message, frozenset({plain.pk, creator.pk}), first.user.pk)
+    assert any("create-task" in html for html in chat_variants.values())
+    assert any("create-task" not in html for html in chat_variants.values())
+
+    author = support.make_employee(full_name="Автор ленты Live")
+    post = fd.make_post(author, to=[author, plain, creator])
+    comment = fd.comment(post, author)
+    users = {person.pk: person for person in (author, plain, creator)}
+    feed_variants = feed_live._render_variants(
+        post, "comment", comment.pk, frozenset({author.pk, plain.pk, creator.pk}), frozenset(),
+        frozenset({plain.pk, creator.pk}), frozenset({creator.pk}), users, author.pk)
+    assert any("create-task" in html for html in feed_variants.values())
+    assert any("create-task" not in html for html in feed_variants.values())
+
+
+def test_real_live_html_has_button_per_class():
+    _real_live_html_for_both_apps()
 
 
 def test_360_and_external_css():

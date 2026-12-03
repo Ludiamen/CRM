@@ -159,24 +159,38 @@ def test_creation_query_budget_real_providers(django_capture_on_commit_callbacks
             baseline_data = _data_queries(baseline)
             with django_capture_on_commit_callbacks(execute=False) as callbacks:
                 with CaptureQueriesContext(connection) as captured:
-                    sources.create(actor, source_type, source_id, assignee=actor)
+                    task = sources.create(actor, source_type, source_id, assignee=actor)
             assert callbacks, f"{source_type}: событие не отложено до фиксации"
             data = _data_queries(captured)
             audits = [sql for sql in data if sql.startswith(audit_sql)]
             source_audits = [sql for sql in audits if "tasks.source_created" in sql]
             assert len(source_audits) == 1, f"{source_type}: записей аудита источника {len(source_audits)}"
-            reads_delta = len(data) - len(baseline_data) - 1
-            assert reads_delta <= 4, f"{source_type}: {reads_delta} чтений сверх обычного создания"
+            def _selects(sqls):
+                return [sql for sql in sqls if sql.lstrip().upper().startswith("SELECT")]
+
+            reads_delta = len(_selects(data)) - len(_selects(baseline_data))
+            assert reads_delta <= 4, f"{source_type}: {reads_delta} чтений источника сверх обычного создания"
+            source_audits = [sql for sql in data if sql.startswith(audit_sql) and "tasks.source_created" in sql]
+            assert len(source_audits) == 1, f"{source_type}: записей аудита источника {len(source_audits)}"
             transaction_commands = len(captured.captured_queries) - len(data)
             assert transaction_commands >= 2, f"{source_type}: команды транзакции не учтены отдельно"
-            for callback in callbacks:
-                callback()
+            before_marks = support.model("feed.FeedComment").objects.filter(service=True).count()
+            before_system = support.model("messenger.Message").objects.filter(is_system=True).count()
+            with CaptureQueriesContext(connection) as callback_sql:
+                for callback in callbacks:
+                    callback()
+            after_marks = support.model("feed.FeedComment").objects.filter(service=True).count()
+            after_system = support.model("messenger.Message").objects.filter(is_system=True).count()
             if source_type.startswith("feed."):
-                assert support.model("feed.FeedComment").objects.filter(service=True).exists(), \
-                    f"{source_type}: callback после фиксации не создал отметку"
+                assert after_marks == before_marks + 1, f"{source_type}: фаза callbacks не создала ровно одну отметку"
+                mark = support.model("feed.FeedComment").objects.filter(service=True).order_by("-pk").first()
+                assert support.model("core.Comment").objects.get(pk=mark.pk).text.count(f"№{task.pk}") == 1
             else:
-                assert support.model("messenger.Message").objects.filter(is_system=True).exists(), \
-                    f"{source_type}: callback после фиксации не создал отметку"
+                assert after_system == before_system + 1, f"{source_type}: фаза callbacks не создала ровно одну запись"
+                system = support.model("messenger.Message").objects.filter(is_system=True).order_by("-pk").first()
+                assert system.chat_id == chat.pk and f"№{task.pk}" in system.text
+            callback_queries = _data_queries(callback_sql)
+            assert callback_queries, f"{source_type}: фаза callbacks без SQL — отметить нечего"
 
 
 def _real_db(django_db_setup, django_db_blocker):
@@ -225,6 +239,7 @@ def _race_create(real_db, *, source_type, make_source, delete_source, actor):
     errors = []
     result = {}
     thread = None
+    timed_out = False
 
     def creator():
         close_old_connections()
@@ -245,8 +260,9 @@ def _race_create(real_db, *, source_type, make_source, delete_source, actor):
         deleted.set()
         if thread is not None:
             thread.join(25)
+            timed_out = thread.is_alive()
         extensions._registry["task_source_seed"] = saved
-    assert thread is not None and not thread.is_alive(), "создание задачи не завершилось"
+    assert not timed_out, "создание задачи не завершилось за 25 с: поток остался жив"
     assert not errors, errors
     task = result["task"]
     task.refresh_from_db()
@@ -289,6 +305,35 @@ def test_concurrent_delete_message_and_create_one_outcome(real_db):
                             support.model("messenger.Message").objects.get(pk=message_id), first.user),
                         actor=first.user)
     assert sources.brief(first.user, task) is None
+
+
+def test_concurrent_membership_revoked_and_create_one_outcome(real_db):
+    first = ms.make_user(full_name="Гонка участия")
+    second = ms.make_user(full_name="Второй участник")
+    chat = ms.personal(first, second)
+    message = ms.post(chat, first)
+    ChatMember = support.model("messenger.ChatMember")
+    task = _race_create(
+        real_db, source_type="im.message", make_source=lambda: message.pk,
+        delete_source=lambda _id: ChatMember.objects.filter(chat=chat, user=first.user).delete(),
+        actor=first.user)
+    assert sources.brief(first.user, task) is None
+
+
+def test_concurrent_access_revoked_and_create_one_outcome(real_db):
+    owner = _staff("Автор доступа")
+    actor = _staff("Гонка доступа")
+    post = fd.make_post(owner, to=[owner, actor])
+    Recipient = support.model("feed.Recipient")
+    Post = support.model("feed.Post")
+
+    def _revoke(_post_id):
+        Post.objects.filter(pk=post.pk).update(to_all=False)
+        Recipient.objects.filter(post_id=post.pk, user_id=actor.pk).delete()
+
+    task = _race_create(real_db, source_type="feed.post", make_source=lambda: post.pk,
+                        delete_source=_revoke, actor=actor)
+    assert sources.brief(actor, task) is None
 
 
 def test_real_commit_runs_event_and_mark(real_db):
