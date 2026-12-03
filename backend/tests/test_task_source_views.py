@@ -205,13 +205,15 @@ def test_post_via_query_string_keeps_source_after_error():
     assert 'name="source_type"' in body and f'value="{post.pk}"' in body
 
 
-def test_resubmit_after_query_string_error_creates_task():
+def test_resubmit_after_query_string_error_keeps_post_source():
     import re
 
     user, client = _staff()
-    post = _post(user)
-    first = client.post(f"/tasks/new/?source_type=feed.post&source_id={post.pk}",
-                        {"title": "", "description": "Описание", "assignee": str(user.pk)})
+    post_a = _post(user, "Источник A")
+    post_b = _post(user, "Источник B")
+    first = client.post(f"/tasks/new/?source_type=feed.post&source_id={post_a.pk}",
+                        {"title": "", "description": "Описание", "assignee": str(user.pk),
+                         "source_type": "feed.post", "source_id": str(post_b.pk)})
     body = first.content.decode()
     source_type = re.search(r'name="source_type" value="([^"]+)"', body).group(1)
     source_id = re.search(r'name="source_id" value="([^"]+)"', body).group(1)
@@ -221,7 +223,55 @@ def test_resubmit_after_query_string_error_creates_task():
     assert second.status_code == 302
     Task = support.model("tasks.Task")
     task = Task.objects.get(title="Повторная отправка")
-    assert (task.source_type, task.source_id) == ("feed.post", post.pk)
+    assert (task.source_type, task.source_id) == ("feed.post", post_b.pk)
+
+
+def test_source_deleted_between_get_and_post():
+    user, client = _staff()
+    post = _post(user)
+    assert client.get(f"/tasks/new/?source_type=feed.post&source_id={post.pk}").status_code == 200
+    post.delete()
+    response = client.post("/tasks/new/", {
+        "title": "Поздняя задача", "description": "Описание",
+        "assignee": str(user.pk), "source_type": "feed.post", "source_id": str(post.pk)})
+    assert response.status_code == 200
+    assert 'data-code="source_unavailable"' in response.content.decode()
+    assert not support.model("tasks.Task").objects.filter(title="Поздняя задача").exists()
+
+
+def test_source_changed_between_get_and_post_uses_current_text():
+    from apps.feed.services import posts
+
+    user, client = _staff()
+    post = _post(user, "Старый текст")
+    assert client.get(f"/tasks/new/?source_type=feed.post&source_id={post.pk}").status_code == 200
+    posts.edit(user, post.pk, {"text": "Новый текст", "to": [f"p{user.pk}"]})
+    response = client.post("/tasks/new/", {
+        "title": "Из изменённого источника",
+        "assignee": str(user.pk), "source_type": "feed.post", "source_id": str(post.pk)})
+    assert response.status_code == 302
+    task = support.model("tasks.Task").objects.get(title="Из изменённого источника")
+    assert "Новый текст" in task.description and "Старый текст" not in task.description
+
+
+def test_feed_live_frame_delivered_to_consumer():
+    import asyncio
+
+    from apps.feed.consumers import FeedConsumer
+
+    class _Fake(FeedConsumer):
+        def __init__(self):
+            self.user_id = 1
+            self.sent = []
+
+        async def send(self, text_data=None, **kwargs):
+            self.sent.append(text_data)
+
+    consumer = _Fake()
+    event = {"owner": 2, "moderators": [], "staff_viewers": [1], "task_creators": [1],
+             "variants": {"reader:1": "plain", "reader:1:1": "with-task"}}
+    asyncio.run(consumer._send_variant(event))
+    assert any("with-task" in (item or "") for item in consumer.sent)
 
 
 def test_source_form_and_list_call_seed_only_where_needed(monkeypatch):

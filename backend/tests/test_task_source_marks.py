@@ -147,6 +147,7 @@ def test_mark_failure_keeps_task_and_logs_task_id(django_capture_on_commit_callb
         task = _create_from(first.user, "im.message", message.pk)
     assert support.model("tasks.Task").objects.filter(pk=task.pk).exists()
     assert str(task.pk) in caplog.text
+    assert "Отметка о задаче из чата не создана" in caplog.text
     assert not support.model("messenger.Message").objects.filter(chat=chat, is_system=True).exists()
 
 

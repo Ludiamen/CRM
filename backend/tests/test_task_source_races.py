@@ -14,8 +14,6 @@ from tests import support
 from tests import support_feed as fd
 from tests import support_messenger as ms
 
-pytestmark = pytest.mark.django_db
-
 POINTS = ("task_source_seed", "task_source_brief")
 
 
@@ -67,6 +65,7 @@ def _staff(name="Сотрудник"):
     return support.make_employee(full_name=name)
 
 
+@pytest.mark.django_db
 def test_delete_post_during_create_one_outcome():
     author = _staff()
     post = fd.make_post(author)
@@ -78,6 +77,7 @@ def test_delete_post_during_create_one_outcome():
     assert sources.brief(author, task) is None
 
 
+@pytest.mark.django_db
 def test_delete_comment_during_create_one_outcome():
     author = _staff()
     post = fd.make_post(author)
@@ -89,6 +89,7 @@ def test_delete_comment_during_create_one_outcome():
     assert sources.brief(author, task) is None
 
 
+@pytest.mark.django_db
 def test_soft_delete_message_during_create_one_outcome():
     first = ms.make_user(full_name="Первый")
     second = ms.make_user(full_name="Второй")
@@ -101,6 +102,7 @@ def test_soft_delete_message_during_create_one_outcome():
     assert sources.brief(first.user, task) is None
 
 
+@pytest.mark.django_db
 def test_membership_revoked_during_create_one_outcome():
     first = ms.make_user(full_name="Первый")
     second = ms.make_user(full_name="Второй")
@@ -113,6 +115,7 @@ def test_membership_revoked_during_create_one_outcome():
     assert sources.brief(first.user, task) is None
 
 
+@pytest.mark.django_db
 def test_author_access_lost_during_create_one_outcome():
     owner = _staff("Автор записи")
     actor = _staff("Создатель задачи")
@@ -135,6 +138,7 @@ def _data_queries(captured):
             if not q["sql"].lstrip().upper().startswith(("SAVEPOINT", "RELEASE", "BEGIN", "COMMIT"))]
 
 
+@pytest.mark.django_db
 def test_creation_query_budget_real_providers(django_capture_on_commit_callbacks):
     """NFR-791 по протоколу: 4 чтения источника + 1 запись аудита; команды транзакции и callbacks — отдельно."""
     author = _staff()
@@ -165,3 +169,90 @@ def test_creation_query_budget_real_providers(django_capture_on_commit_callbacks
             assert reads_delta <= 4, f"{source_type}: {reads_delta} чтений сверх обычного создания"
             transaction_commands = len(captured.captured_queries) - len(data)
             assert transaction_commands >= 2, f"{source_type}: команды транзакции не учтены отдельно"
+
+
+def _real_db(django_db_setup, django_db_blocker):
+    from django.db import transaction
+
+    with django_db_blocker.unblock():
+        marks = {}
+        for label in ("core.Comment", "feed.FeedComment", "messenger.Message", "messenger.Chat",
+                      "feed.Post", "tasks.Task", "core.AuditEvent", "notify.Notification", "core.User"):
+            model = support.model(label)
+            marks[label] = model.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+        yield
+        with transaction.atomic(using="migrate"):
+            for label in ("messenger.Message", "messenger.Chat", "core.Comment", "feed.FeedComment",
+                          "feed.Post", "tasks.Task", "core.AuditEvent", "notify.Notification", "core.User"):
+                model = support.model(label)
+                model.objects.using("migrate").filter(pk__gt=marks[label]).delete()
+
+
+@pytest.fixture(name="real_db")
+def real_db_fixture(django_db_setup, django_db_blocker):
+    yield from _real_db(django_db_setup, django_db_blocker)
+
+
+def test_concurrent_delete_and_create_one_outcome(real_db):
+    """Реальная гонка на отдельных соединениях: провайдер отдал источник, удаление фиксируется, затем вставка."""
+    import threading
+
+    from django.db import close_old_connections, connections
+
+    author = _staff("Гонка")
+    post = fd.make_post(author)
+    ready = threading.Event()
+    deleted = threading.Event()
+    real = {func.__module__: func for func in extensions.registered("task_source_seed")
+            if func.__module__.startswith("apps.feed")}
+    provider = next(iter(real.values()))
+
+    def racing(actor, source_type, source_id):
+        result = provider(actor, source_type, source_id)
+        ready.set()
+        deleted.wait(15)
+        return result
+
+    saved = list(extensions.registered("task_source_seed"))
+    extensions._registry["task_source_seed"] = [
+        racing if func.__module__.startswith("apps.feed") else func for func in saved]
+    errors = []
+    result = {}
+
+    def creator():
+        close_old_connections()
+        try:
+            result["task"] = sources.create(author, "feed.post", post.pk, assignee=author)
+        except Exception as exc:  # noqa: BLE001 — исход фиксируется в тесте
+            errors.append(exc)
+        finally:
+            connections.close_all()
+
+    try:
+        thread = threading.Thread(target=creator, daemon=True)
+        thread.start()
+        assert ready.wait(15), "провайдер не дошёл до окна гонки"
+        support.model("feed.Post").objects.filter(pk=post.pk).delete()
+        deleted.set()
+        thread.join(20)
+        assert not thread.is_alive(), "создание задачи не завершилось"
+    finally:
+        extensions._registry["task_source_seed"] = saved
+        deleted.set()
+    assert not errors, errors
+    task = result["task"]
+    task.refresh_from_db()
+    assert (task.source_type, task.source_id) == ("feed.post", post.pk)
+    assert sources.brief(author, task) is None
+
+
+def test_real_commit_runs_event_and_mark(real_db):
+    """Настоящий commit: шина вызывает подписчика, отметка в ленте создаётся без тестовой транзакции."""
+    author = _staff("Фиксация")
+    post = fd.make_post(author)
+    with _Plain():
+        task = sources.create(author, "feed.post", post.pk, assignee=author)
+    from apps.feed.services import comments
+
+    marks = [c for c in comments.list_for(post) if getattr(c, "service", False)]
+    assert len(marks) == 1 and f"№{task.pk}" in marks[0].text
