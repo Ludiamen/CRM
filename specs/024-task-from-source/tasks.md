@@ -74,7 +74,7 @@ id: TASKS-024
 
 ## Этап 2. Сервис источника, копия, ПДн и аудит
 
-- [ ] T-24006 [code] `apps/tasks/services/sources.py`: `TYPES`,
+- [x] T-24006 [code] `apps/tasks/services/sources.py`: `TYPES`,
   `seed`/`brief` с перебором провайдеров (чужой тип → `None`),
   `copy_fields` (название: `event_title` события или первая непустая
   строка до 300; описание: абсолютный адрес от `PORTAL_URL`, пустая
@@ -101,14 +101,14 @@ id: TASKS-024
   `test_assignee_rules_unchanged`,
   `test_archive_group_rejected` — (FR-1029…FR-1032 / FR-1036 /
   NFR-786).
-- [ ] T-24007 [code] `apps/tasks/services/tasks.py` и `events.py`:
+- [x] T-24007 [code] `apps/tasks/services/tasks.py` и `events.py`:
   `create` принимает `source_type=""`, `source_id=None` и пишет пару
   в первичном `Task.objects.create`; `source_created(task)` публикует
   `tasks.task_source_created` с `source_type`, `source_id`, `task_id`,
   `author_id`. Существующие права, группа, состав, напоминание и
   `tasks.assigned` не меняются. `tests/test_task_source_service.py::
   test_create_keeps_existing_rules`, `::test_source_event_after_commit`.
-- [ ] T-24008 [code] `tests/test_task_source_races.py` (отдельные
+- [x] T-24008 [code] `tests/test_task_source_races.py` (отдельные
   соединения, управляемые барьеры, точные исходы):
   `test_delete_post_during_create_one_outcome`,
   `test_delete_comment_during_create_one_outcome`,
@@ -120,7 +120,7 @@ id: TASKS-024
   интеграционный GREEN на настоящих `visible_posts`/`get_chat`
   выполняется после T-24010/T-24011 и входит в ворота T-24012.
   Задачи этапа 3 нельзя отмечать выполненными по подменам.
-- [ ] T-24009 [arch] Unit-замер бюджета NFR-791 с тестовым провайдером
+- [x] T-24009 [arch] Unit-замер бюджета NFR-791 с тестовым провайдером
   по протоколу плана: `CaptureQueriesContext` вокруг `sources.create`
   и `tasks.create` с одинаковыми параметрами; фазы до commit и callbacks
   отдельно (`TestCase` + `captureOnCommitCallbacks(execute=False)`);
@@ -138,7 +138,7 @@ id: TASKS-024
 
 ## Этап 3. Провайдеры ленты и чата, отметки
 
-- [ ] T-24010 [code] `apps/feed/services/task_source.py`: `seed`
+- [x] T-24010 [code] `apps/feed/services/task_source.py`: `seed`
   (`feed.post` — `visible_posts`; `feed.comment` — один запрос
   `FeedComment`+`core.Comment` по номеру, затем видимость его записи),
   `brief` (та же проверка исходного объекта, адрес `/feed/…`),
@@ -154,7 +154,7 @@ id: TASKS-024
   `test_service_comment_has_no_feed_notification`,
   `test_assigned_notification_has_one_link` — (FR-1034 / FR-1035 /
   NFR-787).
-- [ ] T-24011 [code] `apps/messenger/services/task_source.py`: `seed`
+- [x] T-24011 [code] `apps/messenger/services/task_source.py`: `seed`
   через канонический `members.get_chat` и сообщение
   (`select_related("chat")`), `brief` — та же проверка и адрес
   `/messenger/chats/<chat>/#m<id>`, `mark` — `send_system` после
@@ -171,7 +171,7 @@ id: TASKS-024
   FR-1035 явно закрывается `test_task_delete_keeps_mark`,
   `test_source_edit_does_not_change_copy` и запретом обратного списка
   в представлениях.
-- [ ] T-24012 [arch] Интеграционные ворота этапа 3: повторно
+- [x] T-24012 [arch] Интеграционные ворота этапа 3: повторно
   `tests/test_task_source_races.py` (настоящие провайдеры) и
   `test_creation_query_budget_by_type` (настоящая каноническая
   видимость и SQL-бюджет); `tests/test_task_source_marks.py
@@ -180,7 +180,7 @@ id: TASKS-024
 
 ## Этап 4. Форма, карточка и точки входа
 
-- [ ] T-24013 [code] Форма и карточка: `templates/tasks/new.html` —
+- [x] T-24013 [code] Форма и карточка: `templates/tasks/new.html` —
   скрытые `source_type`/`source_id`; `views/pages.py` и
   `views/actions.py` маршрутизируют POST с парой в `sources.create`,
   при ошибке повторно отрисовывают форму с парой и введёнными полями;
@@ -207,7 +207,7 @@ id: TASKS-024
   `test_list_no_provider_and_constant_queries`,
   `test_no_source_leak_in_html_and_errors`,
   `test_360_and_external_css` — (FR-1028 / FR-1033 / NFR-788…NFR-790).
-- [ ] T-24014 [code] Кнопки: лента — «Создать задачу» у видимой записи
+- [x] T-24014 [code] Кнопки: лента — «Создать задачу» у видимой записи
   (без заглушки, при `tasks.use`) и у видимого комментария;
   мессенджер — пункт в меню видимого сообщения при `tasks.use`
   в `_message.html` и live `_frame_message.html`. Live-группировка
@@ -227,14 +227,14 @@ id: TASKS-024
   `::test_feed_live_service_comment_frame`,
   а также сквозная проверка кадра по образцу
   `tests/test_messenger_consumers.py`.
-- [ ] T-24015 [arch] Ворота: `tests/test_task_source_views.py
+- [x] T-24015 [arch] Ворота: `tests/test_task_source_views.py
   tests/test_tasks_card_section.py tests/test_tasks_edit.py
   tests/test_tasks_list.py tests/test_feed_* tests/test_messenger_*
   tests/test_date_field.py tests/test_permissions.py`; ревью и коммит.
 
 ## Этап 5. Браузер, нагрузка, приёмка
 
-- [ ] T-24016 [code] Playwright `backend/tests/e2e/test_t24_task_source.py`:
+- [x] T-24016 [code] Playwright `backend/tests/e2e/test_t24_task_source.py`:
   `test_task_from_post`, `test_task_from_comment`,
   `test_task_from_chat_message`, `test_source_block_and_link`,
   `test_after_source_access_lost`, `test_pdn_blocked`,
