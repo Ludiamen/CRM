@@ -77,3 +77,14 @@ def test_dismissed_unit_admin_is_not_approver():
     role = factories.make_role(permissions=("org.manage",))
     support_org.make_unit_role(tree["Без руководителя"], role)
     assert approvers.eligible_approvers(employee) == []
+
+
+def test_child_role_does_not_make_parent_member_approver():
+    parent = support_org.make_tree({"Родитель": {}})
+    child = support_org.make_tree({"Ребёнок": {}}, parent=parent["Родитель"])["Ребёнок"]
+    employee, parent_member = _staff(), _staff()
+    support_org.make_member(employee, child)
+    support_org.make_member(parent_member, parent["Родитель"])
+    role = factories.make_role(permissions=("org.manage",))
+    support_org.make_unit_role(child, role)
+    assert approvers.eligible_approvers(employee) == []

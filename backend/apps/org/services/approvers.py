@@ -12,15 +12,13 @@ from apps.org.models import Membership, UnitRole
 
 
 def _admin_users():
-    from django.db.models import Exists, OuterRef
-
-    unit_role = UnitRole.objects.filter(
-        role__permissions__code="org.manage",
-        unit__path__startswith=OuterRef("unit__path"),
-    )
-    members = Membership.objects.filter(Exists(unit_role))
+    role_paths = list(UnitRole.objects.filter(role__permissions__code="org.manage")
+                      .values_list("unit__path", flat=True))
+    unit_condition = Q()
+    for path in role_paths:
+        unit_condition |= Q(memberships__unit__path__startswith=path)
     return get_user_model().objects.filter(
-        Q(roles__permissions__code="org.manage") | Q(memberships__in=members),
+        Q(roles__permissions__code="org.manage") | unit_condition,
         state__in=("active", "blocked")).distinct()
 
 
