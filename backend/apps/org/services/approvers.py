@@ -2,82 +2,78 @@
 
 Правило: исключения применяются на каждом уровне до проверки пустоты.
 Прямые узлы сотрудника -> ближайший вышестоящий уровень по каждой ветке ->
-держатели `org.manage`. Сотрудник и автор заявки не согласуют себя.
+держатели `org.manage` (личные роли и роли узлов-предков).
 """
 from django.contrib.auth import get_user_model
-from django.db.models import Exists, OuterRef, Q
 
 from apps.core.services import permissions
-from apps.org.models import Membership, Unit, UnitRole
-
-
-def _heads_query():
-    return (Membership.objects.filter(mark__in=(Membership.Mark.HEAD, Membership.Mark.DEPUTY))
-            .exclude(user__state="dismissed").select_related("user"))
-
-
-def _admin_query(excluded):
-    unit_admin = UnitRole.objects.filter(
-        role__permissions__code="org.manage",
-        unit__path__startswith=OuterRef("unit__path"),
-    )
-    members = Membership.objects.filter(Exists(unit_admin))
-    return (get_user_model().objects.filter(
-        Q(roles__permissions__code="org.manage") | Q(memberships__in=members),
-        state__in=("active", "blocked")).exclude(pk__in=excluded).distinct())
+from apps.org.models import Membership, UnitRole
 
 
 def _index():
+    """Одно чтение членств, ролей узлов и личных админов; дальше всё в памяти."""
+    memberships = list(Membership.objects.select_related("user", "unit"))
+    role_paths = list(UnitRole.objects.filter(role__permissions__code="org.manage")
+                      .values_list("unit__path", flat=True))
+    personal = list(get_user_model().objects.filter(
+        roles__permissions__code="org.manage", state__in=("active", "blocked"))
+        .only("pk", "full_name", "state"))
+
     units_by_user: dict[int, list[dict]] = {}
-    for user_id, unit_id, path in Membership.objects.values_list("user_id", "unit_id", "unit__path"):
-        units_by_user.setdefault(user_id, []).append({"pk": unit_id, "path": path})
-    heads = list(_heads_query())
-    by_unit: dict[int, list] = {}
-    for row in heads:
-        by_unit.setdefault(row.unit_id, []).append(row.user)
-    admins = list(_admin_query(set()))
-    return units_by_user, by_unit, admins
+    heads_by_unit: dict[int, list] = {}
+    admins: set[int] = {person.pk for person in personal}
+    users_by_id = {row.user_id: row.user for row in memberships}
+    for person in personal:
+        users_by_id[person.pk] = person
+    for row in memberships:
+        units_by_user.setdefault(row.user_id, []).append({"pk": row.unit_id, "path": row.unit.path})
+        if row.mark in ("head", "deputy") and row.user.state != "dismissed":
+            heads_by_unit.setdefault(row.unit_id, []).append(row.user_id)
+        if any(row.unit.path.startswith(path) for path in role_paths):
+            admins.add(row.user_id)
+    return units_by_user, heads_by_unit, admins, users_by_id
 
 
 def _eligible(index, employee_id, author_id):
-    units_by_user, by_unit, admins = index
+    units_by_user, heads_by_unit, admins, _users = index
     excluded = {employee_id}
     if author_id is not None:
         excluded.add(author_id)
     units = units_by_user.get(employee_id, [])
 
-    def collect(unit_id):
-        return [person for person in by_unit.get(unit_id, [])
-                if person.pk not in excluded and person.state != "dismissed"]
+    def people(ids):
+        return [person_id for person_id in ids if person_id not in excluded]
 
     direct = []
     for unit in units:
-        direct.extend(collect(unit["pk"]))
+        direct.extend(people(heads_by_unit.get(unit["pk"], [])))
     if direct:
-        return direct
+        return [{"pk": pk} for pk in direct]
 
     for distance in range(1, 100):
         level = []
         for unit in units:
             chain = [int(part) for part in unit["path"].split("/") if part]
             if distance < len(chain):
-                level.extend(collect(chain[-1 - distance]))
+                level.extend(people(heads_by_unit.get(chain[-1 - distance], [])))
         if level:
-            return level
+            return [{"pk": pk} for pk in level]
 
-    return [person for person in admins if person.pk not in excluded]
+    return [{"pk": pk} for pk in admins if pk not in excluded]
 
 
 def eligible_approvers(employee, *, author=None, on_date=None):
-    """Список пользователей, которые вправе решить заявку; пустой список — решать некому."""
-    people = _eligible(_index(), employee.pk, getattr(author, "pk", None))
-    return sorted({person.pk: person for person in people}.values(),
+    """Список допустимых согласующих (упрощённые объекты с `pk`); пустой — решать некому."""
+    index = _index()
+    ids = _eligible(index, employee.pk, getattr(author, "pk", None))
+    users_by_id = index[3]
+    return sorted([users_by_id[row["pk"]] for row in ids if row["pk"] in users_by_id],
                   key=lambda person: (person.full_name, person.pk))
 
 
 def can_decide(actor, absence):
     """Входит ли `actor` в текущий допустимый набор заявки."""
-    return any(person.pk == actor.pk for person in _eligible(_index(), absence.user_id, absence.author_id))
+    return any(row["pk"] == actor.pk for row in _eligible(_index(), absence.user_id, absence.author_id))
 
 
 def is_manager_of(actor, employee):

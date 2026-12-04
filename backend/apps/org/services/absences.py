@@ -193,11 +193,12 @@ def decide(actor, absence, *, version, approve, comment="", ip=None):
 
 
 def resync_pending(user_ids=None):
-    """Пересчитать допустимых согласующих для незавершённых заявок одним индексом.
-
-    Событие `access.changed` несёт руководителей/None, а не список подчинённых, поэтому
-    пересчитываются все pending порциями; полноценная рассылка — этап 5.
-    """
-    pending = list(Absence.objects.filter(state=Absence.State.PENDING)
-                   .values_list("pk", "user_id", "author_id")[:1000])
-    return approvers.resync_many(pending)
+    """Пересчитать допустимых согласующих для всех незавершённых заявок порциями."""
+    total, last = 0, 0
+    while True:
+        chunk = list(Absence.objects.filter(state=Absence.State.PENDING, pk__gt=last)
+                     .order_by("pk").values_list("pk", "user_id", "author_id")[:200])
+        if not chunk:
+            return total
+        total += approvers.resync_many(chunk)
+        last = chunk[-1][0]
