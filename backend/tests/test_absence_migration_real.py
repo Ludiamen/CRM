@@ -135,9 +135,10 @@ def test_cutover_reconcile_and_remove_fields(migration_db):
     assert not Absence.objects.using("migrate").filter(user_id=removed.pk).exists()
     edge_rows = list(Absence.objects.using("migrate").filter(user_id=edge.pk).order_by("start_date"))
     assert edge_rows and edge_rows[-1].end_date == date(2028, 12, 31)
+    for row in edge_rows:
+        assert (row.end_date - row.start_date).days + 1 <= 366
     for previous, current in zip(edge_rows, edge_rows[1:]):
         assert current.start_date == previous.end_date + timedelta(days=1)
-        assert (current.end_date - current.start_date).days + 1 <= 366
     with owner.cursor() as cursor:
         columns = {column.name for column in owner.introspection.get_table_description(cursor, "core_user")}
     assert not {"unavailable_until", "unavailable_note", "unavailable_by_id", "unavailable_at"} & columns
