@@ -1,0 +1,29 @@
+.schema-page { max-width: 100%; }
+.schema-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.schema-search { max-width: 420px; }
+.schema-viewport {
+  position: relative;
+  height: 70vh;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: .5rem;
+  background: var(--bs-tertiary-bg, #f8f9fa);
+  touch-action: none;
+}
+.schema-canvas { display: block; cursor: grab; user-select: none; }
+.schema-canvas.is-panning { cursor: grabbing; }
+.schema-line { stroke: var(--bs-secondary-color, #6c757d); stroke-width: 2; }
+.schema-card-bg { fill: var(--bs-body-bg, #fff); stroke: var(--bs-border-color, #adb5bd); stroke-width: 1.5; }
+.schema-name { font-size: 15px; font-weight: 600; fill: var(--bs-body-color, #212529); }
+.schema-meta { font-size: 12px; fill: var(--bs-secondary-color, #6c757d); }
+.schema-role, .schema-counts { font-size: 12px; fill: var(--bs-body-color, #212529); }
+.schema-found { font-size: 12px; fill: var(--bs-primary, #0d6efd); font-weight: 600; }
+.schema-card.is-match .schema-card-bg { stroke: var(--bs-primary, #0d6efd); stroke-width: 3; }
+.schema-card.is-me .schema-card-bg { stroke: var(--bs-success, #198754); stroke-width: 3; }
+.schema-card:focus .schema-card-bg { outline: none; stroke: var(--bs-primary, #0d6efd); stroke-width: 3; }
+@media (max-width: 576px) {
+  .schema-page .page-head { flex-wrap: wrap; gap: .5rem; }
+  .schema-viewport { height: 60vh; min-height: 320px; }
+  .schema-search { max-width: 100%; }
+}

@@ -6,11 +6,13 @@
 """
 from django.urls import path
 
-from .views import absences, calendar, members, people, reports as report_views, staff_import, structure, structure_forms
+from .views import (absences, calendar, members, people, reports as report_views, schema as schema_views, staff_import,
+                    structure, structure_forms)
 
 urlpatterns = [
     # структура
     path("structure/", structure.structure_home, name="structure"),
+    path("structure/schema/", schema_views.schema_page, name="structure-schema"),
     path("structure/new/", structure_forms.unit_new, name="unit-new"),
     path("structure/import/", staff_import.import_start, name="staff-import"),
     path("structure/import/sample.csv", staff_import.sample_csv, name="staff-import-sample-csv"),

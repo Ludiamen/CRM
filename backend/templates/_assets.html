@@ -7,6 +7,7 @@
 {% if "/approvals/" in request.path %}<link rel="stylesheet" href="{% static 'approvals/approvals.css' %}">{% endif %}
 {% if '/absences/' in request.path %}<link rel="stylesheet" href="{% static 'org/absences.css' %}">{% endif %}
 {% if '/reports/' in request.path %}<link rel="stylesheet" href="{% static 'org/reports.css' %}">{% endif %}
+{% if '/structure/schema/' in request.path %}<link rel="stylesheet" href="{% static 'org/schema.css' %}">{% endif %}
 {% if '/meetings/' in request.path %}<link rel="stylesheet" href="{% static 'calendar/calendar.css' %}">{% endif %}
 {% if '/instructions/' in request.path %}<link rel="stylesheet" href="{% static 'instructions/instructions.css' %}">{% endif %}
 <script src="{% static 'js/shell-init.js' %}"></script>
@@ -21,6 +22,7 @@
 {% if "/tasks/" in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'tasks/tasks.js' %}" defer></script>{% endif %}
 {% if '/instructions/' in request.path %}<script src="{% static 'instructions/instructions.js' %}" defer></script>{% endif %}
+{% if '/structure/schema/' in request.path %}<script src="{% static 'org/schema.js' %}" defer></script>{% endif %}
 <script src="{% static 'vendor/bootstrap-5.3.8.bundle.min.js' %}" defer></script>
 <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
 <script src="{% static 'vendor/htmx-ext-ws-2.0.4.min.js' %}" defer></script>

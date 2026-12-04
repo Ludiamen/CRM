@@ -1,0 +1,47 @@
+{% extends layout %}
+{% block title %}Схема структуры{% endblock %}
+{% block content %}
+<div class="schema-page">
+<div class="page-head">
+  <h1 class="page-title">Схема структуры</h1>
+  <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="/structure/">Дерево</a></div>
+</div>
+<div class="schema-controls" role="toolbar" aria-label="Управление схемой">
+  <div class="btn-group" role="group" aria-label="Масштаб">
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-schema-action="zoom-in" aria-label="Приблизить">+</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-schema-action="zoom-out" aria-label="Отдалить">−</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-schema-action="reset" aria-label="Сбросить масштаб">Сбросить</button>
+  </div>
+  <div class="input-group input-group-sm schema-search">
+    <label class="visually-hidden" for="id_schema_search">Найти сотрудника, отдел или команду</label>
+    <input class="form-control" id="id_schema_search" type="search" placeholder="Найти сотрудника, отдел или команду" data-schema-search>
+    <button class="btn btn-outline-secondary" type="button" data-schema-action="find-me">Найти меня</button>
+  </div>
+</div>
+<p class="small text-muted" data-schema-status aria-live="polite"></p>
+<div class="schema-viewport" data-schema-viewport>
+  <svg class="schema-canvas" data-schema-canvas viewBox="0 0 {{ schema.width }} {{ schema.height }}" width="{{ schema.width }}" height="{{ schema.height }}" role="img" aria-label="Схема структуры компании">
+    <g data-schema-transform transform="translate(0 0) scale(1)">
+      {% for line in schema.lines %}<line class="schema-line" aria-hidden="true" x1="{{ line.x1 }}" y1="{{ line.y1 }}" x2="{{ line.x2 }}" y2="{{ line.y2 }}"></line>{% endfor %}
+      {% for card in schema.cards %}
+      <g class="schema-card" data-unit="{{ card.unit.pk }}" data-name="{{ card.unit.name }}" data-x="{{ card.x }}" data-y="{{ card.y }}" aria-label="{{ card.unit.name }}">
+        <a href="/structure/{{ card.unit.pk }}/" aria-label="Открыть {{ card.unit.name }}">
+          <rect class="schema-card-bg" x="{{ card.x }}" y="{{ card.y }}" width="260" height="176" rx="10"></rect>
+          <text class="schema-name" x="{{ card.x|add:'12' }}" y="{{ card.y|add:'26' }}">{{ card.unit.name|truncatechars:24 }}</text>
+          <text class="schema-meta" x="{{ card.x|add:'12' }}" y="{{ card.y|add:'46' }}">{{ card.unit.get_kind_display }}</text>
+          {% if card.heads %}<text class="schema-role" x="{{ card.x|add:'12' }}" y="{{ card.y|add:'68' }}">Рук.: {{ card.heads|join:", "|truncatechars:28 }}</text>{% endif %}
+          {% if card.deputies %}<text class="schema-role" x="{{ card.x|add:'12' }}" y="{{ card.y|add:'86' }}">Зам.: {{ card.deputies|join:", "|truncatechars:28 }}</text>{% endif %}
+          <text class="schema-counts" x="{{ card.x|add:'12' }}" y="{{ card.y|add:'112' }}">Сотрудников: {{ card.member_count }}</text>
+          <text class="schema-counts" x="{{ card.x|add:'12' }}" y="{{ card.y|add:'130' }}">Отделов: {{ card.dept_count }} · команд: {{ card.team_count }}</text>
+          <text class="schema-found" data-found x="{{ card.x|add:'12' }}" y="{{ card.y|add:'156' }}"></text>
+        </a>
+      </g>
+      {% endfor %}
+    </g>
+  </svg>
+</div>
+<noscript><p class="alert alert-info mt-3">Для масштаба и поиска нужен JavaScript. <a href="/structure/">Открыть дерево структуры</a>.</p></noscript>
+{{ schema.people|json_script:"schema-people" }}
+{{ me_units|json_script:"schema-me" }}
+</div>
+{% endblock %}
