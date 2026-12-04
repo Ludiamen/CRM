@@ -209,14 +209,14 @@ error или синтаксическая ошибка.
 
 ## Этап 4. Интерфейс, права, CSV
 
-- [ ] T-25019 [code] `apps/org/services/absence_visibility.py`:
+- [x] T-25019 [code] `apps/org/services/absence_visibility.py`:
   `scope_ids(viewer)` — approved: свои + поддеревья; pending:
   `user_id=viewer OR author_id=viewer OR viewer в наборе`; rejected/
   cancelled: свои/автор/админ; один scope для карточки, CSV и
   `still_relevant`. `tests/test_absence_views.py::test_employee_sees_own_pending_created_by_head`,
   `::test_author_keeps_read_after_role_loss`,
   `::test_scope_queries_constant` — (FR-1044 / NFR-792).
-- [ ] T-25020 [code] `apps/org/views/absences.py` и `apps/org/urls.py`:
+- [x] T-25020 [code] `apps/org/views/absences.py` и `apps/org/urls.py`:
   `/absences/`, `/absences/new/`, `/absences/<id>/`,
   `/absences/<id>/edit/`, `/absences/<id>/cancel/`,
   `/absences/<id>/decide/`, `/settings/absences/`; CSRF, версия,
@@ -225,19 +225,19 @@ error или синтаксическая ошибка.
   `::test_form_creates_and_edit_returns_to_pending`,
   `::test_decide_and_cancel_buttons_by_role`,
   `::test_settings_types_and_retention` — (FR-1044 / FR-1046 / FR-1052).
-- [ ] T-25021 [code] Шаблоны `templates/org/absences/`, внешний CSS
+- [x] T-25021 [code] Шаблоны `templates/org/absences/`, внешний CSS
   `static/org/absences.css`, `_assets.html`; портальный виджет даты;
   360 px без горизонтальной прокрутки. Серверный тест проверяет только
   подключение внешнего CSS/виджета и структуру HTML; фактическую ширину
   проверяет Playwright при viewport 360 px.
   `tests/test_absence_views.py::test_360_assets_and_structure`,
   `tests/test_date_field.py` (без нативных дат) — (FR-1052 / NFR-798).
-- [ ] T-25022 [code] `apps/org/views/absences.py::export_csv`: `;`,
+- [x] T-25022 [code] `apps/org/views/absences.py::export_csv`: `;`,
   защита формул, колонки сотрудник/тип/начало/конец/состояние, без
   причины и комментария, строки только по scope.
   `tests/test_absence_views.py::test_csv_formula_guard_and_no_reason`,
   `::test_csv_respects_scope` — (FR-1045 / NFR-795).
-- [ ] T-25023 [code] `tests/test_absence_queries.py` и
+- [x] T-25023 [code] `tests/test_absence_queries.py` и
   `crm-work/slice025/load/measure025.py`: 1 000 записей/200 сотрудников,
   20 и 500 pending, холодный и 5 тёплых прогонов, p50/p95,
   `CaptureQueriesContext`, бюджет ≤6 и порог **≤1 с**; `measure025.log`.
