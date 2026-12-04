@@ -3,14 +3,20 @@ from django.db.models import Q
 
 from apps.core.services import permissions
 from apps.org.models import Absence
-from apps.org.services import approvers, structure
+from apps.org.services import approvers
 
 
 def _subtree(viewer):
-    units = structure.managed_units(viewer)
-    if not units:
+    from apps.org.models import Membership, Unit
+
+    paths = list(Unit.objects.filter(
+        memberships__user=viewer, memberships__mark__in=("head", "deputy")).values_list("path", flat=True))
+    if not paths:
         return set()
-    return structure.subtree_member_ids(units)
+    condition = Q()
+    for path in paths:
+        condition |= Q(unit__path__startswith=path)
+    return set(Membership.objects.filter(condition).values_list("user_id", flat=True))
 
 
 def visible_ids(viewer):
