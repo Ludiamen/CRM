@@ -3,12 +3,13 @@
 **Дата: 2026-12-04. Срез 025 «Отсутствия и согласование» (CAP-09, CAP-80)
 принят владельцем с ограничениями. `main` — `4f42dcc`; push делает
 только владелец. Идёт 026: CAP-07 схема структуры, CAP-81 рабочие отчёты,
-CAP-76 автосообщения о приёме/увольнении. SPEC-026 v2 **утверждена
-владельцем** (`4f42dcc`); PLAN-026 v3 — **на-проверке**, независимое ревью
-`openai/gpt-6.1-sol` — «годен к подписи», 0 открытых находок. Следующий шаг —
-подпись плана владельцем, затем TASKS-026. Код 026 не начат. Владелец
-переключает работу на модель Alibaba Token Plan (только `internal`);
-следующая сессия продолжает с подписанного плана, не с кода.**
+CAP-76 автосообщения о приёме/увольнении. SPEC-026 v2 **утверждена**
+владельцем (`4f42dcc`); PLAN-026 v3 **утверждён** (`add5db3`); TASKS-026 v2 —
+**на-проверке**, независимое ревью `openai/gpt-6.1-sol` — «годен к подписи»,
+0 открытых находок. Следующий шаг — подпись задач владельцем, затем код
+с этапа 1. Код 026 не начат. Владелец переключает работу на модель Alibaba
+Token Plan (только `internal`); следующая сессия начинает код с подписанных
+задач.**
 
 История ранних срезов — `crm-work/HANDOFF-before-slice012.md` (вне git)
 и `docs/reviews/`; отчёты 025 — `docs/reviews/CODE-025-stage1…5.md`,
@@ -109,33 +110,36 @@ CAP-76 автосообщения о приёме/увольнении. SPEC-026
 - **E2E:** `tests/e2e` использует `.venv` и `crm-work/slice025/browser/
   run-t25.sh`; без пересозданного `standtools` `e2e_admin` падает.
 
-## Срез 026 — план готов к подписи
+## Срез 026 — задачи готовы к подписи
 
 - `specs/026-structure-reports-announcements/spec.md` v2 — **утверждена
   владельцем** 2026-12-04, отпечаток
   `sha256:296eb14fb040c34e7a0af264e2164668ac5579535c9e024fc82ea2eb82fde44f`.
-  CAP-07 FR-1054…1058, CAP-81 FR-1059…1071, CAP-76 FR-1072…1077;
-  NFR-800…808; 9 сценариев, трассировка P1…P33.
-- `specs/026-structure-reports-announcements/plan.md` **v3** — статус
-  «на-проверке»; основание — утверждённая SPEC-026. Содержит модели,
-  контракты, права, блокировки, транзакционную отправку, cron и 7 этапов.
-- Независимое ревью спецификации — `docs/reviews/SPEC-026.md` v3, модель
-  `openai/gpt-6.1-sol`: «годен к подписи».
-- Независимое ревью плана — `docs/reviews/PLAN-026.md` v3. Круг 1:
-  1 блокирующая / 9 важных / 1 низкая; круг 2: 3 важных / 2 низких;
-  круг 3 — **«годен к подписи», 0 открытых**. Модель ревьюера
-  `openai/gpt-6.1-sol`, автор — DeepSeek Flash.
-- Подпись плана:
+- `specs/026-structure-reports-announcements/plan.md` **v3** — утверждён
+  владельцем (`add5db3`), отпечаток
+  `sha256:054553c32ffc143cf113cf5a203b0f5588d8501439d1cb7b0d122c24264b8044`.
+- `specs/026-structure-reports-announcements/tasks.md` **v2** — статус
+  «на-проверке»; основание — утверждённый PLAN-026. T-26001…T-26029,
+  7 этапов, матрица P→T→тест на P1…P33.
+- Независимые ревью: `docs/reviews/SPEC-026.md` v3,
+  `docs/reviews/PLAN-026.md` v3, `docs/reviews/TASKS-026.md` v2 — все
+  «годен к подписи», модель `openai/gpt-6.1-sol`, автор — DeepSeek Flash.
+- Подпись задач:
   `python3 tools/sdd.py подписать --кто "Максим"
-  specs/026-structure-reports-announcements/plan.md`.
-- После подписи — TASKS-026 с `основан_на` по отпечатку PLAN-026, затем
-  код. Первый этап кода — модели, миграции `org 0004` и `feed 0004`,
-  настройки и сброс стенда.
-- В коде 026 ожидаются: `org.WorkReport`, `WorkReportRecipient`,
-  `WorkReportSettings`, `AnnouncementSettings`, `AnnouncementLog`,
-  `feed.Post.service`, `core.user_activated` и `transition_id`,
-  `/structure/schema/` (локальный поиск), `/reports/`, `/reports/settings/`,
-  `/settings/announcements/`, меню 27, каталог 65, cron 40, `POINTS` 31.
+  specs/026-structure-reports-announcements/tasks.md`.
+- После подписи — код с этапа 1: `org.WorkReport`,
+  `WorkReportRecipient`, `WorkReportSettings`, `AnnouncementSettings`,
+  `AnnouncementLog`; миграции `org 0004` и `feed 0004`; сброс стенда.
+  Первые ворота — `docs/reviews/CODE-026-stage1.md`.
+- В коде 026 ожидаются: `feed.Post.service`, `core.user_activated` и
+  `transition_id`, `/structure/schema/` (локальный поиск), `/reports/`,
+  `/reports/settings/`, `/settings/announcements/`, меню 27, каталог 65,
+  cron 40, `POINTS` 31.
+- В этапе 6 обязательно расширить подписчиков увольнения
+  `notify.services.cleanup.on_dismissed` и
+  `knowledge.services.subscriptions.on_user_dismissed` под
+  `transition_id`; иначе шина проглотит `TypeError` и штатная очистка
+  не выполнится.
 
 ## Следующий срез 026 (группа E, вторая часть)
 
