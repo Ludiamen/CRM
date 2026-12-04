@@ -1,0 +1,30 @@
+{% extends layout %}
+{% block title %}Рабочий отчёт{% endblock %}
+{% block content %}
+<div class="reports-page">
+<div class="page-head"><h1 class="page-title">{{ row.author.full_name }} — отчёт за {{ row.week_start|date:"d.m.Y" }}</h1><a class="btn btn-outline-secondary" href="/reports/?week={{ row.week_start|date:'Y-m-d' }}">К списку</a></div>
+<dl class="row">
+  <dt class="col-sm-3">Период</dt><dd class="col-sm-9">{{ row.week_start|date:"d.m.Y" }} — {{ row.week_end_exclusive|date:"d.m.Y" }}</dd>
+  <dt class="col-sm-3">Состояние</dt><dd class="col-sm-9">{{ row.get_state_display }}{% if row.is_late %} <span class="badge text-bg-warning">с опозданием</span>{% endif %}</dd>
+  <dt class="col-sm-3">Сдан</dt><dd class="col-sm-9">{{ row.submitted_at|date:"d.m.Y H:i" }}</dd>
+  {% if row.confirmer %}<dt class="col-sm-3">Подтвердил</dt><dd class="col-sm-9">{{ row.confirmer.full_name }} — {{ row.get_rating_display }}, {{ row.confirmed_at|date:"d.m.Y H:i" }}{% if row.comment %}: {{ row.comment }}{% endif %}</dd>{% endif %}
+</dl>
+{% if row.text_cleared_at %}<p class="text-muted">Текст отчёта очищен по сроку хранения {{ row.text_cleared_at|date:"d.m.Y" }}.</p>{% else %}
+<h2 class="h5">Что сделано</h2><div class="report-text">{{ row.text|linebreaks }}</div>
+{% if row.plans %}<h2 class="h5 mt-3">Планы</h2><div class="report-text">{{ row.plans|linebreaks }}</div>{% endif %}
+{% endif %}
+<div class="mt-3 d-flex flex-wrap gap-2">
+  {% if can_edit %}<a class="btn btn-outline-primary" href="/reports/{{ row.pk }}/edit/">Изменить</a>{% endif %}
+  {% if can_reopen %}<form method="post" action="/reports/{{ row.pk }}/reopen/">{% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}"><button class="btn btn-outline-secondary" type="submit">Отменить подтверждение</button></form>{% endif %}
+</div>
+{% if can_confirm %}
+<form method="post" action="/reports/{{ row.pk }}/confirm/" class="mt-4" data-form="report-confirm">{% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-sm-4"><label class="form-label" for="id_rating">Оценка</label><select class="form-select" id="id_rating" name="rating"><option value="positive">положительная</option><option value="negative">отрицательная</option><option value="none">без оценки</option></select></div>
+    <div class="col-sm-6"><label class="form-label" for="id_comment">Комментарий</label><input class="form-control" id="id_comment" name="comment" maxlength="500"></div>
+    <div class="col-sm-2"><button class="btn btn-success w-100" type="submit">Подтвердить</button></div>
+  </div>
+</form>
+{% endif %}
+</div>
+{% endblock %}

@@ -320,3 +320,43 @@ def reopen(report, *, actor, version, now=None) -> WorkReport:
         _audit("report.reopened", row, actor, before=before, after={"version": new_version})
         events.publish("org.report_reopened", report_id=row.pk, author_id=row.author_id, version=new_version)
     return row
+
+def _active_candidates(week_start):
+    from apps.core.models import User
+    from apps.org.models import Membership
+
+    cutoff = datetime.combine(week_start + timedelta(days=7), time(0), tzinfo=MOSCOW)
+    ids = set(User.objects.filter(state="active", activated_at__lt=cutoff).values_list("pk", flat=True))
+    ids &= set(Membership.objects.filter(user_id__in=ids, created_at__lt=cutoff)
+               .values_list("user_id", flat=True).distinct())
+    return ids, cutoff
+
+
+def subordinate_ids(actor) -> set[int]:
+    """Авторы, для которых `actor` — текущий получатель (или все для `org.manage`)."""
+    week = last_completed_week()
+    ids, _cutoff = _active_candidates(week)
+    if not ids:
+        return set()
+    if permissions.has_permission(actor, "org.manage"):
+        return ids
+    mapping = recipients_for_many(ids)
+    return {user_id for user_id, items in mapping.items() if any(item["user"].pk == actor.pk for item in items)}
+
+
+def missing_for_week(actor, week_start=None):
+    """Действующие сотрудники без отчёта за последнюю завершённую неделю (FR-1066)."""
+    from apps.core.models import User
+
+    week_start = week_start or last_completed_week()
+    if week_start != last_completed_week() or not _current(actor):
+        return []
+    ids, _cutoff = _active_candidates(week_start)
+    if not ids:
+        return []
+    allowed = subordinate_ids(actor)
+    if not allowed:
+        return []
+    reported = set(WorkReport.objects.filter(week_start=week_start, author_id__in=allowed)
+                   .values_list("author_id", flat=True))
+    return list(User.objects.filter(pk__in=allowed - reported).select_related("photo").order_by("full_name", "pk"))

@@ -1,0 +1,17 @@
+{% extends layout %}
+{% block title %}{% if row %}Правка отчёта{% else %}Новый отчёт{% endif %}{% endblock %}
+{% block content %}
+<div class="reports-page">
+<div class="page-head"><h1 class="page-title">{% if row %}Правка отчёта за {{ row.week_start|date:"d.m.Y" }}{% else %}Рабочий отчёт{% endif %}</h1><a class="btn btn-outline-secondary" href="/reports/">К списку</a></div>
+<form method="post" data-form="report-form">
+  {% csrf_token %}
+  {% if row %}<input type="hidden" name="version" value="{{ row.version }}">{% endif %}
+  {% if not row %}
+  <div class="mb-3"><label class="form-label" for="id_report_week">Неделя (понедельник)</label>{{ week_field|safe }}<div class="form-text">Отчёт сдаётся за завершённую неделю, срок — понедельник 12:00.</div></div>
+  {% endif %}
+  <div class="mb-3"><label class="form-label" for="id_text">Что сделано</label><textarea class="form-control" id="id_text" name="text" rows="8" maxlength="10000" required>{% if row %}{{ row.text }}{% else %}{{ data.text|default:"" }}{% endif %}</textarea></div>
+  <div class="mb-3"><label class="form-label" for="id_plans">Планы</label><textarea class="form-control" id="id_plans" name="plans" rows="4" maxlength="5000">{% if row %}{{ row.plans }}{% else %}{{ data.plans|default:"" }}{% endif %}</textarea></div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+</form>
+</div>
+{% endblock %}

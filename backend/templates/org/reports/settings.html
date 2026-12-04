@@ -1,0 +1,14 @@
+{% extends layout %}
+{% block title %}Настройки рабочих отчётов{% endblock %}
+{% block content %}
+<div class="reports-page">
+<div class="page-head"><h1 class="page-title">Настройки рабочих отчётов</h1><a class="btn btn-outline-secondary" href="/reports/">К отчётам</a></div>
+<form method="post" data-form="report-settings">
+  {% csrf_token %}
+  <div class="mb-3"><label class="form-label" for="id_text_months">Срок хранения текста, месяцев</label><input class="form-control" id="id_text_months" name="text_months" type="number" min="1" max="120" value="{{ settings.text_retention_months }}" required></div>
+  <div class="mb-3"><label class="form-label" for="id_history_months">Срок хранения истории, месяцев</label><input class="form-control" id="id_history_months" name="history_months" type="number" min="12" max="120" value="{{ settings.history_retention_months }}" required></div>
+  <p class="text-muted small">После срока текста отчёт становится только для чтения; после срока истории запись удаляется. Новый срок применяется ночью.</p>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+</form>
+</div>
+{% endblock %}

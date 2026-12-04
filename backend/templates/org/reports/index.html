@@ -1,0 +1,37 @@
+{% extends layout %}
+{% block title %}Рабочие отчёты{% endblock %}
+{% block content %}
+<div class="reports-page">
+<div class="page-head">
+  <h1 class="page-title">Рабочие отчёты</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-primary" href="/reports/new/?week={{ week|date:'Y-m-d' }}">Сдать отчёт</a>
+    {% if can_manage %}<a class="btn btn-outline-secondary" href="/reports/settings/">Настройки</a>{% endif %}
+  </div>
+</div>
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-form="report-filter">
+  <div><label class="form-label small" for="id_report_week">Неделя (понедельник)</label>{{ week_field|safe }}</div>
+  <div><label class="form-label small" for="id_state">Состояние</label><select class="form-select form-select-sm" id="id_state" name="state"><option value="">Все</option><option value="submitted" {% if state == "submitted" %}selected{% endif %}>Сдан</option><option value="confirmed" {% if state == "confirmed" %}selected{% endif %}>Подтверждён</option></select></div>
+  <label class="form-check-label small"><input class="form-check-input" type="checkbox" name="mine" value="1" {% if only_mine %}checked{% endif %}> Только мои подчинённые</label>
+  <button class="btn btn-sm btn-outline-primary" type="submit">Показать</button>
+</form>
+<div class="table-responsive">
+<table class="table" data-reports-table>
+  <thead><tr><th>Автор</th><th>Отчётный период</th><th>Состояние</th><th>Оценка</th><th>Подтвердил</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr data-report-id="{{ row.pk }}"><td><a href="/reports/{{ row.pk }}/">{{ row.author.full_name }}</a></td><td>{{ row.week_start|date:"d.m.Y" }} — {{ row.week_end_exclusive|date:"d.m.Y" }}</td><td>{{ row.get_state_display }}{% if row.is_late %} <span class="badge text-bg-warning">с опозданием</span>{% endif %}</td><td>{{ row.get_rating_display }}</td><td>{{ row.confirmer.full_name|default:"—" }}</td></tr>
+  {% empty %}
+    <tr><td colspan="5" class="text-muted">Отчётов за неделю нет.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if is_latest and missing %}
+<h2 class="h5 mt-4">Не сдан</h2>
+<ul class="list-group" data-report-missing>
+  {% for person in missing %}<li class="list-group-item">{{ person.full_name }}{% if person.position %} — {{ person.position }}{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+</div>
+{% endblock %}

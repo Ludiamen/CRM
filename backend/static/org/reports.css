@@ -1,0 +1,8 @@
+.reports-page { max-width: 100%; }
+.reports-page .table-responsive { overflow-x: auto; }
+.report-text { white-space: normal; }
+@media (max-width: 576px) {
+  .reports-page .page-head { flex-wrap: wrap; gap: .5rem; }
+  .reports-page table { font-size: .9rem; }
+  .reports-page .row > [class^="col-"] { width: 100%; }
+}

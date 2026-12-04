@@ -6,7 +6,7 @@
 """
 from django.urls import path
 
-from .views import absences, calendar, members, people, staff_import, structure, structure_forms
+from .views import absences, calendar, members, people, reports as report_views, staff_import, structure, structure_forms
 
 urlpatterns = [
     # структура
@@ -37,6 +37,14 @@ urlpatterns = [
     path("absences/<int:pk>/cancel/", absences.cancel, name="absence-cancel"),
     path("absences/<int:pk>/decide/", absences.decide, name="absence-decide"),
     path("settings/absences/", absences.settings, name="absence-settings"),
+    # рабочие отчёты
+    path("reports/", report_views.index, name="reports"),
+    path("reports/new/", report_views.new, name="report-new"),
+    path("reports/settings/", report_views.settings, name="report-settings"),
+    path("reports/<int:pk>/", report_views.card, name="report"),
+    path("reports/<int:pk>/edit/", report_views.edit, name="report-edit"),
+    path("reports/<int:pk>/confirm/", report_views.confirm, name="report-confirm"),
+    path("reports/<int:pk>/reopen/", report_views.reopen, name="report-reopen"),
     # календарь
     path("calendar/", calendar.calendar_year, name="calendar"),
     path("calendar/settings/", calendar.calendar_settings, name="calendar-settings"),

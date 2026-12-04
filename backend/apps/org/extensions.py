@@ -8,6 +8,8 @@ def menu_items() -> list[dict]:
          "icon": "icons/structure.html", "order": 20},
         {"permissions": ("staff.view",), "url": "/absences/", "title": "Отсутствия",
          "icon": "icons/calendar.html", "order": 25},
+        {"permissions": ("staff.view",), "url": "/reports/", "title": "Рабочие отчёты",
+         "icon": "icons/journal.html", "order": 26},
         {"permissions": ("staff.view", "calendar.manage"), "url": "/calendar/", "title": "Календарь",
          "icon": "icons/calendar.html", "order": 30},
     ]
