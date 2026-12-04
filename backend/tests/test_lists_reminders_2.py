@@ -403,8 +403,8 @@ def test_notify_kinds_external_text_uses_external_text_of_and_falls_back_to_form
     from apps.core.extensions import NotificationKind
 
     names = [field.name for field in dataclasses.fields(NotificationKind)]
-    assert len(names) == 15 and names[11:13] == ["coalesce", "external_text_of"]
-    assert names[-2:] == ["channels", "coalesce_text"]
+    assert len(names) == 16 and names[11:13] == ["coalesce", "external_text_of"]
+    assert names[-3:] == ["channels", "coalesce_text", "once"]
 
     plain = NotificationKind(code="x.plain", title="Простой", module="Проба", external_text="Прежний текст")
     assert plain.external_text_of is None

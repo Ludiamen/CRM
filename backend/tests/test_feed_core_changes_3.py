@@ -142,7 +142,7 @@ def test_notification_kind_channels_and_coalesce_text_are_last_and_default_to_no
     from apps.core.extensions import NotificationKind
 
     names = [field.name for field in dataclasses.fields(NotificationKind)]
-    assert names[-2:] == ["channels", "coalesce_text"]
+    assert names[-3:] == ["channels", "coalesce_text", "once"]
     plain = NotificationKind(code="x.plain", title="Простой", module="Проба", external_text="Текст")
     assert plain.channels is None and plain.coalesce_text is None
     chosen = NotificationKind(code="x.chosen", title="Выбранный", module="Проба", channels=("portal",),
@@ -156,9 +156,10 @@ def test_notification_kind_has_fifteen_fields_first_thirteen_in_old_order():
     from apps.core.extensions import NotificationKind
 
     names = [field.name for field in dataclasses.fields(NotificationKind)]
-    assert len(names) == 15
+    assert len(names) == 16
     assert names[:13] == OLD_FIELDS
-    assert tuple(names[13:]) == feed.KIND_FIELDS_007 == ("channels", "coalesce_text")
+    assert tuple(names[13:15]) == feed.KIND_FIELDS_007 == ("channels", "coalesce_text")
+    assert names[15] == "once"
 
 
 # --- фильтр channels: шесть мест -----------------------------------------------------------------------------------
