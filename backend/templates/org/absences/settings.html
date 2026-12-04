@@ -1,12 +1,24 @@
 {% extends layout %}
 {% block title %}Настройки отсутствий{% endblock %}
 {% block content %}
+<div class="absences-page">
 <div class="page-head"><h1 class="page-title">Настройки отсутствий</h1><a class="btn btn-outline-secondary" href="/absences/">К отсутствиям</a></div>
-<form method="post" data-form="absence-settings">{% csrf_token %}
+<form method="post" data-form="absence-settings">{% csrf_token %}<input type="hidden" name="action" value="retention">
   <div class="mb-2"><label class="form-label" for="id_reason_months">Срок хранения причины, месяцев</label><input class="form-control" id="id_reason_months" name="reason_months" type="number" min="1" max="120" value="{{ settings.reason_retention_months }}"></div>
   <div class="mb-2"><label class="form-label" for="id_history_months">Срок хранения записи, месяцев</label><input class="form-control" id="id_history_months" name="history_months" type="number" min="12" max="120" value="{{ settings.history_retention_months }}"></div>
   <button class="btn btn-primary" type="submit">Сохранить</button>
 </form>
 <h2 class="h5 mt-4">Типы</h2>
-<ul>{% for item in types %}<li>{{ item.title }}{% if item.system %} (системный){% endif %}</li>{% endfor %}</ul>
+<ul class="list-unstyled">{% for item in types %}
+  <li class="mb-2 d-flex gap-2 align-items-center">
+    <span>{{ item.title }}{% if item.system %} (системный){% endif %}</span>
+    {% if not item.system %}
+    <form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="rename"><input type="hidden" name="type_id" value="{{ item.pk }}"><input class="form-control form-control-sm" name="title" value="{{ item.title }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Переименовать</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="type_id" value="{{ item.pk }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{% if item.active %}Выключить{% else %}Включить{% endif %}</button></form>
+    <form method="post" onsubmit="return confirm('Удалить тип?');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="type_id" value="{{ item.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button></form>
+    {% endif %}
+  </li>{% endfor %}</ul>
+<h3 class="h6 mt-4">Добавить тип</h3>
+<form method="post" class="d-flex gap-2 flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="add"><input class="form-control" name="title" placeholder="Название" required><input class="form-control" name="code" placeholder="код (латиницей)" required><label class="form-check-label"><input class="form-check-input" type="checkbox" name="requires_approval"> требует согласования</label><button class="btn btn-primary" type="submit">Добавить</button></form>
+</div>
 {% endblock %}

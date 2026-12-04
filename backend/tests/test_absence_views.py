@@ -31,7 +31,7 @@ def test_employee_sees_own_pending_created_by_head_and_author_keeps_read():
     support_org.make_member(higher, support_org.root_unit(), mark="head")
     row = absences.create(head, user=employee, type_code="vacation", start_date=D1, end_date=D2)
     client = _login(support.make_client(), employee)
-    response = client.get("/absences/")
+    response = client.get("/absences/?date=10.01.2027")
     assert response.status_code == 200 and f"/absences/{row.pk}/".encode() in response.content
     assert client.get(f"/absences/{row.pk}/").status_code == 200
 
@@ -84,3 +84,52 @@ def test_360_assets_and_no_native_date():
     body = client.get("/absences/").content.decode()
     assert "org/absences.css" in body
     assert 'type="date"' not in client.get("/absences/new/").content.decode()
+
+
+def test_admin_not_approver_does_not_read_pending():
+    employee, head = _org()
+    higher = support.make_employee()
+    support_org.make_member(higher, support_org.root_unit(), mark="head")
+    row = absences.create(employee, user=employee, type_code="vacation", start_date=D1, end_date=D2)
+    admin = support.make_admin()
+    client = _login(support.make_client(), admin)
+    assert client.get(f"/absences/{row.pk}/").status_code == 404
+    assert f"/absences/{row.pk}/".encode() not in client.get("/absences/?date=10.01.2027").content
+
+
+def test_head_form_lists_direct_subordinate():
+    employee, head = _org()
+    client = _login(support.make_client(), head)
+    body = client.get("/absences/new/").content.decode()
+    assert employee.full_name in body
+    assert 'data-datefield' in body and "Выбрать дату" in body
+
+
+def test_card_actions_follow_state_and_role():
+    employee, head = _org()
+    higher = support.make_employee()
+    support_org.make_member(higher, support_org.root_unit(), mark="head")
+    row = absences.create(employee, user=employee, type_code="vacation", start_date=D1, end_date=D2)
+    head_client = _login(support.make_client(), head)
+    body = head_client.get(f"/absences/{row.pk}/").content.decode()
+    assert "Согласовать" in body
+    employee_client = _login(support.make_client(), employee)
+    assert "Отменить" in employee_client.get(f"/absences/{row.pk}/").content.decode()
+    approved = absences.decide(head, row, version=row.version, approve=True)
+    body = head_client.get(f"/absences/{row.pk}/").content.decode()
+    assert "Согласовать" not in body
+
+
+def test_settings_types_crud_and_system_guard():
+    admin = support.make_admin()
+    client = _login(support.make_client(), admin)
+    assert client.post("/settings/absences/", {"action": "add", "title": "Учёба",
+                                               "code": "study"}).status_code == 200
+    item = absences.AbsenceType.objects.get(code="study")
+    assert client.post("/settings/absences/", {"action": "rename", "type_id": item.pk,
+                                               "title": "Учебный отпуск"}).status_code == 200
+    item.refresh_from_db()
+    assert item.title == "Учебный отпуск"
+    system = absences.AbsenceType.objects.get(code="unavailable")
+    assert client.post("/settings/absences/", {"action": "delete", "type_id": system.pk}).status_code == 200
+    assert absences.AbsenceType.objects.filter(pk=system.pk).exists()

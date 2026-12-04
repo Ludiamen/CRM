@@ -1,12 +1,14 @@
 {% extends layout %}
 {% block title %}Отсутствие{% endblock %}
 {% block content %}
+<div class="absences-page">
 <div class="page-head"><h1 class="page-title">{{ row.user.full_name }} — {{ row.type.title }}</h1><a class="btn btn-outline-secondary" href="/absences/">К списку</a></div>
 <dl class="row">
   <dt class="col-sm-3">Период</dt><dd class="col-sm-9">{{ row.start_date|date:"d.m.Y" }} — {{ row.end_date|date:"d.m.Y" }}</dd>
   <dt class="col-sm-3">Состояние</dt><dd class="col-sm-9">{{ row.get_state_display }}</dd>
   <dt class="col-sm-3">Автор</dt><dd class="col-sm-9">{{ row.author.full_name|default:"—" }}</dd>
   <dt class="col-sm-3">Причина</dt><dd class="col-sm-9">{{ row.reason|default:"—" }}</dd>
+  {% if row.approver %}<dt class="col-sm-3">Решение</dt><dd class="col-sm-9">{{ row.approver.full_name }}{% if row.decision_comment %}: {{ row.decision_comment }}{% endif %}</dd>{% endif %}
 </dl>
 {% if can_decide %}
 <form method="post" action="/absences/{{ row.pk }}/decide/" data-form="absence-decide">{% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}">
@@ -15,10 +17,11 @@
   <button class="btn btn-outline-danger" name="decision" value="reject" type="submit">Отклонить</button>
 </form>
 {% endif %}
-{% if row.state == "pending" or row.state == "approved" %}
+{% if can_edit or can_cancel %}
 <div class="mt-3 d-flex gap-2">
-  <a class="btn btn-outline-primary" href="/absences/{{ row.pk }}/edit/">Изменить</a>
-  <form method="post" action="/absences/{{ row.pk }}/cancel/">{% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}"><button class="btn btn-outline-danger" type="submit">Отменить</button></form>
+  {% if can_edit %}<a class="btn btn-outline-primary" href="/absences/{{ row.pk }}/edit/">Изменить</a>{% endif %}
+  {% if can_cancel %}<form method="post" action="/absences/{{ row.pk }}/cancel/">{% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}"><button class="btn btn-outline-danger" type="submit">Отменить</button></form>{% endif %}
 </div>
 {% endif %}
+</div>
 {% endblock %}

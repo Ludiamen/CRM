@@ -1,6 +1,7 @@
 {% extends layout %}
 {% block title %}Отсутствия{% endblock %}
 {% block content %}
+<div class="absences-page">
 <div class="page-head">
   <h1 class="page-title">Отсутствия</h1>
   <div>
@@ -9,6 +10,16 @@
     {% if can_manage %}<a class="btn btn-outline-secondary" href="/settings/absences/">Настройки</a>{% endif %}
   </div>
 </div>
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-form="absence-filter">
+  <div><label class="form-label small" for="id_period">Период</label><select class="form-select form-select-sm" id="id_period" name="period"><option value="day" {% if period == "day" %}selected{% endif %}>День</option><option value="week" {% if period == "week" %}selected{% endif %}>Неделя</option><option value="month" {% if period == "month" %}selected{% endif %}>Месяц</option></select></div>
+  <div><label class="form-label small" for="id_absence_date">Дата</label>{{ date_field|safe }}</div>
+  <div><label class="form-label small" for="id_type">Тип</label><select class="form-select form-select-sm" id="id_type" name="type"><option value="">Все</option>{% for item in types %}<option value="{{ item.code }}" {% if filters.type == item.code %}selected{% endif %}>{{ item.title }}</option>{% endfor %}</select></div>
+  <div><label class="form-label small" for="id_state">Состояние</label><select class="form-select form-select-sm" id="id_state" name="state"><option value="">Все</option><option value="pending" {% if filters.state == "pending" %}selected{% endif %}>На согласовании</option><option value="approved" {% if filters.state == "approved" %}selected{% endif %}>Согласовано</option><option value="rejected" {% if filters.state == "rejected" %}selected{% endif %}>Отклонено</option><option value="cancelled" {% if filters.state == "cancelled" %}selected{% endif %}>Отменено</option></select></div>
+  <div><label class="form-label small" for="id_unit">Подразделение</label><select class="form-select form-select-sm" id="id_unit" name="unit"><option value="">Все</option>{% for unit in units %}<option value="{{ unit.pk }}" {% if filters.unit == unit.pk|stringformat:"s" %}selected{% endif %}>{{ unit.name }}</option>{% endfor %}</select></div>
+  <label class="form-check-label small"><input class="form-check-input" type="checkbox" name="only_absent" value="1" {% if filters.only_absent %}checked{% endif %}> Только отсутствующие</label>
+  <button class="btn btn-sm btn-outline-primary" type="submit">Показать</button>
+</form>
+<div class="table-responsive">
 <table class="table" data-absences-table>
   <thead><tr><th>Сотрудник</th><th>Тип</th><th>Начало</th><th>Окончание</th><th>Состояние</th></tr></thead>
   <tbody>
@@ -19,4 +30,9 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
+<p class="small text-muted">Показано {{ rows|length }} из {{ total }}.</p>
+{% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?period={{ period }}&date={{ anchor|date:"d.m.Y" }}&page={{ page|add:"-1" }}">Назад</a>{% endif %}
+{% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="?period={{ period }}&date={{ anchor|date:"d.m.Y" }}&page={{ page|add:"1" }}">Дальше</a>{% endif %}
+</div>
 {% endblock %}

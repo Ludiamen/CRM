@@ -166,6 +166,14 @@ def _can_cancel(actor, row):
             or permissions.has_permission(actor, "org.manage"))
 
 
+def can_edit(actor, row):
+    return _can_edit(actor, row)
+
+
+def can_cancel(actor, row):
+    return _can_cancel(actor, row)
+
+
 def update(actor, absence, *, version, type_code, start_date, end_date, reason="", ip=None):
     """Изменить отсутствие; правка согласованного отпуска/командировки возвращает на согласование."""
     _validate_dates(start_date, end_date)

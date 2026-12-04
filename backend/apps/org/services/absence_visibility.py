@@ -15,23 +15,24 @@ def _subtree(viewer):
 
 def visible_ids(viewer):
     """Номера записей, видимых `viewer`; один и тот же набор для графика, карточки, CSV и уведомлений."""
-    if permissions.has_permission(viewer, "org.manage"):
-        return set(Absence.objects.filter(
-            Q(legacy_stage__isnull=True) | Q(legacy_stage="final")).values_list("pk", flat=True))
+    canonical = Q(legacy_stage__isnull=True) | Q(legacy_stage="final")
+    admin = permissions.has_permission(viewer, "org.manage")
     own = Q(user_id=viewer.pk) | Q(author_id=viewer.pk)
-    ids = set(Absence.objects.filter(own).filter(
-        Q(legacy_stage__isnull=True) | Q(legacy_stage="final")).values_list("pk", flat=True))
+    if admin:
+        ids = set(Absence.objects.filter(canonical).exclude(state=Absence.State.PENDING)
+                  .values_list("pk", flat=True))
+    else:
+        ids = set(Absence.objects.filter(own).filter(canonical).values_list("pk", flat=True))
     subtree = _subtree(viewer)
-    if subtree:
+    if subtree and not admin:
         ids.update(Absence.objects.filter(user_id__in=subtree, state=Absence.State.APPROVED)
-                   .filter(Q(legacy_stage__isnull=True) | Q(legacy_stage="final"))
-                   .values_list("pk", flat=True))
-    pending = list(Absence.objects.filter(state=Absence.State.PENDING)
-                   .filter(Q(legacy_stage__isnull=True) | Q(legacy_stage="final"))
+                   .filter(canonical).values_list("pk", flat=True))
+    pending = list(Absence.objects.filter(state=Absence.State.PENDING).filter(canonical)
                    .values_list("pk", "user_id", "author_id"))
     index = approvers._index()
     for pk, user_id, author_id in pending:
-        if viewer.pk in {row["pk"] for row in approvers._eligible(index, user_id, author_id)}:
+        if viewer.pk in (user_id, author_id) or viewer.pk in {
+                row["pk"] for row in approvers._eligible(index, user_id, author_id)}:
             ids.add(pk)
     return ids
 
