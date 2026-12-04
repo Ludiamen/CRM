@@ -88,6 +88,29 @@ def test_split_366_without_gaps():
     assert rows[1].end_date == end
 
 
+def test_date_max_end_does_not_overflow():
+    from apps.org.models import Absence
+
+    _prepare()
+    user = _user(unavailable_until=date.max)
+    day = date.max - timedelta(days=5)
+    _copy(day=day)
+    row = Absence.objects.get(user=user)
+    assert row.start_date == day
+    assert row.end_date == date.max
+
+
+def test_short_range_in_last_year_is_continuous():
+    from apps.org.models import Absence
+
+    _prepare()
+    day = date(9999, 12, 20)
+    user = _user(unavailable_until=date.max)
+    _copy(day=day)
+    row = Absence.objects.get(user=user)
+    assert row.start_date == day and row.end_date == date.max
+
+
 def test_repeat_uses_marker_without_duplicates():
     from apps.org.models import Absence, AbsenceSettings
 
