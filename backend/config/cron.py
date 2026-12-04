@@ -21,7 +21,7 @@ from apps.core.tasks import purge_quarantine, requeue_pending_scans  # noqa: E40
 from apps.knowledge.tasks import purge_trash  # noqa: E402
 from apps.lists.tasks import process_launch_tick, remind_deadlines  # noqa: E402
 from apps.notify.tasks import notify_retention, notify_tick  # noqa: E402
-from apps.org.tasks import purge_previews, sync_absences  # noqa: E402
+from apps.org.tasks import purge_history, purge_previews, purge_reasons, sync_absences  # noqa: E402
 from apps.servicedesk.tasks import (  # noqa: E402
     anonymize_tickets, autoclose, poll_mailbox, purge_inbound, purge_orphan_files,
     purge_requester_previews, reconcile_assignees, requeue_inbound)
@@ -43,6 +43,8 @@ register(purge_previews, queue_name=QUEUE, cron="40 3 * * *", name="purge_import
 # Отсутствия (срез 025, FR-1048): активация в 00:05 по Москве (21:05 UTC предыдущего дня),
 # чтобы заявки отсутствующего вернулись в очередь в начале дня.
 register(sync_absences, queue_name="maintenance", cron="5 21 * * *", name="sync_absences", job_timeout=600)
+register(purge_reasons, queue_name="maintenance", cron="20 0 * * *", name="purge_absence_reasons", job_timeout=600)
+register(purge_history, queue_name="maintenance", cron="20 0 * * *", name="purge_absence_history", job_timeout=600)
 
 # Сервис-деск (срез 003, T-3240). Время `rq cron` — по UTC; ночные задания назначены по Москве минус три часа
 # (после резервной копии 01:30 по Москве). Каждому заданию задан предел выполнения `job_timeout`, секунд.

@@ -35,6 +35,8 @@ SLA_DIGEST = "servicedesk.sla_digest"
 SLA_CODES = [SLA_DUE, SLA_OVERDUE, SLA_DIGEST]  # сроки SLA (срез 011, order 230–232)
 AUTOMATION = "automation.rule_notice"  # срез 013, order 240
 CAL_CODES = ["calendar.invitation", "calendar.changed", "calendar.cancelled"]  # срез 016, order 260–262
+ORG_CODES = ["org.absence_requested", "org.absence_created", "org.absence_decided",
+             "org.absence_changed", "org.absence_cancelled"]  # срез 025, order 280–284
 RUBRIC = "knowledge.rubric_subscription"   # пятая строка таблицы: вид доступен всем (срез 005, CONTRACT-005, п. 52 раздела 17)
 LISTS_KIND = "lists.deadline"   # шестая строка таблицы: вид доступен всем (срез 006, CONTRACT-006, раздел 7.3)
 OTHER_SD_CODES = [ASSIGNED, REPLIED, FAILED]
@@ -43,6 +45,9 @@ TITLES = {
     SLA_DIGEST: "Сводка по срокам заявок",
     AUTOMATION: "Сообщение правила",
     CAL_CODES[0]: "Приглашение на встречу", CAL_CODES[1]: "Встреча изменена", CAL_CODES[2]: "Встреча отменена",
+    ORG_CODES[0]: "Заявка на отсутствие", ORG_CODES[1]: "Отсутствие создано",
+    ORG_CODES[2]: "Решение по отсутствию", ORG_CODES[3]: "Отсутствие изменено",
+    ORG_CODES[4]: "Отсутствие отменено",
     NEW_IN_QUEUE: "Новая заявка в моей очереди",
     ASSIGNED: "Мне назначили заявку",
     REPLIED: "Заявитель ответил",
@@ -249,7 +254,7 @@ def test_effective_table_rows_are_available_non_mandatory_kinds_in_order():
     prefs = _svc("prefs")
     user, _ = _queue_member()
     table = prefs.effective(user)
-    assert [row.kind.code for row in table.rows] == SD_CODES + ["knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + SLA_CODES + [AUTOMATION] + CAL_CODES
+    assert [row.kind.code for row in table.rows] == SD_CODES + ["knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + SLA_CODES + [AUTOMATION] + CAL_CODES + ORG_CODES
     expected = [kind.code for kind in _svc("kinds").catalog() if not kind.mandatory and kind.available(user)]
     assert [row.kind.code for row in table.rows] == expected
     for row in table.rows:
@@ -258,7 +263,7 @@ def test_effective_table_rows_are_available_non_mandatory_kinds_in_order():
         assert row.cells["portal"] is True
     outsider = support.make_employee()
     assert [row.kind.code for row in prefs.effective(outsider).rows] == [
-        "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + [AUTOMATION] + CAL_CODES, (
+        "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + [AUTOMATION] + CAL_CODES + ORG_CODES, (
         "посторонний видит двенадцать строк: виды «по подписке», «Срок в записи списка», восемь видов ленты и два вида "
         "мессенджера доступны всем")
 
@@ -329,7 +334,7 @@ def test_available_other_sd_kinds_false_without_tickets_menu_item():
         for code in SD_CODES:
             assert catalog[code].available(user) is False, code
         assert [row.kind.code for row in _svc("prefs").effective(user).rows] == [
-            "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + [AUTOMATION] + CAL_CODES
+            "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + [AUTOMATION] + CAL_CODES + ORG_CODES
 
 
 # --- какие значения действуют (FR-322) --------------------------------------------------------------
@@ -358,7 +363,7 @@ def test_effective_uses_own_matrix_after_first_save():
     assert cells[ASSIGNED]["portal"] is True
     matrix = _row_of(user).matrix
     # решение 43 (б): снимок содержит все строки таблицы, у `feed.like` — пустой список каналов вне портала
-    assert set(matrix) == set(SD_CODES) | {RUBRIC, LISTS_KIND} | set(FEED_CODES) | set(MESSENGER_CODES) | set(SLA_CODES) | {AUTOMATION} | set(CAL_CODES)
+    assert set(matrix) == set(SD_CODES) | {RUBRIC, LISTS_KIND} | set(FEED_CODES) | set(MESSENGER_CODES) | set(SLA_CODES) | {AUTOMATION} | set(CAL_CODES) | set(ORG_CODES)
     assert matrix[FEED_LIKE] == []
     assert "push" in matrix[ASSIGNED] and "email" not in matrix[ASSIGNED]
     assert all("portal" not in channels for channels in matrix.values())
@@ -507,7 +512,7 @@ def test_my_notifications_page_has_five_channel_columns_portal_checked_and_fixed
     assert [head.attrs["data-channel"] for head in heads] == list(CHANNELS)
     assert [head.text for head in heads] == [HEADERS[channel] for channel in CHANNELS]
     rows = _kind_rows(root)
-    assert list(rows) == SD_CODES + [RUBRIC, LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + SLA_CODES + [AUTOMATION] + CAL_CODES
+    assert list(rows) == SD_CODES + [RUBRIC, LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + SLA_CODES + [AUTOMATION] + CAL_CODES + ORG_CODES
     for row in rows.values():
         cells = row.find_all("td", {"data-channel": True})
         assert [cell.attrs["data-channel"] for cell in cells] == list(CHANNELS)
@@ -526,7 +531,7 @@ def test_my_notifications_page_rows_show_kind_title_and_module():
         assert row.one(None, {"data-field": "title"}).text == TITLES[code]
         modules = {RUBRIC: "База знаний", LISTS_KIND: "Списки", **{c: FEED_MODULE for c in FEED_CODES},
                    **{c: MESSENGER_MODULE for c in MESSENGER_CODES}, AUTOMATION: "Автоматизация",
-                   **{c: "Календарь" for c in CAL_CODES}}
+                   **{c: "Календарь" for c in CAL_CODES}, **{c: "Отсутствия" for c in ORG_CODES}}
         module = modules.get(code, "Сервис-деск")  # CONTRACT-006, раздел 7.3; CONTRACT-007, раздел 7.1; CONTRACT-008, 7.4
         assert row.one(None, {"data-field": "module"}).text == module
 
@@ -544,7 +549,7 @@ def test_my_notifications_page_push_is_one_column_for_both_push_kinds():
     values = [box.attrs.get("value", "") for box in table.find_all("input", {"name": "cell"})]
     # пятнадцать флажков: восемь прежних строк (четыре сервис-деска, «по подписке», «Срок в записи списка», два вида
     # мессенджера) и семь видов ленты с флажками; у «Нравится» (`channels=("portal",)`) флажка push нет (решение 43 (в))
-    assert sorted(value.split(":", 1)[1] for value in values if value.endswith(":push")) == ["push"] * (15 + len(FEED_BOXED))
+    assert sorted(value.split(":", 1)[1] for value in values if value.endswith(":push")) == ["push"] * (20 + len(FEED_BOXED))
     assert not [value for value in values if value.endswith(":webpush")]
 
 
@@ -597,7 +602,7 @@ def test_my_notifications_page_push_column_carries_permission_hint_and_script_ho
 
     def check(root, available, reason, hint):
         assert len(root.find_all("button", {"data-action": "push-permission"})) == 1
-        assert len(push_cells(root)) == 23, ("двадцать три строки видов: семь сервис-деска (включая сроки SLA), "
+        assert len(push_cells(root)) == 28, ("двадцать три строки видов: семь сервис-деска (включая сроки SLA), "
                                              "«по подписке», срок списка, восемь видов ленты и два вида мессенджера")
         for code, cell in push_cells(root).items():
             if code == FEED_LIKE:
@@ -647,7 +652,7 @@ def test_my_notifications_page_shows_four_groups_rows_for_groups_use():
     """FR-992: с `groups.use` в таблице ровно четыре вида групп 270–273, только портал."""
     user = support.make_with_permissions("groups.use")
     rows = _kind_rows(_page(user))
-    assert list(rows)[-4:] == ["groups.invited", "groups.requested", "groups.decided", "groups.removed"]
+    assert list(rows)[-9:-5] == ["groups.invited", "groups.requested", "groups.decided", "groups.removed"]
     titles = {"groups.invited": "Приглашение в группу", "groups.requested": "Заявка на вступление",
               "groups.decided": "Решение по заявке", "groups.removed": "Исключение из группы"}
     for code in ("groups.invited", "groups.requested", "groups.decided", "groups.removed"):

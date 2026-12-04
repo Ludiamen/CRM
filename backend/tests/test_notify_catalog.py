@@ -127,6 +127,17 @@ TABLE = [
      "Принято решение по заявке в группу"),
     ("groups.removed", "Исключение из группы", "Группы", 273, False, ("portal",), (),
      "Вас исключили из группы"),
+    # пять видов отсутствий (срез 025): order 280–284, только портал
+    ("org.absence_requested", "Заявка на отсутствие", "Отсутствия", 280, False, ("portal",), (),
+     "Заявка на отсутствие"),
+    ("org.absence_created", "Отсутствие создано", "Отсутствия", 281, False, ("portal",), (),
+     "Заявка на отсутствие"),
+    ("org.absence_decided", "Решение по отсутствию", "Отсутствия", 282, False, ("portal",), (),
+     "Решение по заявке"),
+    ("org.absence_changed", "Отсутствие изменено", "Отсутствия", 283, False, ("portal",), (),
+     "Заявка изменена"),
+    ("org.absence_cancelled", "Отсутствие отменено", "Отсутствия", 284, False, ("portal",), (),
+     "Заявка отменена"),
 ]
 MANDATORY_CODES = {row[0] for row in TABLE if row[4]}
 
@@ -190,7 +201,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     catalog = _kinds().catalog()
     assert [kind.code for kind in catalog] == [row[0] for row in TABLE]
     assert {kind.module for kind in catalog} == {"Сервис-деск", "Ядро", "Уведомления", "База знаний", "Списки", "Лента",
-                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь", "Группы"}
+                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь", "Группы", "Отсутствия"}
     assert [kind.module for kind in catalog].count("Сервис-деск") == 7
     assert [kind.module for kind in catalog].count("Ядро") == 3
     assert [kind.module for kind in catalog].count("Уведомления") == 1

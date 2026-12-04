@@ -56,6 +56,20 @@ def _publish(action, row, actor):
                    actor_id=actor.pk if actor else None, version=row.version)
 
 
+def _notify(kind_suffix, row, user_ids):
+    from apps.core.extensions import Draft
+    from apps.notify.services import dispatch
+
+    ids = sorted({int(pk) for pk in user_ids if pk})
+    if not ids:
+        return
+    ref = f"org.absence:{row.pk}:{row.version}:{kind_suffix}"
+    code = f"org.absence_{kind_suffix}"
+    drafts = [Draft(user_id=pk, text="Заявка на отсутствие" if kind_suffix in ("requested", "created")
+                    else "Решение по заявке", url=f"/absences/{row.pk}/", object_ref=ref) for pk in ids]
+    dispatch.create_once(code, drafts)
+
+
 class ReleaseProgress:
     """Прогресс возврата заявок одной эпохи отсутствия."""
 
@@ -141,6 +155,11 @@ def create(actor, *, user, type_code, start_date, end_date, reason="", ip=None):
         audit.record("absence.created", actor=actor, object_type="absence", object_id=row.pk,
                      after=_audit_after(row), ip=ip)
         _publish("org.absence_created", row, actor)
+        if pending:
+            recipients = [person.pk for person in approvers.eligible_approvers(user, author=actor)]
+            transaction.on_commit(lambda: _notify("requested", row, recipients))
+        if actor.pk != user.pk:
+            transaction.on_commit(lambda: _notify("created", row, [user.pk]))
         transaction.on_commit(lambda pk=row.pk: apply_activation(pk))
     return row
 
@@ -194,13 +213,12 @@ def update(actor, absence, *, version, type_code, start_date, end_date, reason="
         _overlap(row.user_id, start_date, end_date, exclude_pk=row.pk)
         previous_state, previous_requires = row.state, row.type.requires_approval
         today = timezone.localdate()
-        old_covers = (previous_state == Absence.State.APPROVED
-                      and row.start_date <= today <= row.end_date)
+        old_covers = previous_state == Absence.State.APPROVED and row.start_date <= today <= row.end_date
         pending = kind.requires_approval and (
             row.state == Absence.State.PENDING or row.state == Absence.State.APPROVED)
         row.type, row.start_date, row.end_date, row.reason = kind, start_date, end_date, reason
         row.state = Absence.State.PENDING if pending else Absence.State.APPROVED
-        new_covers = (row.state == Absence.State.APPROVED and row.start_date <= today <= row.end_date)
+        new_covers = row.state == Absence.State.APPROVED and row.start_date <= today <= row.end_date
         if old_covers != new_covers:
             row.release_epoch += 1
             row.release_applied_at, row.release_applied_epoch = None, None
@@ -216,6 +234,10 @@ def update(actor, absence, *, version, type_code, start_date, end_date, reason="
         audit.record("absence.updated", actor=actor, object_type="absence", object_id=row.pk,
                      after=_audit_after(row), ip=ip)
         _publish("org.absence_changed", row, actor)
+        recipients = [person.pk for person in approvers.eligible_approvers(row.user, author=row.author)]
+        if actor.pk != row.user_id:
+            recipients.append(row.user_id)
+        transaction.on_commit(lambda: _notify("changed", row, recipients))
         transaction.on_commit(lambda pk=row.pk: apply_activation(pk))
     return row
 
@@ -238,6 +260,12 @@ def cancel(actor, absence, *, version, ip=None):
         audit.record("absence.cancelled", actor=actor, object_type="absence", object_id=row.pk,
                      after=_audit_after(row), ip=ip)
         _publish("org.absence_cancelled", row, actor)
+        recipients = [person.pk for person in approvers.eligible_approvers(row.user, author=row.author)]
+        if row.approver_id:
+            recipients.append(row.approver_id)
+        if actor.pk != row.user_id:
+            recipients.append(row.user_id)
+        transaction.on_commit(lambda: _notify("cancelled", row, recipients))
         transaction.on_commit(lambda pk=row.pk: reset_activation(pk))
     return row
 
@@ -268,6 +296,10 @@ def decide(actor, absence, *, version, approve, comment="", ip=None):
         audit.record("absence.approved" if approve else "absence.rejected", actor=actor,
                      object_type="absence", object_id=row.pk, after=_audit_after(row), ip=ip)
         _publish("org.absence_decided", row, actor)
+        recipients = [row.user_id]
+        if row.author_id and row.author_id != row.user_id:
+            recipients.append(row.author_id)
+        transaction.on_commit(lambda: _notify("decided", row, recipients))
         if approve:
             transaction.on_commit(lambda pk=row.pk: apply_activation(pk))
     return row
@@ -278,8 +310,11 @@ def resync_pending(user_ids=None):
     total, last = 0, 0
     while True:
         chunk = list(Absence.objects.filter(state=Absence.State.PENDING, pk__gt=last)
-                     .order_by("pk").values_list("pk", "user_id", "author_id")[:200])
+                     .order_by("pk")[:200])
         if not chunk:
             return total
-        total += approvers.resync_many(chunk)
-        last = chunk[-1][0]
+        for row in chunk:
+            recipients = [person.pk for person in approvers.eligible_approvers(row.user, author=row.author)]
+            _notify("requested", row, recipients)
+        total += len(chunk)
+        last = chunk[-1].pk

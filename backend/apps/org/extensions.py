@@ -22,13 +22,14 @@ def register_all() -> None:
     `day_marks` — T-2238 (готово: `calendar.month_marks`); `stand_reset` — T-2242 (готово: `stand.stand_reset`).
     """
     from apps.core import extensions
-    from apps.org import audit_labels, card, directory, stand
+    from apps.org import audit_labels, card, directory, notify_kinds, stand
     from apps.org.services import calendar, search_provider, unit_roles
 
     extensions.register("home_notices", calendar.calendar_notices)
     extensions.register("role_sources", unit_roles.role_sources)
     extensions.register("role_usage", unit_roles.role_usage)
     extensions.register("audit_labels", audit_labels.audit_labels)
+    extensions.register("notification_kinds", notify_kinds.notification_kinds)
     extensions.register("menu_items", menu_items)
     extensions.register("staff_directory", directory.staff_directory)
     extensions.register("card_sections", card.card_sections)

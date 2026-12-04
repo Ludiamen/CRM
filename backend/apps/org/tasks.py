@@ -33,3 +33,50 @@ def sync_absences() -> int:
         absences.apply_activation(pk)
         count += 1
     return count
+
+
+def _add_months(day, months):
+    month = day.month - 1 + months
+    year = day.year + month // 12
+    month = month % 12 + 1
+    import calendar as _calendar
+
+    return day.replace(year=year, month=month, day=min(day.day, _calendar.monthrange(year, month)[1]))
+
+
+def _due(end_date, months):
+    return _add_months(end_date, months)
+
+
+def purge_reasons() -> int:
+    """Очищает причину и комментарий после срока; возвращает число записей."""
+    from apps.core.services import audit
+    from apps.org.models import Absence, AbsenceSettings
+
+    settings = AbsenceSettings.objects.get(pk=1)
+    today = timezone.localdate()
+    total = 0
+    for row in Absence.objects.filter(end_date__lt=today).exclude(reason="", decision_comment="").iterator(chunk_size=500):
+        if _due(row.end_date, settings.reason_retention_months) <= today:
+            Absence.objects.filter(pk=row.pk).update(reason="", decision_comment="")
+            total += 1
+    if total:
+        audit.record("absence.purged", actor=None, object_type="absence", after={"count": total})
+    return total
+
+
+def purge_history() -> int:
+    """Удаляет записи после срока хранения; возвращает число записей."""
+    from apps.core.services import audit
+    from apps.org.models import Absence, AbsenceSettings
+
+    settings = AbsenceSettings.objects.get(pk=1)
+    today = timezone.localdate()
+    total = 0
+    for row in Absence.objects.filter(end_date__lt=today).iterator(chunk_size=500):
+        if _due(row.end_date, settings.history_retention_months) <= today:
+            row.delete()
+            total += 1
+    if total:
+        audit.record("absence.purged", actor=None, object_type="absence", after={"count": total})
+    return total

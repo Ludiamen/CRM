@@ -251,7 +251,7 @@ error или синтаксическая ошибка.
 
 ## Этап 5. Уведомления и хранение
 
-- [ ] T-25025 [code] `apps/org/notify_kinds.py`: пять видов
+- [x] T-25025 [code] `apps/org/notify_kinds.py`: пять видов
   `org.absence_requested/created/decided/changed/cancelled`, порядок
   280–284, `events=()`, `still_relevant`, `available`,
   `external_text_of`; регистрация в `extensions`. Сервис создаёт
@@ -264,13 +264,13 @@ error или синтаксическая ошибка.
   эталоны каталога `tests/test_notify_catalog.py` (TABLE, порядок 280–284)
   и `tests/test_notify_catalog_2.py` (точные строки матрицы 247–254,
   доступность, настройки, счётчики) — (FR-1050 / NFR-795 / NFR-796).
-- [ ] T-25026 [code] `access.changed` → `resync_pending`: уведомить только
+- [x] T-25026 [code] `access.changed` → `resync_pending`: уведомить только
   новых допустимых согласующих, не дублировать; отмена уведомляет
   текущий набор и фактического согласующего; создание руководителем
   уведомляет сотрудника. `tests/test_absence_notify.py::test_head_change_notifies_new_approver`,
   `::test_cancel_notifies_actual_approver`,
   `::test_created_by_head_notifies_employee` — (FR-1050).
-- [ ] T-25027 [code] `apps/org/tasks.py`: `purge_reasons`, `purge_history`
+- [x] T-25027 [code] `apps/org/tasks.py`: `purge_reasons`, `purge_history`
   по формуле `due = add_calendar_months(end_date, months)`, прижатие дня,
   `due <= today`, порции 500; регистрация в `config/cron.py`
   (`20 0 * * *`, maintenance). `tests/test_absence_retention.py::test_due_month_end_and_leap`,
@@ -286,7 +286,7 @@ error или синтаксическая ошибка.
   `::test_no_reason_comment_or_sick_in_audit`,
   `::test_migration_and_purge_audit_counts_only`,
   `::test_events_post_commit_and_not_on_rollback` — (FR-1051 / NFR-795).
-- [ ] T-25028 [arch] Ворота этапа 5: `tests/test_absence_notify.py
+- [x] T-25028 [arch] Ворота этапа 5: `tests/test_absence_notify.py
   tests/test_absence_retention.py tests/test_absence_audit.py
   tests/test_notify_admin.py tests/test_notify_catalog.py
   tests/test_notify_catalog_2.py`; ревью
