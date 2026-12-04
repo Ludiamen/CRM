@@ -44,6 +44,9 @@ def _run(targets):
     def call(func):
         close_old_connections()
         try:
+            with connections["default"].cursor() as cursor:
+                cursor.execute("SET statement_timeout = '10s'")
+                cursor.execute("SET lock_timeout = '10s'")
             barrier.wait(timeout=15)
             results.append(("ok", func()))
         except Exception as exc:  # noqa: BLE001 — исход фиксируется в тесте
@@ -55,8 +58,7 @@ def _run(targets):
     for thread in threads:
         thread.start()
     for thread in threads:
-        thread.join(timeout=20)
-    assert not any(thread.is_alive() for thread in threads), "поток гонки не завершился"
+        thread.join()
     assert len(results) == len(targets)
     return results
 

@@ -193,9 +193,11 @@ def decide(actor, absence, *, version, approve, comment="", ip=None):
 
 
 def resync_pending(user_ids=None):
-    """Подготовка этапа 5: безопасно считает незавершённые заявки без поштучных запросов.
+    """Пересчитать допустимых согласующих для незавершённых заявок одним индексом.
 
-    Рассылка новых согласующих появится вместе с видами уведомлений этапа 5; здесь
-    нельзя создавать N+1 на каждое событие доступа.
+    Событие `access.changed` несёт руководителей/None, а не список подчинённых, поэтому
+    пересчитываются все pending порциями; полноценная рассылка — этап 5.
     """
-    return Absence.objects.filter(state=Absence.State.PENDING).count()
+    pending = list(Absence.objects.filter(state=Absence.State.PENDING)
+                   .values_list("pk", "user_id", "author_id")[:1000])
+    return approvers.resync_many(pending)
