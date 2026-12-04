@@ -87,6 +87,9 @@ def test_org_registers_all_nine_extension_points():
         assert org_funcs, f"org не зарегистрировал обычную функцию модуля apps.org в точке {point} (доп. 39)"
     for point in POINTS_004 + ("ticket_card_parts",):
         org_funcs = [f for f in extensions.registered(point) if getattr(f, "__module__", "").startswith("apps.org")]
+        if point == "notification_kinds":
+            assert org_funcs, "org регистрирует свои виды уведомлений"
+            continue
         assert not org_funcs, f"org не должен регистрироваться в точке {point} среза 004 и в ticket_card_parts"
     org_search = [f for f in extensions.registered("search_providers")
                   if getattr(f, "__module__", "").startswith("apps.org") and not isinstance(f, functools.partial)]

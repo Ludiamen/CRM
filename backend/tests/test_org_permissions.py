@@ -574,7 +574,6 @@ def _slice_routes():
         ("post", "/structure/{unit_id}/members/", ("org.manage",)),
         ("post", "/structure/{unit_id}/members/{user_id}/transfer/", ("org.manage",)),
         ("post", "/structure/{unit_id}/members/{user_id}/remove/", ("org.manage",)),
-        ("post", "/structure/{unit_id}/members/{user_id}/availability/", ("org.manage",)),
         ("post", "/structure/{unit_id}/marks/", ("org.manage",)),
         ("post", "/structure/{unit_id}/roles/", ("roles.manage",)),
         ("get", "/structure/people/{user_id}/dismiss/", ("org.manage",)),
@@ -697,15 +696,15 @@ def test_menu_staff_structure_calendar_items_by_permission():
 
     items = permissions.menu_for(support.make_admin())
     assert [i["url"] for i in items] == ["/", "/messenger/", "/tasks/", "/meetings/", "/instructions/", "/groups/", "/approvals/my/", "/tickets/",
-                                         "/servicedesk/sla/", "/kb/", "/lists/", "/staff/", "/structure/",
+                                         "/servicedesk/sla/", "/kb/", "/lists/", "/staff/", "/structure/", "/absences/",
                                          "/calendar/", "/roles/", "/audit/", "/settings/portal/",
                                          "/settings/notifications/", "/settings/feed/", "/settings/messenger/",
                                          "/settings/tasks/", "/servicedesk/", "/automation/",
                                          "/settings/instructions/", "/settings/security/"]
-    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 10, 20, 30, 40, 50, 60, 62, 63, 64, 65, 65, 66, 66, 70]
+    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 10, 20, 25, 30, 40, 50, 60, 62, 63, 64, 65, 65, 66, 66, 70]
     assert [i["title"] for i in items] == ["Лента", "Мессенджер", "Задачи", "Встречи", "Поручения", "Группы", "Мои задания", "Заявки",
                                            "Уровни обслуживания", "База знаний", "Списки", "Сотрудники",
-                                           "Структура", "Календарь", "Роли и права", "Журнал событий",
+                                           "Структура", "Отсутствия", "Календарь", "Роли и права", "Журнал событий",
                                            "Настройки портала", "Уведомления", "Настройки ленты",
                                            "Настройки мессенджера", "Настройки задач", "Сервис-деск",
                                            "Автоматизация",

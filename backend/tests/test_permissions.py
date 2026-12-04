@@ -115,7 +115,6 @@ def protected_table(victim, role):
         ("get", "/staff/", "accounts.manage"), ("get", "/staff/new/", "accounts.manage"),
         ("post", "/staff/new/", "accounts.manage"), ("get", f"{s}/", "accounts.manage"),
         ("post", f"{s}/edit/", "accounts.manage"), ("post", f"{s}/roles/", "accounts.manage"),
-        ("post", f"{s}/availability/", "accounts.manage"),
         ("post", f"{s}/block/", "accounts.manage"), ("post", f"{s}/unblock/", "accounts.manage"),
         ("post", f"{s}/invite/", "accounts.manage"), ("post", f"{s}/unlock/", "accounts.manage"),
         ("get", "/staff/locks/", "accounts.manage"), ("post", "/staff/locks/", "accounts.manage"),
@@ -128,6 +127,7 @@ def protected_table(victim, role):
         ("get", "/settings/messenger/", "settings.portal"), ("post", "/settings/messenger/", "settings.portal"),
         ("get", "/settings/mail-log/", "settings.portal"),
         ("get", "/settings/security/", "settings.security"), ("post", "/settings/security/", "settings.security"),
+        ("get", "/settings/absences/", "org.manage"), ("post", "/settings/absences/", "org.manage"),
         ("get", "/settings/notifications/", "notify.manage"), ("post", "/settings/notifications/", "notify.manage"),
         ("get", "/instructions/", "instructions.use"), ("get", "/instructions/list/", "instructions.use"),
         ("get", "/settings/instructions/", "settings.portal"),
@@ -152,7 +152,7 @@ def test_every_protected_view_requires_permission_403():
     table = protected_table(victim, spare_role)
     anonymous = support.make_client(ip="198.51.100.140")
     # `PERMISSIONS` — права среза 001; страница настроек уведомлений среза 004 стоит под `notify.manage`
-    permissions = PERMISSIONS + PERMISSIONS_004 + PERMISSIONS_010
+    permissions = PERMISSIONS + PERMISSIONS_004 + PERMISSIONS_010 + ("org.manage",)
     rest = {p: support.logged_in(make_with_permissions(*[q for q in permissions if q != p]), ip="198.51.100.141")
             for p in permissions}
     only = {p: support.logged_in(make_with_permissions(p), ip="198.51.100.142") for p in permissions}

@@ -162,9 +162,19 @@ def release_for_user(user_id, until, *, epoch, absence_id, progress, reason="una
     return processed
 
 
-def on_availability_changed(*, user_id, until=None, actor_id=None, source="manual", **_):
-    """Возвращает открытые заявки при ручной недоступности; absence-событие только информативное."""
+def on_availability_changed(*, user_id, until=None, actor_id=None, source="manual", absence_id=None,
+                            epoch=None, version=None, **_):
+    """Возвращает открытые заявки при недоступности; для absence — по эпохе через сервис org."""
     if source == "absence":
+        from apps.org.services import absences as org_absences
+
+        if absence_id is None or epoch is None or version is None:
+            return
+        progress = org_absences.release_progress(absence_id, epoch)
+        release_for_user(
+            user_id, until, epoch=epoch, absence_id=absence_id, progress=progress,
+            still_valid=lambda: org_absences.still_valid(absence_id, version, epoch))
+        org_absences.mark_released(absence_id, version, epoch)
         return
     from datetime import date
 

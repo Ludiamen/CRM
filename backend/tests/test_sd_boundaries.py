@@ -457,6 +457,9 @@ def test_extension_points_include_unit_usage_file_purposes_mail_renderers_login_
     for point in POINTS_17[:9]:
         assert owned(point, "apps.org"), f"org не зарегистрирован в точке {point}"
     for point in POINTS_17[9:15]:
+        if point == "notification_kinds":
+            assert owned(point, "apps.org"), "org регистрирует свои виды уведомлений"
+            continue
         assert not owned(point, "apps.org"), f"org не должен регистрироваться в точке {point}"
     assert not owned("ticket_card_parts", "apps.org"), "org не должен регистрироваться в точке ticket_card_parts"
     assert len(owned("search_providers", "apps.org")) == 1, "org не зарегистрирован в точке search_providers"

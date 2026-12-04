@@ -1,10 +1,18 @@
 """Виды уведомлений отсутствий (SPEC-025, FR-1050, NFR-796)."""
-from apps.core.extensions import NotificationKind
+from apps.core.extensions import Draft, NotificationKind
+
+EVENTS = {
+    "requested": "org.absence_requested",
+    "created": "org.absence_created",
+    "decided": "org.absence_decided",
+    "changed": "org.absence_changed",
+    "cancelled": "org.absence_cancelled",
+}
 
 
 def _parts(object_ref):
     try:
-        prefix, pk, version, suffix = object_ref.split(":")
+        _prefix, pk, version, suffix = object_ref.split(":")
         return int(pk), int(version), suffix
     except (ValueError, AttributeError):
         return None
@@ -43,21 +51,33 @@ def _available(user):
     return getattr(user, "state", "") in ("active", "blocked")
 
 
+def _build(suffix):
+    def build(event_name, data):
+        pk = data.get("absence_id")
+        ref = data.get("object_ref") or f"org.absence:{pk}:{data.get('version', 0)}:{suffix}"
+        text = "Заявка на отсутствие" if suffix in ("requested", "created") else "Решение по заявке"
+        return [Draft(user_id=user_id, text=text, url=f"/absences/{pk}/", object_ref=ref)
+                for user_id in data.get("recipients", [])]
+    return build
+
+
 def notification_kinds() -> list[NotificationKind]:
     return [
-        NotificationKind(code="org.absence_requested", title="Заявка на отсутствие", module="Отсутствия",
-                         events=(), order=280, still_relevant=_still_relevant, available=_available, external_text="Заявка на отсутствие",
-                         external_text_of=_external_text, default_channels=("portal",)),
-        NotificationKind(code="org.absence_created", title="Отсутствие создано", module="Отсутствия",
-                         events=(), order=281, still_relevant=_still_relevant, available=_available, external_text="Заявка на отсутствие",
-                         external_text_of=_external_text, default_channels=("portal",)),
-        NotificationKind(code="org.absence_decided", title="Решение по отсутствию", module="Отсутствия",
-                         events=(), order=282, still_relevant=_still_relevant, available=_available, external_text="Решение по заявке",
-                         external_text_of=_external_text, default_channels=("portal",)),
-        NotificationKind(code="org.absence_changed", title="Отсутствие изменено", module="Отсутствия",
-                         events=(), order=283, still_relevant=_still_relevant, available=_available, external_text="Заявка изменена",
-                         external_text_of=_external_text, default_channels=("portal",)),
-        NotificationKind(code="org.absence_cancelled", title="Отсутствие отменено", module="Отсутствия",
-                         events=(), order=284, still_relevant=_still_relevant, available=_available, external_text="Заявка отменена",
-                         external_text_of=_external_text, default_channels=("portal",)),
+        NotificationKind(code=f"org.absence_{suffix}", title=title, module="Отсутствия",
+                         events=(event,), order=280 + index, still_relevant=_still_relevant,
+                         available=_available, build=_build(suffix), coalesce=True,
+                         external_text=_external_text_by_suffix(suffix), external_text_of=_external_text, default_channels=("portal",))
+        for index, (suffix, event, title) in enumerate((
+            ("requested", EVENTS["requested"], "Заявка на отсутствие"),
+            ("created", EVENTS["created"], "Отсутствие создано"),
+            ("decided", EVENTS["decided"], "Решение по отсутствию"),
+            ("changed", EVENTS["changed"], "Отсутствие изменено"),
+            ("cancelled", EVENTS["cancelled"], "Отсутствие отменено"),
+        ))
     ]
+
+
+def _external_text_by_suffix(suffix):
+    return {"requested": "Заявка на отсутствие", "created": "Заявка на отсутствие",
+            "decided": "Решение по заявке", "changed": "Заявка изменена",
+            "cancelled": "Заявка отменена"}.get(suffix, "Отсутствие")

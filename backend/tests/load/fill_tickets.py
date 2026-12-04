@@ -297,14 +297,15 @@ def fill_t12_links():
             defaults={"added_by": load_people[0]},
         )
 
-    # Ручная недоступность живёт у сотрудника и не зависит от timer/cron.
+    # Недоступность — согласованное отсутствие, не зависит от timer/cron.
+    from apps.org.models import Absence, AbsenceType
+
     unavailable = load_people[-1]
-    unavailable.unavailable_until = (timezone.localdate() + timedelta(days=2))
-    unavailable.unavailable_note = "Нагрузочный профиль: недоступен"
-    unavailable.unavailable_by = load_people[0]
-    unavailable.unavailable_at = now
-    unavailable.save(update_fields=["unavailable_until", "unavailable_note",
-                                   "unavailable_by", "unavailable_at"])
+    Absence.objects.create(
+        user=unavailable, type=AbsenceType.objects.get(code="sick_leave"),
+        start_date=timezone.localdate(), end_date=timezone.localdate() + timedelta(days=2),
+        state="approved", author=load_people[0], reason="Нагрузочный профиль: недоступен",
+    )
 
     closed = list(Ticket.objects.filter(queue_id__in=queue_ids, kind="closed")
                   .order_by("id").values("id", "number", "queue_id", "closed_at",

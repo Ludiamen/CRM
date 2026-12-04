@@ -53,8 +53,10 @@ class Command(BaseCommand):
                 queue=queues[2], user=observer, removed_at=None,
                 defaults={"added_by": actor, "added_at": timezone.now()})
             unavailable = participants[-1]
-            from apps.org.models import Absence, AbsenceType
+            from django.apps import apps as django_apps
 
+            Absence = django_apps.get_model("org", "Absence")
+            AbsenceType = django_apps.get_model("org", "AbsenceType")
             Absence.objects.create(
                 user=unavailable, type=AbsenceType.objects.get(code="sick_leave"),
                 start_date=timezone.localdate(), end_date=timezone.localdate() + timedelta(days=2),
