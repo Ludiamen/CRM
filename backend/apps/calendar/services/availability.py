@@ -65,16 +65,16 @@ def busy(actor, user_ids, start_at, end_at, *, exclude_event=None, max_window_da
         for moment in recurrence.occurrences(event, start_at, end_at):
             length = event.end_at - event.start_at
             result[row.user_id].append((max(moment, start_at), min(moment + length, end_at)))
-    today = start_at.astimezone(MOSCOW).date()
-    horizon = end_at.astimezone(MOSCOW).date()
-    unavailable = User.objects.filter(pk__in=wanted, unavailable_until__gte=today)
-    for user in unavailable:
-        day = today
-        last = min(user.unavailable_until, horizon)
-        while day <= last:
-            local = datetime.combine(day, time(0, 0), tzinfo=MOSCOW)
-            from_at, to_at = max(local, start_at), min(local + timedelta(days=1), end_at)
+    from apps.org.services import availability as absence_availability
+
+    for user_id, ranges in absence_availability.busy_ranges(wanted, start_at, end_at).items():
+        for begin, finish_date in ranges:
+            from_at = datetime.combine(begin, time(0, 0), tzinfo=MOSCOW)
+            to_at = datetime.combine(finish_date + timedelta(days=1), time(0, 0), tzinfo=MOSCOW)
+            from_at, to_at = max(from_at, start_at), min(to_at, end_at)
             if from_at < to_at:
-                result[user.pk].append((from_at, to_at))
-            day += timedelta(days=1)
+                result[user_id].append((from_at, to_at))
     return {pk: _merge(intervals) for pk, intervals in result.items()}
+
+# Недоступность сотрудника теперь приходит из `org.services.availability.busy_ranges`;
+# прежнее чтение `User.unavailable_until` удалено вместе с полями (срез 025, cutover).

@@ -107,14 +107,12 @@ def test_task_ticket_number_is_nullable_positive_and_indexed_without_fk():
     assert not any(field.name == "ticket" for field in Task._meta.fields)
 
 
-def test_user_unavailable_fields_are_date_note_actor_and_timestamp():
-    """FR-765: недоступность хранит дату включительно, примечание, автора и момент."""
+def test_user_unavailability_is_absence_after_cutover():
+    """FR-765/FR-1049: недоступность хранится отсутствием, старых полей User нет."""
     user = support.make_employee()
     actor = support.make_employee()
     until = timezone.localdate() + timedelta(days=1)
-    sd.set_unavailable(user, until, "плановое отсутствие", actor)
-    user.refresh_from_db()
-    assert user.unavailable_until == until
-    assert user.unavailable_note == "плановое отсутствие"
-    assert user.unavailable_by_id == actor.pk
-    assert user.unavailable_at is not None
+    absence = sd.set_unavailable(user, until, "плановое отсутствие", actor)
+    assert absence.user_id == user.pk and absence.end_date == until
+    assert absence.reason == "плановое отсутствие" and absence.author_id == actor.pk
+    assert not hasattr(user, "unavailable_until")

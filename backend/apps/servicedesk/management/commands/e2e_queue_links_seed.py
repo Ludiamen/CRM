@@ -53,11 +53,13 @@ class Command(BaseCommand):
                 queue=queues[2], user=observer, removed_at=None,
                 defaults={"added_by": actor, "added_at": timezone.now()})
             unavailable = participants[-1]
-            unavailable.unavailable_until = timezone.localdate() + timedelta(days=2)
-            unavailable.unavailable_note = "E2E 012: недоступен"
-            unavailable.unavailable_by = actor
-            unavailable.unavailable_at = timezone.now()
-            unavailable.save(update_fields=["unavailable_until", "unavailable_note", "unavailable_by", "unavailable_at"])
+            from apps.org.models import Absence, AbsenceType
+
+            Absence.objects.create(
+                user=unavailable, type=AbsenceType.objects.get(code="sick_leave"),
+                start_date=timezone.localdate(), end_date=timezone.localdate() + timedelta(days=2),
+                state="approved", author=actor, reason="E2E 012: недоступен",
+            )
             ticket = self._ticket(queues[0], actor, participants[0])
             rating = self._rating(ticket)
             from apps.core import extensions

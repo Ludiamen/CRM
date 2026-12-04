@@ -48,12 +48,18 @@ def test_declined_and_cancelled_do_not_busy():
     assert availability.busy(actor, [actor.pk], _day(), _day() + timedelta(days=1))[actor.pk] == []
 
 
+def _absence(actor, start, end):
+    from apps.org.models import Absence, AbsenceType
+
+    return Absence.objects.create(user=actor, type=AbsenceType.objects.get(code="sick_leave"),
+                                  start_date=start, end_date=end, state="approved", author=actor)
+
+
 def test_unavailable_day_is_busy_without_reason():
     from apps.calendar.services import availability
 
     actor = support.make_employee()
-    actor.unavailable_until = _day().date()
-    actor.save(update_fields=["unavailable_until"])
+    _absence(actor, _day().date(), _day().date())
     result = availability.busy(actor, [actor.pk], _day(), _day() + timedelta(days=1))
     assert result[actor.pk] == [(_day(), _day() + timedelta(days=1))]
 
@@ -108,8 +114,7 @@ def test_long_unavailability_beyond_window_still_marks_days():
     from apps.calendar.services import availability
 
     actor = support.make_employee()
-    actor.unavailable_until = _day().date() + timedelta(days=100)
-    actor.save(update_fields=["unavailable_until"])
+    _absence(actor, _day().date(), _day().date() + timedelta(days=100))
     result = availability.busy(actor, [actor.pk], _day(), _day() + timedelta(days=2))
     assert result[actor.pk] == [(_day(), _day() + timedelta(days=2))]
 

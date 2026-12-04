@@ -818,25 +818,21 @@ def add_observer(queue, user, actor=None, *, using="default"):
 
 
 def set_unavailable(user, until, note="", actor=None, *, using="default"):
-    """Ставит поля недоступности напрямую; дата-время переводится в Москву."""
+    """Создаёт действующее согласованное отсутствие (до даты включительно)."""
     from zoneinfo import ZoneInfo
 
     if isinstance(until, datetime):
         if timezone.is_naive(until):
             until = timezone.make_aware(until, timezone.get_current_timezone())
         until = timezone.localtime(until, ZoneInfo("Europe/Moscow")).date()
-    User = support.model("core.User")
-    now = timezone.now()
-    values = {
-        "unavailable_until": until,
-        "unavailable_note": note,
-        "unavailable_by": actor or user,
-        "unavailable_at": now,
-    }
-    _db(User, using).filter(pk=user.pk).update(**values)
-    for field, value in values.items():
-        setattr(user, field, value)
-    return user
+    Absence = support.model("org.Absence")
+    AbsenceType = support.model("org.AbsenceType")
+    today = timezone.localdate()
+    return _db(Absence, using).create(
+        user_id=user.pk, type=AbsenceType.objects.using(using).get(code="sick_leave"),
+        start_date=min(today, until), end_date=until, state="approved",
+        author=actor or user, reason=note, decided_at=timezone.now(),
+    )
 
 
 def make_rating(ticket, *, score=None, closed_at=None, cycle_number=1, expires_in_days=7, code=None,

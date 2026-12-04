@@ -1,20 +1,29 @@
-"""Недоступность сотрудника для автораспределения заявок (SPEC-012, FR-765).
+"""Занятость и отсутствия сотрудников (SPEC-025, FR-1048; SPEC-012, FR-765).
 
-Сам сотрудник и администратор меняют отметку через `core.services.accounts.set_availability`; руководитель
-узла, где сотрудник состоит, проверяется здесь и вызывает ту же службу с `allow_head=True`.
+Согласованные отсутствия — источник недоступности для автораспределения заявок
+и планировщика встреч. Предварительные копии старой отметки не участвуют.
 """
 import datetime
 
+from django.db.models import Q
+
 from apps.core.models import User
-from apps.core.services import accounts
 from apps.core.widgets import moscow_today
-from apps.org.services import structure
+from apps.org.models import Absence
+
+
+def _canonical():
+    return Q(legacy_stage__isnull=True) | Q(legacy_stage=Absence.LegacyStage.FINAL)
+
+
+def _covered(day):
+    return Absence.objects.filter(state=Absence.State.APPROVED, start_date__lte=day, end_date__gte=day).filter(
+        _canonical())
 
 
 def is_unavailable(user: User, on_date: datetime.date | None = None) -> bool:
     """Недоступен ли `user` на дату (по умолчанию сегодня по Москве); дата включительно."""
-    until = getattr(user, "unavailable_until", None)
-    return until is not None and until >= (on_date or moscow_today())
+    return _covered(on_date or moscow_today()).filter(user_id=user.pk).exists()
 
 
 def unavailable_ids(ids, on_date: datetime.date | None = None) -> set[int]:
@@ -22,19 +31,31 @@ def unavailable_ids(ids, on_date: datetime.date | None = None) -> set[int]:
     wanted = list(ids)
     if not wanted:
         return set()
-    return set(User.objects.filter(pk__in=wanted, unavailable_until__gte=on_date or moscow_today())
-               .values_list("pk", flat=True))
+    return set(_covered(on_date or moscow_today()).filter(user_id__in=wanted)
+               .values_list("user_id", flat=True).distinct())
 
 
-def can_set_for(actor: User, target: User) -> bool:
-    """Руководитель или заместитель узла, где состоит `target`; уволенный руководитель не считается."""
-    if getattr(actor, "state", None) == "dismissed":
-        return False
-    return bool(structure.managed_units(actor) & {unit.id for unit in structure.units_of(target)})
+def busy_ranges(user_ids, start, end) -> dict[int, list[tuple[datetime.date, datetime.date]]]:
+    """Периоды отсутствия, пересекающие окно; даты включительные, окно обрезается."""
+    wanted = sorted({int(pk) for pk in user_ids or ()})
+    if not wanted or start is None or end is None or end <= start:
+        return {}
+    first = start.date() if hasattr(start, "date") else start
+    last = end.date() if hasattr(end, "date") else end
+    rows = (Absence.objects.filter(user_id__in=wanted, state=Absence.State.APPROVED,
+                                   start_date__lte=last, end_date__gte=first)
+            .filter(_canonical()).values_list("user_id", "start_date", "end_date"))
+    result: dict[int, list] = {pk: [] for pk in wanted}
+    for user_id, start_date, end_date in rows:
+        result[user_id].append((max(start_date, first), min(end_date, last)))
+    for user_id, ranges in result.items():
+        ranges.sort()
+        merged = []
+        for begin, finish in ranges:
+            if merged and begin <= merged[-1][1] + datetime.timedelta(days=1):
+                merged[-1] = (merged[-1][0], max(merged[-1][1], finish))
+            else:
+                merged.append((begin, finish))
+        result[user_id] = merged
+    return result
 
-
-def set_for_head(actor: User, target: User, until, note: str = "", ip=None) -> User:
-    """Отметка недоступности руководителем узла; права проверяются здесь, запись — общей службой ядра."""
-    if not (actor.pk == target.pk or can_set_for(actor, target)):
-        raise accounts.AccountError("Отметить недоступность может сам сотрудник, администратор или руководитель узла.")
-    return accounts.set_availability(target, until, note, actor=actor, ip=ip, allow_head=True)

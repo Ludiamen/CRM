@@ -125,8 +125,36 @@ def choose_strictly(rule: QueueRule, candidates):
     return people[0]
 
 
-def on_availability_changed(*, user_id, until=None, actor_id=None):
-    """Возвращает открытые заявки сотрудника при установке действующей недоступности."""
+def return_ticket_from(ticket_id, *, expected_assignee_id, actor=None, reason="unavailable", ip=None):
+    """Вернуть заявку, только если после захвата ответственный всё ещё ожидаемый."""
+    with transaction.atomic():
+        locked = Ticket.objects.select_for_update().get(pk=ticket_id)
+        if locked.kind == Status.Kind.CLOSED or locked.assignee_id != expected_assignee_id:
+            return False
+        assignment.clear_assignee(locked, actor=actor, reason=reason, ip=ip)
+        locked.refresh_from_db()
+        assign_or_notify(locked, actor=actor, reason=reason, ip=ip)
+        return True
+
+
+def release_for_user(user_id, until, *, epoch, absence_id, progress, reason="unavailable"):
+    """Возвращает заявки отсутствующего по одной транзакции, отмечая прогресс эпохи."""
+    ticket_ids = list(Ticket.objects.filter(assignee_id=user_id)
+                      .exclude(kind=Status.Kind.CLOSED).order_by("pk").values_list("pk", flat=True))
+    processed = 0
+    for ticket_id in ticket_ids:
+        if progress.is_done(ticket_id):
+            continue
+        returned = return_ticket_from(ticket_id, expected_assignee_id=user_id, reason=reason)
+        progress.mark_done(ticket_id, "returned" if returned else "skipped")
+        processed += 1
+    return processed
+
+
+def on_availability_changed(*, user_id, until=None, actor_id=None, source="manual", **_):
+    """Возвращает открытые заявки при ручной недоступности; absence-событие только информативное."""
+    if source == "absence":
+        return
     from datetime import date
 
     if isinstance(until, date):
@@ -138,8 +166,11 @@ def on_availability_changed(*, user_id, until=None, actor_id=None):
             until_date = None
     if until_date is None or until_date < moscow_today():
         return
-    for ticket in Ticket.objects.filter(assignee_id=user_id).exclude(kind=Status.Kind.CLOSED).order_by("pk"):
-        return_ticket(ticket, actor=None, reason="unavailable")
+    ticket_ids = list(Ticket.objects.filter(assignee_id=user_id)
+                      .exclude(kind=Status.Kind.CLOSED).order_by("pk").values_list("pk", flat=True))
+    for ticket_id in ticket_ids:
+        transaction.on_commit(lambda ticket_id=ticket_id: return_ticket_from(
+            ticket_id, expected_assignee_id=user_id, reason="unavailable"))
 
 
 def _queue_pk(unit_id):

@@ -16,3 +16,20 @@ def purge_previews() -> int:
     for model in (StaffImport, CalendarUpload):
         total += model.objects.filter(state="preview", created_at__lt=border).delete()[0]
     return total
+
+
+def sync_absences() -> int:
+    """Активация согласованных отсутствий и догон пропущенных запусков (FR-1048)."""
+    from django.db.models import F
+
+    from apps.org.models import Absence
+    from apps.org.services import absences
+
+    today = timezone.localdate()
+    rows = (Absence.objects.filter(state=Absence.State.APPROVED, start_date__lte=today, end_date__gte=today)
+            .exclude(release_applied_epoch=F("release_epoch")).values_list("pk", flat=True))
+    count = 0
+    for pk in rows:
+        absences.apply_activation(pk)
+        count += 1
+    return count

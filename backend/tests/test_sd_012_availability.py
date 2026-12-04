@@ -1,9 +1,11 @@
-"""T-12202: ручная недоступность сотрудника и возврат его заявок (FR-765)."""
+"""T-12202: недоступность через отсутствия и возврат заявок (FR-765, FR-1048)."""
 from datetime import timedelta
 
 import pytest
 from django.utils import timezone
 
+from apps.org.services import absences
+from apps.org.services.errors import OrgError
 from tests import support, support_org
 from tests.support_servicedesk import make_queue, make_rule, make_ticket
 
@@ -16,47 +18,41 @@ def _member(queue, name):
     return user
 
 
-def test_employee_sets_and_clears_own_availability_with_audit():
-    from apps.core.models import AuditEvent
-    from apps.core.services import accounts
-
-    user = support.make_employee()
-    until = timezone.localdate() + timedelta(days=3)
-    accounts.set_availability(user, until, "отпуск", actor=user)
-    user.refresh_from_db()
-    assert user.unavailable_until == until and user.unavailable_note == "отпуск"
-    assert AuditEvent.objects.filter(action="core.user_unavailable", object_id=str(user.pk)).count() == 1
-    accounts.set_availability(user, None, actor=user)
-    user.refresh_from_db()
-    assert user.unavailable_until is None and user.unavailable_note == ""
-
-
-def test_foreign_employee_cannot_set_availability_and_head_can():
-    from apps.core.services import accounts
+def test_employee_absence_makes_unavailable_and_cancel_restores():
     from apps.org.services import availability
 
+    user = support.make_employee()
+    today = timezone.localdate()
+    row = absences.create(user, user=user, type_code="sick_leave", start_date=today,
+                          end_date=today + timedelta(days=3))
+    assert availability.is_unavailable(user) is True
+    absences.cancel(user, row, version=row.version)
+    assert availability.is_unavailable(user) is False
+
+
+def test_foreign_employee_cannot_create_but_head_can():
     queue = make_queue()
     head = support.make_employee(full_name="Руководитель")
     support_org.make_member(head, queue.unit, mark="head")
     worker = _member(queue, "Сотрудник")
     foreign = support.make_employee()
-    until = timezone.localdate() + timedelta(days=1)
-    with pytest.raises(accounts.AccountError):
-        accounts.set_availability(worker, until, actor=foreign)
-    availability.set_for_head(head, worker, until, "нет на месте")
-    worker.refresh_from_db()
-    assert worker.unavailable_until == until
+    today = timezone.localdate()
+    with pytest.raises(OrgError):
+        absences.create(foreign, user=worker, type_code="sick_leave", start_date=today, end_date=today)
+    row = absences.create(head, user=worker, type_code="sick_leave", start_date=today, end_date=today)
+    assert row.state == "approved"
 
 
-def test_setting_availability_returns_open_tickets_to_queue(django_capture_on_commit_callbacks):
-    from apps.core.services import accounts
-
+def test_activation_returns_open_tickets_to_queue(django_capture_on_commit_callbacks):
     queue = make_queue()
     worker = _member(queue, "Исполнитель")
     colleague = _member(queue, "Коллега")
     make_rule(queue, "evenly")
     ticket = make_ticket(queue=queue, kind="in_progress", assignee=worker)
+    today = timezone.localdate()
     with django_capture_on_commit_callbacks(execute=True):
-        accounts.set_availability(worker, timezone.localdate() + timedelta(days=2), actor=worker)
+        row = absences.create(worker, user=worker, type_code="sick_leave", start_date=today, end_date=today)
     ticket.refresh_from_db()
     assert ticket.assignee_id == colleague.pk
+    row.refresh_from_db()
+    assert row.release_applied_epoch == row.release_epoch
