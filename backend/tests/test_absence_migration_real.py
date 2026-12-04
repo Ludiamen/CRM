@@ -170,3 +170,26 @@ def test_cutover_rollback_restores_preliminary(migration_db):
         with mock.patch.object(module, "_create_final", side_effect=RuntimeError("boom")):
             executor.migrate([("core", "0021_remove_unavailability")])
     assert Absence.objects.using("migrate").filter(user_id=user.pk, legacy_stage="preliminary").exists()
+
+
+def test_cutover_date_max_end(migration_db):
+    from apps.org.models import Absence
+
+    owner = migration_db
+    executor = MigrationExecutor(owner)
+    executor.migrate([("org", "0002_initial_data"), ("core", "0020_groups_permissions")])
+    state = executor.loader.project_state(
+        [("org", "0002_initial_data"), ("core", "0020_groups_permissions")])
+    apps_state = state.apps if hasattr(state, "apps") else state
+    User = apps_state.get_model("core", "User")
+    user = User.objects.using("migrate").create(
+        email="max-cutover@example.com", full_name="Максимум", unavailable_until=date.max,
+    )
+    day = date.max - timedelta(days=5)
+    executor.loader.build_graph()
+    with mock.patch("django.utils.timezone.localdate", return_value=day):
+        executor.migrate([("org", "0003_absences")])
+        executor.loader.build_graph()
+        executor.migrate([("core", "0021_remove_unavailability")])
+    rows = list(Absence.objects.using("migrate").filter(user_id=user.pk, legacy_stage="final"))
+    assert len(rows) == 1 and rows[0].start_date == day and rows[0].end_date == date.max
