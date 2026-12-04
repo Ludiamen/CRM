@@ -35,7 +35,7 @@ def stand_reset() -> None:
         for code, title, order, requires_approval, system in ABSENCE_TYPES:
             AbsenceType.objects.using(db).create(code=code, title=title, order=order,
                                                  requires_approval=requires_approval, system=system)
-        AbsenceSettings.objects.using(db).create()
+        AbsenceSettings.objects.using(db).create(pk=1)
         Membership.objects.using(db).all().delete()
         UnitRole.objects.using(db).all().delete()
         for model in (CalendarYear, SpecialDay, CalendarUpload, StaffImport):

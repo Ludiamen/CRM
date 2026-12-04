@@ -784,3 +784,16 @@ def test_managed_units_of_dismissed_user_are_empty():
     support.model("core.User").objects.filter(pk=head.pk).update(state="active")
     assert structure().managed_units(support.model("core.User").objects.get(pk=head.pk)) == frozenset(
         {tree["Сеть"].pk, tree["Серверы"].pk})
+
+
+def test_stand_reset_order(monkeypatch):
+    """T-25005: сброс `org` регистрируется последним и не падает после появления отсутствий."""
+    from unittest import mock
+
+    from apps.org import stand
+    from apps.org.models import AbsenceSettings, AbsenceType
+
+    monkeypatch.setattr(stand, "connections", mock.Mock(databases={"default": None}))
+    stand.stand_reset()
+    assert AbsenceType.objects.count() == 5
+    assert AbsenceSettings.objects.filter(pk=1).exists()

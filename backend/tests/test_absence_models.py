@@ -91,3 +91,6 @@ def test_stand_reset_absences():
     assert AbsenceType.objects.using("migrate").count() == 5
     assert AbsenceType.objects.using("migrate").get(code="unavailable").system is True
     assert AbsenceSettings.objects.using("migrate").get(pk=1).reason_retention_months == 12
+    stand.stand_reset()
+    assert AbsenceSettings.objects.using("migrate").filter().count() == 1
+    assert AbsenceSettings.objects.using("migrate").get(pk=1).history_retention_months == 36

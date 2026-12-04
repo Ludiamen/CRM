@@ -55,7 +55,8 @@ def copy_legacy(apps, schema_editor):
         first = True
         cursor = start
         while cursor <= end:
-            chunk_end = min(end, cursor + datetime.timedelta(days=365))
+            remaining = (end - cursor).days
+            chunk_end = cursor + datetime.timedelta(days=min(365, remaining))
             Absence.objects.using(db).create(
                 user_id=user.pk,
                 type=unavailable,
@@ -73,6 +74,8 @@ def copy_legacy(apps, schema_editor):
                 updated_at=now,
             )
             first = False
+            if chunk_end >= end:
+                break
             cursor = chunk_end + datetime.timedelta(days=1)
     settings.legacy_migrated_at = now
     settings.save(using=db, update_fields=["legacy_migrated_at"])
