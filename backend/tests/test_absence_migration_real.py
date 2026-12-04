@@ -97,9 +97,12 @@ def test_cutover_reconcile_and_remove_fields(migration_db):
         [("org", "0002_initial_data"), ("core", "0020_groups_permissions")])
     apps_state = state.apps if hasattr(state, "apps") else state
     User = apps_state.get_model("core", "User")
+    author = User.objects.using("migrate").create(email="author-cutover@example.com", full_name="Автор")
+    stamp = datetime(2026, 12, 1, 10, 30, tzinfo=MOSCOW)
     user = User.objects.using("migrate").create(
         email="cutover@example.com", full_name="Cutover",
         unavailable_until=date(2027, 1, 10), unavailable_note="старая",
+        unavailable_by_id=author.pk, unavailable_at=stamp,
     )
     removed = User.objects.using("migrate").create(
         email="removed-cutover@example.com", full_name="Снятая",
@@ -110,7 +113,8 @@ def test_cutover_reconcile_and_remove_fields(migration_db):
         unavailable_until=date(2028, 12, 31),
     )
     executor.loader.build_graph()
-    executor.migrate([("org", "0003_absences")])
+    with mock.patch("django.utils.timezone.localdate", return_value=date(2026, 12, 4)):
+        executor.migrate([("org", "0003_absences")])
     User.objects.using("migrate").filter(pk=user.pk).update(
         unavailable_until=date(2027, 1, 20), unavailable_note="продлено")
     User.objects.using("migrate").filter(pk=removed.pk).update(unavailable_until=None)
@@ -119,14 +123,21 @@ def test_cutover_reconcile_and_remove_fields(migration_db):
         start_date=date(2027, 2, 1), end_date=date(2027, 2, 1), state="approved",
     )
     executor.loader.build_graph()
-    executor.migrate([("core", "0021_remove_unavailability")])
+    with mock.patch("django.utils.timezone.localdate", return_value=date(2026, 12, 4)):
+        executor.migrate([("core", "0021_remove_unavailability")])
     rows = list(Absence.objects.using("migrate").filter(user_id=user.pk).order_by("start_date"))
-    assert any(row.legacy_stage == "final" and row.end_date == date(2027, 1, 20) for row in rows)
+    final = [row for row in rows if row.legacy_stage == "final"]
+    assert final and final[-1].end_date == date(2027, 1, 20)
+    assert final[0].author_id == author.pk
+    assert final[0].created_at == stamp and final[0].migrated_from_at == stamp
     assert not any(row.legacy_stage == "preliminary" for row in rows)
     assert Absence.objects.using("migrate").filter(pk=normal.pk).exists()
     assert not Absence.objects.using("migrate").filter(user_id=removed.pk).exists()
     edge_rows = list(Absence.objects.using("migrate").filter(user_id=edge.pk).order_by("start_date"))
     assert edge_rows and edge_rows[-1].end_date == date(2028, 12, 31)
+    for previous, current in zip(edge_rows, edge_rows[1:]):
+        assert current.start_date == previous.end_date + timedelta(days=1)
+        assert (current.end_date - current.start_date).days + 1 <= 366
     with owner.cursor() as cursor:
         columns = {column.name for column in owner.introspection.get_table_description(cursor, "core_user")}
     assert not {"unavailable_until", "unavailable_note", "unavailable_by_id", "unavailable_at"} & columns
@@ -134,8 +145,6 @@ def test_cutover_reconcile_and_remove_fields(migration_db):
 
 def test_cutover_rollback_restores_preliminary(migration_db):
     import importlib
-
-    from django.db import transaction
 
     owner = migration_db
     executor = MigrationExecutor(owner)
@@ -156,8 +165,8 @@ def test_cutover_rollback_restores_preliminary(migration_db):
 
     assert Absence.objects.using("migrate").filter(user_id=user.pk, legacy_stage="preliminary").exists()
     module = importlib.import_module("apps.core.migrations.0021_remove_unavailability")
+    executor.loader.build_graph()
     with pytest.raises(RuntimeError):
-        with transaction.atomic(using="migrate"):
-            with mock.patch.object(module, "_create_final", side_effect=RuntimeError("boom")):
-                module.reconcile(apps_state, type("Schema", (), {"connection": owner})())
+        with mock.patch.object(module, "_create_final", side_effect=RuntimeError("boom")):
+            executor.migrate([("core", "0021_remove_unavailability")])
     assert Absence.objects.using("migrate").filter(user_id=user.pk, legacy_stage="preliminary").exists()
