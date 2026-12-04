@@ -191,3 +191,18 @@ def test_resync_pending_counts_without_per_row_queries(django_assert_max_num_que
     _vacation(employee, employee)
     with django_assert_max_num_queries(5):
         assert absences.resync_pending() == 1
+
+
+def test_epoch_preserved_when_current_coverage_remains():
+    from datetime import date
+
+    employee, head, _ = _org()
+    today = date.today()
+    row = _vacation(employee, employee, today, today, code="sick_leave")
+    assert row.release_epoch == 1
+    edited = absences.update(employee, row, version=row.version, type_code="sick_leave",
+                             start_date=today, end_date=today + timedelta(days=1), reason="продлил")
+    assert edited.release_epoch == 1
+    moved = absences.update(employee, edited, version=edited.version, type_code="sick_leave",
+                            start_date=today + timedelta(days=5), end_date=today + timedelta(days=6))
+    assert moved.release_epoch == 2

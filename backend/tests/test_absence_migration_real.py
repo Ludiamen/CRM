@@ -85,3 +85,36 @@ def test_real_upgrade_with_legacy_row(migration_db):
         columns = {column.name for column in owner.introspection.get_table_description(cursor, "core_user")}
     assert {"unavailable_until", "unavailable_note", "unavailable_by_id", "unavailable_at"} <= columns
 
+
+
+def test_cutover_reconcile_and_remove_fields(migration_db):
+    from apps.org.models import Absence, AbsenceType
+
+    owner = migration_db
+    executor = MigrationExecutor(owner)
+    executor.migrate([("org", "0002_initial_data"), ("core", "0020_groups_permissions")])
+    state = executor.loader.project_state(
+        [("org", "0002_initial_data"), ("core", "0020_groups_permissions")])
+    apps_state = state.apps if hasattr(state, "apps") else state
+    User = apps_state.get_model("core", "User")
+    user = User.objects.using("migrate").create(
+        email="cutover@example.com", full_name="Cutover",
+        unavailable_until=date(2027, 1, 10), unavailable_note="старая",
+    )
+    executor.loader.build_graph()
+    executor.migrate([("org", "0003_absences")])
+    User.objects.using("migrate").filter(pk=user.pk).update(
+        unavailable_until=date(2027, 1, 20), unavailable_note="продлено")
+    normal = Absence.objects.using("migrate").create(
+        user_id=user.pk, type=AbsenceType.objects.using("migrate").get(code="sick_leave"),
+        start_date=date(2027, 2, 1), end_date=date(2027, 2, 1), state="approved",
+    )
+    executor.loader.build_graph()
+    executor.migrate([("core", "0021_remove_unavailability")])
+    rows = list(Absence.objects.using("migrate").filter(user_id=user.pk).order_by("start_date"))
+    assert any(row.legacy_stage == "final" and row.end_date == date(2027, 1, 20) for row in rows)
+    assert not any(row.legacy_stage == "preliminary" for row in rows)
+    assert Absence.objects.using("migrate").filter(pk=normal.pk).exists()
+    with owner.cursor() as cursor:
+        columns = {column.name for column in owner.introspection.get_table_description(cursor, "core_user")}
+    assert not {"unavailable_until", "unavailable_note", "unavailable_by_id", "unavailable_at"} & columns

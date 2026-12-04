@@ -82,24 +82,36 @@ def apply_activation(absence_id):
 
     row = Absence.objects.get(pk=absence_id)
     today = timezone.localdate()
-    if row.state != Absence.State.APPROVED or not (row.start_date <= today <= row.end_date):
+    if (row.state != Absence.State.APPROVED or row.legacy_stage == Absence.LegacyStage.PRELIMINARY
+            or not (row.start_date <= today <= row.end_date)):
         return 0
     if row.release_applied_epoch == row.release_epoch:
         return 0
     progress = ReleaseProgress(row.pk, row.release_epoch)
+
+    def still_valid():
+        return Absence.objects.filter(
+            pk=row.pk, version=row.version, release_epoch=row.release_epoch,
+            state=Absence.State.APPROVED, start_date__lte=today, end_date__gte=today,
+        ).filter(Q(legacy_stage__isnull=True) | Q(legacy_stage=Absence.LegacyStage.FINAL)).exists()
+
     processed = distribution.release_for_user(
-        row.user_id, row.end_date, epoch=row.release_epoch, absence_id=row.pk, progress=progress)
-    Absence.objects.filter(pk=row.pk, version=row.version, release_epoch=row.release_epoch).update(
+        row.user_id, row.end_date, epoch=row.release_epoch, absence_id=row.pk, progress=progress,
+        still_valid=still_valid)
+    updated = Absence.objects.filter(
+        pk=row.pk, version=row.version, release_epoch=row.release_epoch).update(
         release_applied_at=timezone.now(), release_applied_epoch=row.release_epoch)
-    events.publish("availability.changed", user_id=row.user_id, until=row.end_date.isoformat(),
-                   source="absence", absence_id=row.pk, epoch=row.release_epoch,
-                   actor_id=row.author_id)
+    if updated:
+        events.publish("availability.changed", user_id=row.user_id, until=row.end_date.isoformat(),
+                       source="absence", absence_id=row.pk, epoch=row.release_epoch,
+                       actor_id=row.author_id)
     return processed
 
 
 def reset_activation(absence_id):
-    """Сбросить прогресс и начать новую эпоху при потере текущего покрытия."""
-    Absence.objects.filter(pk=absence_id).update(
+    """Сбросить прогресс и начать новую эпоху при потере текущего покрытия; повтор идемпотентен."""
+    Absence.objects.filter(pk=absence_id).filter(
+        Q(release_applied_at__isnull=False) | Q(release_applied_epoch__isnull=False)).update(
         release_applied_at=None, release_applied_epoch=None,
         release_epoch=F("release_epoch") + 1)
 
@@ -173,12 +185,15 @@ def update(actor, absence, *, version, type_code, start_date, end_date, reason="
             raise OrgError("immutable", "Отклонённую или отменённую запись изменить нельзя.")
         _overlap(row.user_id, start_date, end_date, exclude_pk=row.pk)
         previous_state, previous_requires = row.state, row.type.requires_approval
-        previous_scope = (row.type_id, row.start_date, row.end_date, row.state)
+        today = timezone.localdate()
+        old_covers = (previous_state == Absence.State.APPROVED
+                      and row.start_date <= today <= row.end_date)
         pending = kind.requires_approval and (
             row.state == Absence.State.PENDING or row.state == Absence.State.APPROVED)
         row.type, row.start_date, row.end_date, row.reason = kind, start_date, end_date, reason
         row.state = Absence.State.PENDING if pending else Absence.State.APPROVED
-        if previous_scope != (row.type_id, row.start_date, row.end_date, row.state):
+        new_covers = (row.state == Absence.State.APPROVED and row.start_date <= today <= row.end_date)
+        if old_covers != new_covers:
             row.release_epoch += 1
             row.release_applied_at, row.release_applied_epoch = None, None
         if row.state == Absence.State.PENDING:

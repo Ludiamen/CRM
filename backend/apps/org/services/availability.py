@@ -4,6 +4,7 @@
 и планировщика встреч. Предварительные копии старой отметки не участвуют.
 """
 import datetime
+from zoneinfo import ZoneInfo
 
 from django.db.models import Q
 
@@ -40,8 +41,18 @@ def busy_ranges(user_ids, start, end) -> dict[int, list[tuple[datetime.date, dat
     wanted = sorted({int(pk) for pk in user_ids or ()})
     if not wanted or start is None or end is None or end <= start:
         return {}
-    first = start.date() if hasattr(start, "date") else start
-    last = end.date() if hasattr(end, "date") else end
+    moscow = ZoneInfo("Europe/Moscow")
+    if hasattr(start, "astimezone"):
+        first = start.astimezone(moscow).date()
+    else:
+        first = start
+    if hasattr(end, "astimezone"):
+        local_end = end.astimezone(moscow)
+        last = local_end.date()
+        if local_end.time() == datetime.time(0, 0):
+            last -= datetime.timedelta(days=1)
+    else:
+        last = end
     rows = (Absence.objects.filter(user_id__in=wanted, state=Absence.State.APPROVED,
                                    start_date__lte=last, end_date__gte=first)
             .filter(_canonical()).values_list("user_id", "start_date", "end_date"))

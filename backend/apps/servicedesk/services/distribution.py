@@ -125,29 +125,40 @@ def choose_strictly(rule: QueueRule, candidates):
     return people[0]
 
 
-def return_ticket_from(ticket_id, *, expected_assignee_id, actor=None, reason="unavailable", ip=None):
-    """Вернуть заявку, только если после захвата ответственный всё ещё ожидаемый."""
+def return_ticket_from(ticket_id, *, expected_assignee_id, actor=None, reason="unavailable", ip=None,
+                       progress=None, still_valid=None):
+    """Вернуть заявку и отметить прогресс в одной транзакции с повторной проверкой после блокировки."""
     with transaction.atomic():
         locked = Ticket.objects.select_for_update().get(pk=ticket_id)
+        if progress is not None and progress.is_done(ticket_id):
+            return False
+        if still_valid is not None and not still_valid():
+            return False
         if locked.kind == Status.Kind.CLOSED or locked.assignee_id != expected_assignee_id:
+            if progress is not None:
+                progress.mark_done(ticket_id, "skipped")
             return False
         assignment.clear_assignee(locked, actor=actor, reason=reason, ip=ip)
         locked.refresh_from_db()
         assign_or_notify(locked, actor=actor, reason=reason, ip=ip)
+        if progress is not None:
+            progress.mark_done(ticket_id, "returned")
         return True
 
 
-def release_for_user(user_id, until, *, epoch, absence_id, progress, reason="unavailable"):
-    """Возвращает заявки отсутствующего по одной транзакции, отмечая прогресс эпохи."""
+def release_for_user(user_id, until, *, epoch, absence_id, progress, reason="unavailable", still_valid=None):
+    """Возвращает заявки отсутствующего по одной транзакции; устаревшая эпоха прекращает проход."""
     ticket_ids = list(Ticket.objects.filter(assignee_id=user_id)
                       .exclude(kind=Status.Kind.CLOSED).order_by("pk").values_list("pk", flat=True))
     processed = 0
     for ticket_id in ticket_ids:
+        if still_valid is not None and not still_valid():
+            break
         if progress.is_done(ticket_id):
             continue
-        returned = return_ticket_from(ticket_id, expected_assignee_id=user_id, reason=reason)
-        progress.mark_done(ticket_id, "returned" if returned else "skipped")
-        processed += 1
+        if return_ticket_from(ticket_id, expected_assignee_id=user_id, reason=reason,
+                              progress=progress, still_valid=still_valid):
+            processed += 1
     return processed
 
 

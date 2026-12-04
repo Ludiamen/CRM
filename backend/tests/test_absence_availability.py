@@ -42,3 +42,13 @@ def test_busy_ranges_clip_window_and_merge():
     start = datetime.combine(DAY, datetime.min.time(), tzinfo=MOSCOW)
     end = start + timedelta(days=3)
     assert availability.busy_ranges([user.pk], start, end) == {user.pk: [(DAY, DAY + timedelta(days=1))]}
+
+
+def test_busy_ranges_normalizes_utc_window_to_moscow():
+    from datetime import timezone as dt_timezone
+
+    user = support.make_employee()
+    _row(user, date(2027, 2, 11), date(2027, 2, 11))
+    start = datetime(2027, 2, 10, 21, 30, tzinfo=dt_timezone.utc)
+    end = datetime(2027, 2, 10, 22, 0, tzinfo=dt_timezone.utc)
+    assert availability.busy_ranges([user.pk], start, end) == {user.pk: [(date(2027, 2, 11), date(2027, 2, 11))]}
