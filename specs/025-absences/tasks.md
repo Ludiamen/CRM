@@ -85,7 +85,7 @@ error или синтаксическая ошибка.
 
 ## Этап 2. Согласующие и переходы состояний
 
-- [ ] T-25007 [code] `apps/org/services/approvers.py`:
+- [x] T-25007 [code] `apps/org/services/approvers.py`:
   `eligible_approvers(employee, *, author, on_date=None)` — исключения на
   каждом уровне, прямые узлы, ближайший вышестоящий уровень по веткам,
   `org.manage`, пакетные запросы ≤3 на сотрудника; `can_decide(actor,
@@ -94,7 +94,7 @@ error или синтаксическая ошибка.
   `::test_excludes_employee_and_author_then_falls_back`,
   `::test_admin_fallback_and_empty_set`,
   `::test_dismissed_user_not_approver` — (FR-1042).
-- [ ] T-25008 [code] `apps/org/services/absences.py`: `create` — права
+- [x] T-25008 [code] `apps/org/services/absences.py`: `create` — права
   FR-1040, пересечения под advisory-замком `org:absence:user:<id>`,
   состояние FR-1041 (отпуск/командировка pending даже от руководителя),
   отказ при отсутствии согласующего, версия 1, аудит
@@ -106,7 +106,7 @@ error или синтаксическая ошибка.
   `::test_overlap_rejected_and_cancelled_ignored`,
   `::test_no_approver_blocks_vacation`,
   `::test_foreign_target_rejected` — (FR-1039 / FR-1040 / FR-1041).
-- [ ] T-25009 [code] `apps/org/services/absences.py`: `update`, `cancel`,
+- [x] T-25009 [code] `apps/org/services/absences.py`: `update`, `cancel`,
   `decide` — переходы FR-1046/1047, проверка версии, смена типа,
   возврат на согласование, отклонение с комментарием, первое решение
   окончательно, аудит `absence.updated/cancelled/approved/rejected`,
@@ -116,7 +116,7 @@ error или синтаксическая ошибка.
   `::test_reject_requires_comment`,
   `::test_stale_version_rejected`,
   `::test_cancelled_immutable` — (FR-1043 / FR-1046 / FR-1047).
-- [ ] T-25010 [code] `tests/test_absence_races.py` на отдельных соединениях
+- [x] T-25010 [code] `tests/test_absence_races.py` на отдельных соединениях
   PostgreSQL (`transaction=True` или `real_db`-фикстура, барьеры и
   ограниченные ожидания). Создание: две пересекающиеся заявки — одна
   строка и один успех, вторая получает отказ **пересечения** (`overlap`),
@@ -127,7 +127,7 @@ error или синтаксическая ошибка.
   `::test_decision_cancel_race_single_transition`,
   `::test_edit_decision_race_no_lost_update` — (NFR-794 / FR-1039 /
   FR-1046).
-- [ ] T-25011 [code] `apps/org/extensions.py` + `apps/org/apps.py`:
+- [x] T-25011 [code] `apps/org/extensions.py` + `apps/org/apps.py`:
   подписка `access.changed` → `absences.resync_pending` (все pending
   порциями, не только переданные id), без готовых уведомлений этапа 5.
   `tests/test_absence_service.py::test_resync_all_pending_on_access_changed`
