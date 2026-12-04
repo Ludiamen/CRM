@@ -6,6 +6,8 @@ def menu_items() -> list[dict]:
     return [
         {"permissions": ("staff.view",), "url": "/structure/", "title": "Структура",
          "icon": "icons/structure.html", "order": 20},
+        {"permissions": ("staff.view",), "url": "/absences/", "title": "Отсутствия",
+         "icon": "icons/calendar.html", "order": 25},
         {"permissions": ("staff.view", "calendar.manage"), "url": "/calendar/", "title": "Календарь",
          "icon": "icons/calendar.html", "order": 30},
     ]

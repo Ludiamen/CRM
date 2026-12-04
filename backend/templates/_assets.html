@@ -5,6 +5,7 @@
 {% if "/tasks/" in request.path %}<link rel="stylesheet" href="{% static 'tasks/tasks.css' %}">{% endif %}
 {% if "/groups/" in request.path %}<link rel="stylesheet" href="{% static 'groups/groups.css' %}">{% endif %}
 {% if "/approvals/" in request.path %}<link rel="stylesheet" href="{% static 'approvals/approvals.css' %}">{% endif %}
+{% if '/absences/' in request.path %}<link rel="stylesheet" href="{% static 'org/absences.css' %}">{% endif %}
 {% if '/meetings/' in request.path %}<link rel="stylesheet" href="{% static 'calendar/calendar.css' %}">{% endif %}
 {% if '/instructions/' in request.path %}<link rel="stylesheet" href="{% static 'instructions/instructions.css' %}">{% endif %}
 <script src="{% static 'js/shell-init.js' %}"></script>

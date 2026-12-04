@@ -1,0 +1,17 @@
+{% extends layout %}
+{% block title %}Отсутствие{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">{% if row %}Изменить отсутствие{% else %}Добавить отсутствие{% endif %}</h1></div>
+<form method="post" data-form="absence" action="{% if row %}/absences/{{ row.pk }}/edit/{% else %}/absences/new/{% endif %}">
+  {% csrf_token %}
+  {% if row %}<input type="hidden" name="version" value="{{ row.version }}">{% endif %}
+  <div class="mb-2"><label class="form-label" for="id_user">Сотрудник</label>
+    <select class="form-select" id="id_user" name="user">{% for person in employees %}<option value="{{ person.pk }}" {% if row and row.user_id == person.pk %}selected{% endif %}>{{ person.full_name }}</option>{% endfor %}</select></div>
+  <div class="mb-2"><label class="form-label" for="id_type">Тип</label>
+    <select class="form-select" id="id_type" name="type">{% for item in types %}<option value="{{ item.code }}" {% if row and row.type_id == item.pk %}selected{% endif %}>{{ item.title }}</option>{% endfor %}</select></div>
+  <div class="mb-2"><label class="form-label" for="id_start_date">Начало</label><input class="form-control" id="id_start_date" name="start_date" data-datefield-input type="text" placeholder="ДД.ММ.ГГГГ" value="{{ row.start_date|date:'d.m.Y' }}"></div>
+  <div class="mb-2"><label class="form-label" for="id_end_date">Окончание</label><input class="form-control" id="id_end_date" name="end_date" data-datefield-input type="text" placeholder="ДД.ММ.ГГГГ" value="{{ row.end_date|date:'d.m.Y' }}"></div>
+  <div class="mb-2"><label class="form-label" for="id_reason">Причина</label><input class="form-control" id="id_reason" name="reason" maxlength="500" value="{{ row.reason|default:'' }}"></div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+</form>
+{% endblock %}

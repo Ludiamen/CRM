@@ -1,0 +1,12 @@
+{% extends layout %}
+{% block title %}Настройки отсутствий{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">Настройки отсутствий</h1><a class="btn btn-outline-secondary" href="/absences/">К отсутствиям</a></div>
+<form method="post" data-form="absence-settings">{% csrf_token %}
+  <div class="mb-2"><label class="form-label" for="id_reason_months">Срок хранения причины, месяцев</label><input class="form-control" id="id_reason_months" name="reason_months" type="number" min="1" max="120" value="{{ settings.reason_retention_months }}"></div>
+  <div class="mb-2"><label class="form-label" for="id_history_months">Срок хранения записи, месяцев</label><input class="form-control" id="id_history_months" name="history_months" type="number" min="12" max="120" value="{{ settings.history_retention_months }}"></div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+</form>
+<h2 class="h5 mt-4">Типы</h2>
+<ul>{% for item in types %}<li>{{ item.title }}{% if item.system %} (системный){% endif %}</li>{% endfor %}</ul>
+{% endblock %}

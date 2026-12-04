@@ -1,0 +1,24 @@
+{% extends layout %}
+{% block title %}Отсутствие{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">{{ row.user.full_name }} — {{ row.type.title }}</h1><a class="btn btn-outline-secondary" href="/absences/">К списку</a></div>
+<dl class="row">
+  <dt class="col-sm-3">Период</dt><dd class="col-sm-9">{{ row.start_date|date:"d.m.Y" }} — {{ row.end_date|date:"d.m.Y" }}</dd>
+  <dt class="col-sm-3">Состояние</dt><dd class="col-sm-9">{{ row.get_state_display }}</dd>
+  <dt class="col-sm-3">Автор</dt><dd class="col-sm-9">{{ row.author.full_name|default:"—" }}</dd>
+  <dt class="col-sm-3">Причина</dt><dd class="col-sm-9">{{ row.reason|default:"—" }}</dd>
+</dl>
+{% if can_decide %}
+<form method="post" action="/absences/{{ row.pk }}/decide/" data-form="absence-decide">{% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}">
+  <div class="mb-2"><label class="form-label" for="id_comment">Комментарий</label><input class="form-control" id="id_comment" name="comment" maxlength="500"></div>
+  <button class="btn btn-success" name="decision" value="approve" type="submit">Согласовать</button>
+  <button class="btn btn-outline-danger" name="decision" value="reject" type="submit">Отклонить</button>
+</form>
+{% endif %}
+{% if row.state == "pending" or row.state == "approved" %}
+<div class="mt-3 d-flex gap-2">
+  <a class="btn btn-outline-primary" href="/absences/{{ row.pk }}/edit/">Изменить</a>
+  <form method="post" action="/absences/{{ row.pk }}/cancel/">{% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}"><button class="btn btn-outline-danger" type="submit">Отменить</button></form>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends layout %}
+{% block title %}Отсутствия{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Отсутствия</h1>
+  <div>
+    <a class="btn btn-primary" href="/absences/new/">Добавить</a>
+    <a class="btn btn-outline-secondary" href="/absences/export.csv">Экспорт CSV</a>
+    {% if can_manage %}<a class="btn btn-outline-secondary" href="/settings/absences/">Настройки</a>{% endif %}
+  </div>
+</div>
+<table class="table" data-absences-table>
+  <thead><tr><th>Сотрудник</th><th>Тип</th><th>Начало</th><th>Окончание</th><th>Состояние</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr data-absence-id="{{ row.pk }}"><td><a href="/absences/{{ row.pk }}/">{{ row.user.full_name }}</a></td><td>{{ row.type.title }}</td><td>{{ row.start_date|date:"d.m.Y" }}</td><td>{{ row.end_date|date:"d.m.Y" }}</td><td>{{ row.get_state_display }}</td></tr>
+  {% empty %}
+    <tr><td colspan="5" class="text-muted">Отсутствий нет.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
