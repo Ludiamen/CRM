@@ -237,7 +237,7 @@ error или синтаксическая ошибка.
   причины и комментария, строки только по scope.
   `tests/test_absence_views.py::test_csv_formula_guard_and_no_reason`,
   `::test_csv_respects_scope` — (FR-1045 / NFR-795).
-- [x] T-25023 [code] `tests/test_absence_queries.py` и
+- [ ] T-25023 [code] `tests/test_absence_queries.py` и
   `crm-work/slice025/load/measure025.py`: 1 000 записей/200 сотрудников,
   20 и 500 pending, холодный и 5 тёплых прогонов, p50/p95,
   `CaptureQueriesContext`, бюджет ≤6 и порог **≤1 с**; `measure025.log`.
@@ -295,7 +295,7 @@ error или синтаксическая ошибка.
 
 ## Этап 6. Браузеры, полный прогон, приёмка
 
-- [x] T-25029 [code] `backend/tests/e2e/test_t25_absences.py`: 6 сценариев
+- [ ] T-25029 [code] `backend/tests/e2e/test_t25_absences.py`: 6 сценариев
   (отпуск и согласование; больничный; создание руководителем и уход выше;
   отказ; CSV; 360 px) для Chromium, Firefox, Edge, Яндекс Браузера;
   `crm-work/slice025/browser/run-t25.sh`.
