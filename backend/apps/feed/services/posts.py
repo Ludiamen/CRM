@@ -124,6 +124,22 @@ def publish(user, data, *, now=None) -> Post:
     return post
 
 
+def publish_service(author, text: str, *, now=None) -> Post:
+    """Служебная запись от имени портала (SPEC-026, FR-1076): без автора в интерфейсе и уведомлений."""
+    clean = str(text or "").replace("\x00", "").strip()
+    if not clean:
+        raise FeedError("empty_text", "text")
+    if len(clean) > 10_000:
+        raise FeedError("too_long", "text", {"limit": "10000"})
+    moment = now if now is not None else timezone.now()
+    with transaction.atomic():
+        post = Post.objects.create(author=author, kind=Post.Kind.POST, text=clean, to_all=True,
+                                   service=True, published_at=moment)
+        search.vectors(post_ids=[post.pk])
+        transaction.on_commit(lambda: _live.enqueue_publish(post.pk, "new", owner_id=None))
+    return post
+
+
 def _erase_paths(paths) -> None:
     """Стирает файлы с диска после фиксации; отсутствующий файл — не ошибка."""
     for path in paths:

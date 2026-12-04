@@ -50,6 +50,7 @@ def _draft(uid: int, post: Post, object_ref: str, comment=None) -> Draft:
 def decide(event: RuleEvent) -> dict[int, tuple[str, Draft]]:
     """Определить вид уведомления для каждого получателя по приоритету."""
     candidates = event.audience - {event.actor_id}
+    post_author_id = None if event.post.service else event.post.author_id
     active = _active_ids(candidates)
     result: dict[int, tuple[str, Draft]] = {}
     object_ref = f"feed.post:{event.post.pk}"
@@ -58,7 +59,7 @@ def decide(event: RuleEvent) -> dict[int, tuple[str, Draft]]:
         for uid in active:
             if uid in event.mentioned:
                 kind = "feed.mention"
-            elif uid == event.post.author_id or uid in event.commenters:
+            elif uid == post_author_id or uid in event.commenters:
                 kind = "feed.comment"
             else:
                 continue
@@ -70,6 +71,8 @@ def decide(event: RuleEvent) -> dict[int, tuple[str, Draft]]:
         # «feed.post:<id>:c<cid>», чтобы не склеиваться с отметками записи и других комментариев (план).
         liked = event.liked_comment
         like_ref = object_ref if liked is None else f"{object_ref}:c{liked.pk}"
+        if event.post.service:
+            return result
         for uid in active:
             result[uid] = ("feed.like", _draft(uid, event.post, like_ref, liked))
         return result

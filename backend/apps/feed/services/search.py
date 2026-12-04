@@ -36,7 +36,7 @@ WHERE c.id = fc.comment_id AND fc.comment_id = ANY(%s)
 # `visible_posts`, встраивается при вызове, значения его условий уходят параметрами.
 _POST_BRANCH = """
 (SELECT p.id AS id, p.published_at AS dt, 'post' AS entity, p.id AS post_id, NULL AS comment_id,
-        a.full_name AS author_name,
+        CASE WHEN p.service THEN 'Служебная запись' ELSE a.full_name END AS author_name,
         CASE WHEN p.kind = 'event' THEN p.event_title ELSE p.text END AS body
  FROM feed_post AS p
  JOIN core_user AS a ON a.id = p.author_id

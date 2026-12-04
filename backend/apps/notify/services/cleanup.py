@@ -15,7 +15,7 @@ _OPEN_STATES = ("waiting", "held", "sending")
 _MESSENGERS = ("telegram", "max")
 
 
-def on_dismissed(*, user_id: int, actor_id: int | None = None) -> None:
+def on_dismissed(*, user_id: int, actor_id: int | None = None, transition_id=None, **_) -> None:
     """Подписчик `core.user_dismissed`: убирает каналы и незавершённые доставки уволенного.
 
     В одной транзакции: доставки в ожидании, отложенные и отправляемые (по уведомлению и по сводке) — `skipped`

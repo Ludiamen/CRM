@@ -1,0 +1,15 @@
+{% extends layout %}
+{% block title %}Автосообщения о сотрудниках{% endblock %}
+{% block content %}
+<div class="reports-page">
+<div class="page-head"><h1 class="page-title">Автосообщения о сотрудниках</h1><a class="btn btn-outline-secondary" href="/structure/">К структуре</a></div>
+<form method="post" data-form="announcement-settings">
+  {% csrf_token %}
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="id_chat_on_hire" name="chat_on_hire" {% if settings.chat_on_hire %}checked{% endif %}><label class="form-check-label" for="id_chat_on_hire">Сообщение о приёме в общем чате</label></div>
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="id_feed_on_hire" name="feed_on_hire" {% if settings.feed_on_hire %}checked{% endif %}><label class="form-check-label" for="id_feed_on_hire">Запись о приёме в ленте</label></div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="id_chat_on_dismiss" name="chat_on_dismiss" {% if settings.chat_on_dismiss %}checked{% endif %}><label class="form-check-label" for="id_chat_on_dismiss">Сообщение об увольнении в общем чате</label></div>
+  <p class="text-muted small">Выключенный канал или отсутствующее приложение пропускаются; сообщения не дублируются.</p>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+</form>
+</div>
+{% endblock %}

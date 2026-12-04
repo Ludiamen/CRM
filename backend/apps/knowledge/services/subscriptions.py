@@ -21,6 +21,6 @@ def toggle(user, rubric_id: int) -> bool:
         return True
 
 
-def on_user_dismissed(*, user_id: int, actor_id: int | None = None) -> None:
+def on_user_dismissed(*, user_id: int, actor_id: int | None = None, transition_id=None, **_) -> None:
     """Подписчик события ядра `core.user_dismissed`: удаляет подписки уволенного (FR-437)."""
     RubricSubscription.objects.filter(user_id=user_id).delete()

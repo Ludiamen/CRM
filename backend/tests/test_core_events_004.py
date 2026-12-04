@@ -227,7 +227,9 @@ def test_user_dismissed_event_published_with_user_and_actor(bus, django_capture_
         with transaction.atomic():
             accounts.dismiss(target, actor=admin)
             assert bus.calls("core.user_dismissed") == [], "до фиксации события нет"
-    assert bus.calls("core.user_dismissed") == [{"user_id": target.pk, "actor_id": admin.pk}]
+    calls = bus.calls("core.user_dismissed")
+    assert len(calls) == 1 and calls[0]["user_id"] == target.pk and calls[0]["actor_id"] == admin.pk
+    assert calls[0]["transition_id"]
 
 
 def test_user_rehired_event_published_with_user_and_actor(bus, django_capture_on_commit_callbacks):

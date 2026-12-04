@@ -195,11 +195,11 @@ def _page_posts(user, flt, *, opened, before, moment, block_ids):
     elif flt.f == "events":
         posts = posts.filter(kind=Post.Kind.EVENT)
     elif flt.f == "mine":
-        posts = posts.filter(author_id=user.pk)
+        posts = posts.filter(author_id=user.pk, service=False)
     elif flt.f == "mentions":
         posts = posts.filter(recipients__via=Recipient.Via.MENTION, recipients__user_id=user.pk)
     if flt.author is not None:
-        posts = posts.filter(author_id=flt.author)
+        posts = posts.filter(author_id=flt.author, service=False)
     start = _boundary(flt.date_from)
     end = _boundary(flt.date_to, following=True)
     if start is not None:

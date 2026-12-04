@@ -12,6 +12,8 @@ class OrgConfig(AppConfig):
 
         register_all()
         events.subscribe("access.changed", _on_access_changed)
+        events.subscribe("core.user_activated", _on_user_activated)
+        events.subscribe("core.user_dismissed", _on_user_dismissed)
 
 
 def _on_access_changed(*, user_ids=None, **_):
@@ -19,3 +21,15 @@ def _on_access_changed(*, user_ids=None, **_):
     from apps.org.services import absences
 
     absences.resync_pending(user_ids)
+
+
+def _on_user_activated(**data):
+    from apps.org.services import announcements
+
+    announcements.on_activated(**data)
+
+
+def _on_user_dismissed(**data):
+    from apps.org.services import announcements
+
+    announcements.on_dismissed(**data)

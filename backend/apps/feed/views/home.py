@@ -67,12 +67,13 @@ def _comment_items(card, people, link_staff, viewer_id, is_moderator, like_data)
 def _cards(cards, people, link_staff, viewer_id, is_moderator, like_data):
     items = []
     for card in cards:
-        can_edit = viewer_id == card.post.author_id
-        can_delete = can_edit or is_moderator
+        can_edit = not card.post.service and viewer_id == card.post.author_id
+        can_delete = not card.post.service and (can_edit or is_moderator)
         items.append({"post": card.post, "card": card,
                       "body_html": text.render_plain(card.post.text, people, link_staff),
                       "photo_url": (files.photo_url(card.post.author, 96)
-                                    if link_staff or card.post.author_id == viewer_id else None),
+                                    if not card.post.service and (link_staff or card.post.author_id == viewer_id)
+                                    else None),
                       "comments": _comment_items(card, people, link_staff, viewer_id, is_moderator, like_data),
                       "is_moderator": is_moderator,
                       "can_edit": can_edit,
@@ -160,11 +161,11 @@ def new(request):
     elif flt.f == "events":
         posts_qs = posts_qs.filter(kind=Post.Kind.EVENT)
     elif flt.f == "mine":
-        posts_qs = posts_qs.filter(author_id=request.user.pk)
+        posts_qs = posts_qs.filter(author_id=request.user.pk, service=False)
     elif flt.f == "mentions":
         posts_qs = posts_qs.filter(recipients__via=Recipient.Via.MENTION, recipients__user_id=request.user.pk)
     if flt.author is not None:
-        posts_qs = posts_qs.filter(author_id=flt.author)
+        posts_qs = posts_qs.filter(author_id=flt.author, service=False)
     start = page._boundary(flt.date_from)
     end = page._boundary(flt.date_to, following=True)
     if start is not None:

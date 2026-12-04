@@ -5,6 +5,7 @@
   <h1 class="page-title">Структура</h1>
   <div class="d-flex gap-2">
     <a class="btn btn-outline-secondary" href="/structure/schema/">Схема</a>
+    {% if can_manage %}<a class="btn btn-outline-secondary" href="/settings/announcements/">Сообщения</a>{% endif %}
     {% if can_manage %}<a class="btn btn-primary" data-action="unit-new" href="/structure/new/?parent={{ unit.pk }}" hx-get="/structure/new/?parent={{ unit.pk }}" hx-target="#slider-root" hx-swap="innerHTML" hx-push-url="true">Создать</a>{% endif %}
   </div>
 </div>

@@ -40,6 +40,8 @@ def seed(actor, source_type: str, source_id: int):
             post = visibility.visible_posts(actor).get(pk=source_id)
         except Post.DoesNotExist:
             return None
+        if post.service:
+            return None
         title = post.event_title if post.kind == Post.Kind.EVENT and post.event_title else _first_line(post.text)
         return {"type": source_type, "id": post.pk, "title": title, "text": post.text or "",
                 "path": _post_path(post.pk)}

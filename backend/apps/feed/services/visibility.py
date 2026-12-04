@@ -113,11 +113,11 @@ def audience(post) -> frozenset[int]:
 
 
 def can_edit(user, post) -> bool:
-    return _is_active(user) and user.pk == post.author_id
+    return _is_active(user) and not post.service and user.pk == post.author_id
 
 
 def can_delete(user, post) -> bool:
-    if not _is_active(user):
+    if not _is_active(user) or post.service:
         return False
     return user.pk == post.author_id or (viewer(user).moderator and can_see(user.pk, post.pk))
 

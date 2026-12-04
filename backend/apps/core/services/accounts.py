@@ -4,6 +4,8 @@
 администратор; сотрудник — только свой телефон и контакты (FR-006). Записи заводит
 только администратор (FR-007), саморегистрации нет.
 """
+import uuid
+
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
@@ -249,12 +251,15 @@ def dismiss(user: User, *, actor, ip=None) -> None:
     """
     if actor is not None and actor.pk == user.pk:
         raise AccountError("Себя уволить нельзя.")
-    if user.state == UserState.DISMISSED:
-        raise AccountError("Запись уже уволена.")
+    original = user
     with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=user.pk)
+        if user.state == UserState.DISMISSED:
+            raise AccountError("Запись уже уволена.")
         roles.guard_last_admin(user, action="уволить его")  # RoleError — вызывающий показывает текст
         previous_roles = sorted(user.roles.values_list("name", flat=True))
         previous = user.state
+        transition_id = uuid.uuid4()
         user.state, user.dismissed_at, user.dismissed_by = UserState.DISMISSED, timezone.now(), actor
         user.blocked_from, user.blocked_reason = "", ""
         user.save(update_fields=["state", "dismissed_at", "dismissed_by", "blocked_from", "blocked_reason"])
@@ -263,7 +268,9 @@ def dismiss(user: User, *, actor, ip=None) -> None:
         user.roles.clear()
         audit.record("user.dismissed", actor=actor, object_type="user", object_id=user.pk,
                      before={"state": previous, "roles": previous_roles}, after={"state": UserState.DISMISSED}, ip=ip)
-        events.publish("core.user_dismissed", user_id=user.pk, actor_id=actor.pk if actor else None)
+        events.publish("core.user_dismissed", user_id=user.pk, actor_id=actor.pk if actor else None,
+                       transition_id=str(transition_id))
+    original.refresh_from_db()
 
 
 def rehire(user: User, *, actor, ip=None) -> None:
@@ -355,7 +362,12 @@ def complete_activation(user: User, link=None, *, ip=None) -> None:
         raise AccountError("Подключите второй фактор и сохраните резервные коды.")
     if not user.has_usable_password():
         raise AccountError("Сначала задайте пароль.")
+    original = user
     with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=user.pk)
+        if user.state != UserState.INVITED:
+            raise AccountError("Запись уже активирована.")
+        transition_id = uuid.uuid4()
         user.state, user.activated_at = UserState.ACTIVE, timezone.now()
         user.save(update_fields=["state", "activated_at"])
         if link is not None:
@@ -364,6 +376,9 @@ def complete_activation(user: User, link=None, *, ip=None) -> None:
             links.revoke(user, "activation")
         audit.record("user.activated", actor=user, object_type="user", object_id=user.pk,
                      before={"state": UserState.INVITED}, after={"state": UserState.ACTIVE}, ip=ip)
+        events.publish("core.user_activated", user_id=user.pk, actor_id=user.pk,
+                       transition_id=str(transition_id))
+    original.refresh_from_db()
 
 
 def unlock_login(user: User, *, actor, ip=None) -> bool:
