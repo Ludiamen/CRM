@@ -6,7 +6,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.core import events
+from apps.core.extensions import Draft
 from apps.core.services import audit, permissions
+from apps.notify.services import dispatch as notify_dispatch
 from apps.org.models import Unit, WorkReport, WorkReportRecipient, WorkReportSettings
 from apps.org.services import approvers, dates
 from apps.org.services.errors import OrgError
@@ -40,6 +42,26 @@ def settings_row() -> WorkReportSettings:
     return WorkReportSettings.objects.get(pk=1)
 
 
+def save_settings(actor, *, text_retention_months: int, history_retention_months: int) -> WorkReportSettings:
+    """Изменить сроки хранения (FR-1070); значения проверяются и журналируются."""
+    if not 1 <= int(text_retention_months) <= 120 or not 12 <= int(history_retention_months) <= 120:
+        raise OrgError("settings_range", "Срок текста — 1–120 месяцев, истории — 12–120 месяцев.")
+    with transaction.atomic():
+        row = WorkReportSettings.objects.select_for_update().get(pk=1)
+        before = {"text_retention_months": row.text_retention_months,
+                  "history_retention_months": row.history_retention_months}
+        row.text_retention_months = int(text_retention_months)
+        row.history_retention_months = int(history_retention_months)
+        row.updated_by = actor
+        row.updated_at = timezone.now()
+        row.save(update_fields=["text_retention_months", "history_retention_months", "updated_by", "updated_at"])
+        after = {"text_retention_months": row.text_retention_months,
+                 "history_retention_months": row.history_retention_months}
+        audit.record("report.settings_changed", actor=actor, object_type="report_settings", object_id=row.pk,
+                     before=before, after=after)
+    return row
+
+
 def recipients_for(employee) -> list[dict]:
     """Получатели отчёта с основанием и узлом (FR-1061)."""
     rows = approvers.eligible_with_basis(employee)
@@ -64,6 +86,25 @@ def recipients_for_many(employee_ids) -> dict[int, list[dict]]:
 def _audit(code, row, actor, *, before=None, after=None):
     audit.record(code, actor=actor, object_type="work_report", object_id=row.pk,
                  before=before, after=after)
+
+
+def _notify_submitted(report, recipient_ids, version):
+    def send():
+        drafts = [Draft(user_id=user_id, text="Рабочий отчёт", url=f"/reports/{report.pk}/",
+                        object_ref=f"org.report:{report.pk}:submitted:{version}")
+                  for user_id in recipient_ids]
+        notify_dispatch.create_once("org.report_submitted", drafts)
+
+    transaction.on_commit(send, robust=True)
+
+
+def _notify_confirmed(report, author_id, version):
+    def send():
+        notify_dispatch.create_once("org.report_confirmed", [Draft(
+            user_id=author_id, text="Рабочий отчёт подтверждён", url=f"/reports/{report.pk}/",
+            object_ref=f"org.report:{report.pk}:confirmed:{version}")])
+
+    transaction.on_commit(send, robust=True)
 
 
 def create(author, *, week_start, text, plans="", version=0, now=None) -> WorkReport:
@@ -93,6 +134,7 @@ def create(author, *, week_start, text, plans="", version=0, now=None) -> WorkRe
                 "is_late": row.is_late, "recipients": len(recipients)})
             events.publish("org.report_submitted", report_id=row.pk, author_id=author.pk, version=row.version,
                            recipient_ids=[item["user"].pk for item in recipients])
+            _notify_submitted(row, [item["user"].pk for item in recipients], row.version)
     except IntegrityError:
         raise OrgError("already_submitted", "Отчёт за эту неделю уже сдан.") from None
     return row
@@ -165,6 +207,57 @@ def visible_reports(actor):
     return base.filter(Q(pk__in=visible_ids) | Q(author_id__in=current_authors)).distinct()
 
 
+def last_completed_week(moment=None) -> date:
+    """Понедельник последней завершённой недели по Москве."""
+    today = _now(moment).astimezone(MOSCOW).date()
+    return today - timedelta(days=today.weekday() + 7)
+
+
+def _week_start_value(value) -> date:
+    return value if isinstance(value, date) else date.fromisoformat(str(value))
+
+
+def is_due(user, week_start, now=None) -> bool:
+    """Обязан ли сотрудник сдать отчёт за неделю по FR-1066/FR-1067."""
+    from apps.core.models import User
+    from apps.org.models import Membership
+
+    if not isinstance(user, User):
+        user = User.objects.filter(pk=user).first()
+    if user is None or user.state != "active":
+        return False
+    start = _week_start_value(week_start)
+    if start != last_completed_week(now):
+        return False
+    cutoff = datetime.combine(start + timedelta(days=7), time(0), tzinfo=MOSCOW)
+    if user.activated_at is None or user.activated_at >= cutoff:
+        return False
+    if not Membership.objects.filter(user=user, created_at__lt=cutoff).exists():
+        return False
+    if WorkReport.objects.filter(author=user, week_start=start).exists():
+        return False
+    return bool(recipients_for(user))
+
+
+def due_user_ids(now=None) -> list[int]:
+    """Номера сотрудников, которым нужно напомнить о последней завершённой неделе (без N+1)."""
+    from apps.core.models import User
+    from apps.org.models import Membership
+
+    start = last_completed_week(now)
+    cutoff = datetime.combine(start + timedelta(days=7), time(0), tzinfo=MOSCOW)
+    candidates = set(User.objects.filter(state="active", activated_at__lt=cutoff)
+                     .values_list("pk", flat=True))
+    candidates &= set(Membership.objects.filter(user_id__in=candidates, created_at__lt=cutoff)
+                      .values_list("user_id", flat=True).distinct())
+    if not candidates:
+        return []
+    mapping = recipients_for_many(candidates)
+    reported = set(WorkReport.objects.filter(week_start=start, author_id__in=candidates)
+                   .values_list("author_id", flat=True))
+    return sorted(user_id for user_id in candidates if user_id not in reported and mapping.get(user_id))
+
+
 def confirm(report, *, actor, version, rating, comment="", now=None) -> WorkReport:
     """Подтвердить отчёт одним получателем; первое решение окончательно для версии."""
     if rating not in WorkReport.Rating.values:
@@ -197,6 +290,7 @@ def confirm(report, *, actor, version, rating, comment="", now=None) -> WorkRepo
                                                        "confirmed_at": row.confirmed_at.isoformat()})
         events.publish("org.report_confirmed", report_id=row.pk, author_id=row.author_id, version=new_version,
                        rating=rating)
+        _notify_confirmed(row, row.author_id, new_version)
     return row
 
 

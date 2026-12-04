@@ -242,7 +242,7 @@ def test_cron_has_35_registers_and_five_tasks_jobs_under_is_installed():
     и `tasks_templates_due` (`*/5`, 300 с), все в очереди `maintenance`, под `apps.is_installed("apps.tasks")`
     вместе со своим импортом; `42 23` ни у кого больше нет; прежние записи те же."""
     entries = cron_registrations()
-    assert len(entries) == 38, f"вызовов register {len(entries)}, ожидается 35"
+    assert len(entries) == 40, f"вызовов register {len(entries)}, ожидается 35"
     by_name = cron_by_name()
     for name, (function, queue, cron, timeout) in TASKS_JOBS.items():
         item = by_name.get(name)

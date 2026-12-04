@@ -138,6 +138,13 @@ TABLE = [
      ("org.absence_changed",), "Заявка изменена"),
     ("org.absence_cancelled", "Отсутствие отменено", "Отсутствия", 284, False, ("portal",),
      ("org.absence_cancelled",), "Заявка отменена"),
+    # три вида рабочих отчётов (срез 026): order 285–287
+    ("org.report_submitted", "Рабочий отчёт сдан", "Рабочие отчёты", 285, False, ("portal", "email"),
+     (), "Рабочий отчёт"),
+    ("org.report_confirmed", "Рабочий отчёт подтверждён", "Рабочие отчёты", 286, False, ("portal", "email"),
+     (), "Рабочий отчёт подтверждён"),
+    ("org.report_due", "Нужно сдать рабочий отчёт", "Рабочие отчёты", 287, False, ("portal",),
+     (), "Нужно сдать рабочий отчёт"),
 ]
 MANDATORY_CODES = {row[0] for row in TABLE if row[4]}
 
@@ -201,7 +208,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     catalog = _kinds().catalog()
     assert [kind.code for kind in catalog] == [row[0] for row in TABLE]
     assert {kind.module for kind in catalog} == {"Сервис-деск", "Ядро", "Уведомления", "База знаний", "Списки", "Лента",
-                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь", "Группы", "Отсутствия"}
+                                                 "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь", "Группы", "Отсутствия", "Рабочие отчёты"}
     assert [kind.module for kind in catalog].count("Сервис-деск") == 7
     assert [kind.module for kind in catalog].count("Ядро") == 3
     assert [kind.module for kind in catalog].count("Уведомления") == 1
@@ -215,6 +222,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     assert [kind.module for kind in catalog].count("Согласования") == 5
     assert [kind.module for kind in catalog].count("Календарь") == 3
     assert [kind.module for kind in catalog].count("Группы") == 4
+    assert [kind.module for kind in catalog].count("Рабочие отчёты") == 3
 
 
 def test_catalog_kind_codes_titles_and_modules_match_plan_table():

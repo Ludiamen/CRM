@@ -188,3 +188,25 @@ def test_confirm_reopen_race(real_db):
 
     assert AuditEvent.objects.filter(action="report.confirmed").count() == 1
     assert AuditEvent.objects.filter(action="report.reopened").count() == 0
+
+def test_purge_stale_candidate_skips(real_db):
+    from datetime import timedelta
+
+    from apps.org import tasks
+    from apps.org.models import WorkReport, WorkReportSettings
+    from apps.org.services import dates
+
+    author, head = _org()
+    old = date(2024, 10, 7)
+    row = WorkReport.objects.create(author=author, week_start=old, week_end_exclusive=old + timedelta(days=7),
+                                    text="Старый", plans="", version=1)
+    WorkReportSettings.objects.filter(pk=1).update(text_retention_months=1)
+    reports.update(row, actor=author, version=1, text="Новая правка", now=NOW)
+    row.refresh_from_db()
+    assert row.version == 2
+    assert tasks._clear_chunk([(row.pk, 1)], dates.moscow_today(), WorkReportSettings.objects.get(pk=1)) == 0
+    row.refresh_from_db()
+    assert row.text == "Новая правка" and row.version == 2
+    assert tasks._clear_chunk([(row.pk, 2)], dates.moscow_today(), WorkReportSettings.objects.get(pk=1)) == 1
+    row.refresh_from_db()
+    assert row.text == "" and row.version == 3

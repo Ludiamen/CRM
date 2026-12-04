@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.org.models import CalendarUpload, StaffImport
+from apps.org.services import dates
 
 # Неподтверждённый предпросмотр живёт сутки
 PREVIEW_KEEP = timedelta(days=1)
@@ -37,12 +38,8 @@ def sync_absences() -> int:
 
 
 def _add_months(day, months):
-    month = day.month - 1 + months
-    year = day.year + month // 12
-    month = month % 12 + 1
-    import calendar as _calendar
-
-    return day.replace(year=year, month=month, day=min(day.day, _calendar.monthrange(year, month)[1]))
+    """Совместимость 025: календарные месяцы с прижатием дня к концу месяца."""
+    return dates.add_months(day, months)
 
 
 def _due(end_date, months):
@@ -90,3 +87,88 @@ def purge_history() -> int:
     if total:
         audit.record("absence.purged", actor=None, object_type="absence", after={"count": total})
     return total
+
+
+def report_reminders(now=None) -> int:
+    """Напоминания о последней завершённой неделе (SPEC-026, FR-1067)."""
+    from apps.core import events
+    from apps.core.extensions import Draft
+    from apps.notify.services import dispatch as notify_dispatch
+    from apps.org.services import reports
+
+    week = reports.last_completed_week(now).isoformat()
+    user_ids = reports.due_user_ids(now)
+    for user_id in user_ids:
+        notify_dispatch.create_once("org.report_due", [Draft(
+            user_id=user_id, text="Нужно сдать рабочий отчёт",
+            url=f"/reports/new/?week={week}", object_ref=f"org.report_due:{user_id}:{week}")])
+        events.publish("org.report_due", user_id=user_id, week_start=week,
+                       object_ref=f"org.report_due:{user_id}:{week}")
+    return len(user_ids)
+
+
+def _chunks(queryset):
+    last = 0
+    while True:
+        rows = list(queryset.filter(pk__gt=last).order_by("pk").values_list("pk", "version")[:500])
+        if not rows:
+            return
+        yield rows
+        last = rows[-1][0]
+
+
+def _clear_chunk(rows, today, settings) -> int:
+    from apps.core.services import audit
+    from apps.org.models import WorkReport
+
+    count = 0
+    with transaction.atomic():
+        for pk, expected in rows:
+            row = WorkReport.objects.select_for_update().filter(pk=pk).first()
+            if row is None or row.version != expected or row.text_cleared_at is not None:
+                continue
+            if dates.add_months(row.week_end_exclusive, settings.text_retention_months) > today:
+                continue
+            row.text, row.plans, row.comment = "", "", ""
+            row.text_cleared_at = timezone.now()
+            row.version += 1
+            row.updated_at = row.text_cleared_at
+            row.save(update_fields=["text", "plans", "comment", "text_cleared_at", "version", "updated_at"])
+            count += 1
+        if count:
+            audit.record("report.text_cleared", actor=None, object_type="work_report", after={"count": count})
+    return count
+
+
+def _delete_chunk(rows, today, settings) -> int:
+    from apps.core.services import audit
+    from apps.org.models import WorkReport
+
+    count = 0
+    with transaction.atomic():
+        for pk, expected in rows:
+            row = WorkReport.objects.select_for_update().filter(pk=pk).first()
+            if row is None or row.version != expected:
+                continue
+            if dates.add_months(row.week_end_exclusive, settings.history_retention_months) > today:
+                continue
+            row.delete()
+            count += 1
+        if count:
+            audit.record("report.purged", actor=None, object_type="work_report", after={"count": count})
+    return count
+
+
+def purge_reports() -> int:
+    """Очищает тексты и удаляет отчёты по срокам (SPEC-026, FR-1070)."""
+    from apps.org.models import WorkReport, WorkReportSettings
+
+    settings = WorkReportSettings.objects.get(pk=1)
+    today = dates.moscow_today()
+    cleared = 0
+    for rows in _chunks(WorkReport.objects.filter(text_cleared_at__isnull=True)):
+        cleared += _clear_chunk(rows, today, settings)
+    deleted = 0
+    for rows in _chunks(WorkReport.objects.all()):
+        deleted += _delete_chunk(rows, today, settings)
+    return cleared + deleted
