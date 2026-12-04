@@ -128,3 +128,66 @@ def test_rejected_and_cancelled_immutable():
         absences.cancel(employee, rejected, version=rejected.version)
     another = _vacation(employee, employee, D2 + timedelta(days=1), D2 + timedelta(days=2))
     assert absences.cancel(employee, another, version=another.version).state == "cancelled"
+
+
+def test_audit_has_no_type_reason_or_comment():
+    import json
+
+    employee, head, _ = _org()
+    row = _vacation(employee, employee, code="sick_leave")
+    event = support.model("core.AuditEvent").objects.filter(
+        action="absence.created", object_id=str(row.pk)).latest("pk")
+    text = json.dumps(event.after, ensure_ascii=False)
+    assert "sick" not in text and "боль" not in text and "причина" not in text
+
+
+def test_type_change_normalizes_decision_fields():
+    employee, head, _ = _org()
+    row = _vacation(employee, employee)
+    changed = absences.update(employee, row, version=row.version, type_code="sick_leave",
+                              start_date=D1, end_date=D2)
+    assert changed.state == "approved"
+    assert changed.approver_id is None and changed.decided_at is not None
+    assert changed.decision_comment == ""
+
+
+def test_preliminary_copy_does_not_block_overlap():
+    from apps.org.models import Absence, AbsenceType
+
+    employee, _, _ = _org()
+    Absence.objects.create(user=employee, type=AbsenceType.objects.get(code="unavailable"),
+                           start_date=D1, end_date=D2, state="approved", legacy_stage="preliminary")
+    row = _vacation(employee, employee)
+    assert row.pk
+
+
+def test_parent_head_cannot_create_for_child_member():
+    parent = support_org.make_tree({"Родитель": {}})
+    child = support_org.make_tree({"Ребёнок": {}}, parent=parent["Родитель"])["Ребёнок"]
+    employee, head = _staff(), _staff()
+    support_org.make_member(employee, child)
+    support_org.make_member(head, parent["Родитель"], mark="head")
+    with pytest.raises(OrgError) as error:
+        _vacation(head, employee)
+    assert error.value.code == "forbidden"
+
+
+def test_admin_edit_and_cancel_policy():
+    employee, head, _ = _org()
+    admin = support.make_admin()
+    row = _vacation(employee, employee)
+    with pytest.raises(OrgError) as error:
+        absences.update(admin, row, version=row.version, type_code="vacation", start_date=D1, end_date=D2)
+    assert error.value.code == "forbidden"
+    assert absences.cancel(admin, row, version=row.version).state == "cancelled"
+    another = _vacation(employee, employee, D2 + timedelta(days=1), D2 + timedelta(days=2))
+    approved = absences.decide(head, another, version=another.version, approve=True)
+    assert absences.update(admin, approved, version=approved.version, type_code="vacation",
+                           start_date=D1, end_date=D2).state == "pending"
+
+
+def test_resync_pending_counts_without_per_row_queries(django_assert_num_queries):
+    employee, head, _ = _org()
+    _vacation(employee, employee)
+    with django_assert_num_queries(1):
+        assert absences.resync_pending() == 1

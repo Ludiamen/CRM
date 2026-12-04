@@ -5,8 +5,9 @@
 держатели `org.manage`. Сотрудник и автор заявки не согласуют себя.
 """
 from apps.core.services import permissions
-from apps.org.models import Membership, Unit
+from apps.org.models import Membership, Unit, UnitRole
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 
 
 def _heads_query():
@@ -57,7 +58,12 @@ def eligible_approvers(employee, *, author=None, on_date=None):
                           key=lambda person: (person.full_name, person.pk))
 
     User = get_user_model()
-    admins = (User.objects.filter(roles__permissions__code="org.manage",
+    role_paths = list(UnitRole.objects.filter(role__permissions__code="org.manage")
+                      .values_list("unit__path", flat=True))
+    path_condition = Q()
+    for path in role_paths:
+        path_condition |= Q(memberships__unit__path__startswith=path)
+    admins = (User.objects.filter(Q(roles__permissions__code="org.manage") | path_condition,
                                   state__in=("active", "blocked"))
               .exclude(pk__in=excluded).distinct())
     return sorted(admins, key=lambda person: (person.full_name, person.pk))
@@ -69,12 +75,15 @@ def can_decide(actor, absence):
 
 
 def is_manager_of(actor, employee):
-    """Руководитель или заместитель любого узла, где состоит сотрудник."""
+    """Руководитель или заместитель **того же** узла, где состоит сотрудник (FR-1040)."""
     from apps.org.services import structure
 
     if getattr(actor, "state", None) == "dismissed":
         return False
-    return bool(structure.managed_units(actor) & {unit.id for unit in structure.units_of(employee)})
+    for unit in structure.units_of(employee):
+        if any(person.pk == actor.pk for person in structure.unit_heads(unit.id)):
+            return True
+    return False
 
 
 def can_create_for(actor, employee):

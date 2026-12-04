@@ -2,6 +2,7 @@
 from datetime import date
 
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.core import events
@@ -30,7 +31,8 @@ def _validate_dates(start_date, end_date) -> None:
 
 def _overlap(user_id, start_date, end_date, *, exclude_pk=None):
     query = Absence.objects.filter(user_id=user_id, state__in=(Absence.State.PENDING, Absence.State.APPROVED),
-                                  start_date__lte=end_date, end_date__gte=start_date)
+                                  start_date__lte=end_date, end_date__gte=start_date).filter(
+        Q(legacy_stage__isnull=True) | Q(legacy_stage=Absence.LegacyStage.FINAL))
     if exclude_pk is not None:
         query = query.exclude(pk=exclude_pk)
     if query.exists():
@@ -45,7 +47,7 @@ def _type(type_code):
 
 
 def _audit_after(row):
-    return {"type_code": row.type.code, "start_date": str(row.start_date), "end_date": str(row.end_date),
+    return {"start_date": str(row.start_date), "end_date": str(row.end_date),
             "state": row.state, "version": row.version}
 
 
@@ -86,8 +88,21 @@ def _locked(pk):
     return Absence.objects.select_for_update().get(pk=pk)
 
 
-def _edit_allowed(actor, row):
-    return (actor.pk in (row.user_id, row.author_id) or permissions.has_permission(actor, "org.manage"))
+def _refuse_preliminary(row):
+    if row.legacy_stage == Absence.LegacyStage.PRELIMINARY:
+        raise OrgError("legacy_preliminary", "Предварительная копия старой отметки ещё не готова к правке.")
+
+
+def _can_edit(actor, row):
+    if row.state == Absence.State.PENDING:
+        return actor.pk in (row.user_id, row.author_id)
+    return (actor.pk in (row.user_id, row.author_id)
+            or permissions.has_permission(actor, "org.manage"))
+
+
+def _can_cancel(actor, row):
+    return (actor.pk in (row.user_id, row.author_id)
+            or permissions.has_permission(actor, "org.manage"))
 
 
 def update(actor, absence, *, version, type_code, start_date, end_date, reason="", ip=None):
@@ -102,17 +117,21 @@ def update(actor, absence, *, version, type_code, start_date, end_date, reason="
         row = _locked(absence.pk)
         if row.version != version:
             raise OrgError("stale_version", "Запись изменилась; обновите страницу.")
-        if not _edit_allowed(actor, row):
+        _refuse_preliminary(row)
+        if not _can_edit(actor, row):
             raise OrgError("forbidden", "Нет права изменить отсутствие.")
         if row.state in (Absence.State.REJECTED, Absence.State.CANCELLED):
             raise OrgError("immutable", "Отклонённую или отменённую запись изменить нельзя.")
         _overlap(row.user_id, start_date, end_date, exclude_pk=row.pk)
+        previous_state, previous_requires = row.state, row.type.requires_approval
         pending = kind.requires_approval and (
             row.state == Absence.State.PENDING or row.state == Absence.State.APPROVED)
         row.type, row.start_date, row.end_date, row.reason = kind, start_date, end_date, reason
         row.state = Absence.State.PENDING if pending else Absence.State.APPROVED
         if row.state == Absence.State.PENDING:
             row.approver, row.decided_at, row.decision_comment = None, None, ""
+        elif previous_state != Absence.State.APPROVED or previous_requires:
+            row.approver, row.decided_at, row.decision_comment = None, timezone.now(), ""
         row.version += 1
         row.updated_at = timezone.now()
         row.save(update_fields=["type", "start_date", "end_date", "reason", "state", "approver",
@@ -129,7 +148,8 @@ def cancel(actor, absence, *, version, ip=None):
         row = _locked(absence.pk)
         if row.version != version:
             raise OrgError("stale_version", "Запись изменилась; обновите страницу.")
-        if not _edit_allowed(actor, row):
+        _refuse_preliminary(row)
+        if not _can_cancel(actor, row):
             raise OrgError("forbidden", "Нет права отменить отсутствие.")
         if row.state in (Absence.State.REJECTED, Absence.State.CANCELLED):
             raise OrgError("immutable", "Запись уже закрыта.")
@@ -154,6 +174,7 @@ def decide(actor, absence, *, version, approve, comment="", ip=None):
         row = _locked(absence.pk)
         if row.version != version:
             raise OrgError("stale_version", "Запись изменилась; обновите страницу.")
+        _refuse_preliminary(row)
         if row.state != Absence.State.PENDING:
             raise OrgError("already_decided", "По заявке уже принято решение.")
         if not approvers.can_decide(actor, row):
@@ -172,10 +193,9 @@ def decide(actor, absence, *, version, approve, comment="", ip=None):
 
 
 def resync_pending(user_ids=None):
-    """Пересчитать допустимых согласующих для незавершённых заявок (этап 2: прогрев, без рассылки)."""
-    query = Absence.objects.filter(state=Absence.State.PENDING)
-    count = 0
-    for row in query.only("id", "user_id", "author_id"):
-        approvers.eligible_approvers(row.user, author=row.author)
-        count += 1
-    return count
+    """Подготовка этапа 5: безопасно считает незавершённые заявки без поштучных запросов.
+
+    Рассылка новых согласующих появится вместе с видами уведомлений этапа 5; здесь
+    нельзя создавать N+1 на каждое событие доступа.
+    """
+    return Absence.objects.filter(state=Absence.State.PENDING).count()

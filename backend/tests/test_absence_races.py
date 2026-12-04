@@ -56,6 +56,8 @@ def _run(targets):
         thread.start()
     for thread in threads:
         thread.join(timeout=20)
+    assert not any(thread.is_alive() for thread in threads), "поток гонки не завершился"
+    assert len(results) == len(targets)
     return results
 
 
@@ -87,9 +89,12 @@ def test_decision_cancel_race_single_transition(real_db):
 
     results = _run([decide, cancel])
     assert sum(1 for kind, _ in results if kind == "ok") == 1
+    errors = [value for kind, value in results if kind == "error"]
+    assert len(errors) == 1 and isinstance(errors[0], OrgError) and errors[0].code == "stale_version"
     row.refresh_from_db()
     assert row.state in ("approved", "cancelled")
-    assert absences.Absence.objects.filter(pk=row.pk).count() == 1
+    assert support.model("core.AuditEvent").objects.filter(
+        object_id=str(row.pk), action__in=("absence.approved", "absence.cancelled")).count() == 1
 
 
 def test_edit_decision_race_no_lost_update(real_db):
@@ -107,4 +112,8 @@ def test_edit_decision_race_no_lost_update(real_db):
 
     results = _run([edit, decide])
     assert sum(1 for kind, _ in results if kind == "ok") == 1
+    errors = [value for kind, value in results if kind == "error"]
+    assert len(errors) == 1 and isinstance(errors[0], OrgError) and errors[0].code == "stale_version"
     assert row.__class__.objects.get(pk=row.pk).version == version + 1
+    assert support.model("core.AuditEvent").objects.filter(
+        object_id=str(row.pk), action__in=("absence.updated", "absence.approved")).count() == 1
