@@ -163,3 +163,133 @@ class StaffImport(models.Model):
 
     class Meta:
         default_permissions = ()
+
+
+class AbsenceType(models.Model):
+    """Тип отсутствия: пользовательский или системный (SPEC-025, FR-1037)."""
+
+    code = models.SlugField("код", max_length=32, unique=True)
+    title = models.CharField("название", max_length=64)
+    order = models.PositiveSmallIntegerField("порядок", default=0)
+    active = models.BooleanField("активен", default=True)
+    requires_approval = models.BooleanField("требует согласования", default=False)
+    system = models.BooleanField("системный", default=False)
+    created_at = models.DateTimeField("создан", default=now)
+    updated_at = models.DateTimeField("изменён", default=now)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["order", "pk"]
+        verbose_name = "тип отсутствия"
+        verbose_name_plural = "типы отсутствий"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class AbsenceSettings(models.Model):
+    """Одна строка настроек сроков хранения отсутствий (FR-1053)."""
+
+    reason_retention_months = models.PositiveSmallIntegerField("срок причины, месяцев", default=12)
+    history_retention_months = models.PositiveSmallIntegerField("срок истории, месяцев", default=36)
+    legacy_migrated_at = models.DateTimeField("старые отметки перенесены", null=True, blank=True)
+    updated_at = models.DateTimeField("изменены", default=now)
+    updated_by = models.ForeignKey("core.User", verbose_name="кем изменены", on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="+")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(Value(1), name="org_absencesettings_single_row"),
+            models.CheckConstraint(
+                condition=Q(reason_retention_months__gte=1, reason_retention_months__lte=120),
+                name="org_absencesettings_reason_range"),
+            models.CheckConstraint(
+                condition=Q(history_retention_months__gte=12, history_retention_months__lte=120),
+                name="org_absencesettings_history_range"),
+        ]
+        verbose_name = "настройки отсутствий"
+        verbose_name_plural = "настройки отсутствий"
+
+
+class Absence(models.Model):
+    """Отсутствие сотрудника: заявка, согласование, занятость (SPEC-025, FR-1038…FR-1049)."""
+
+    class State(models.TextChoices):
+        PENDING = "pending", "на согласовании"
+        APPROVED = "approved", "согласовано"
+        REJECTED = "rejected", "отклонено"
+        CANCELLED = "cancelled", "отменено"
+
+    class LegacyStage(models.TextChoices):
+        PRELIMINARY = "preliminary", "предварительная копия"
+        FINAL = "final", "финальная сверка"
+
+    user = models.ForeignKey("core.User", verbose_name="сотрудник", on_delete=models.PROTECT, related_name="absences")
+    type = models.ForeignKey(AbsenceType, verbose_name="тип", on_delete=models.PROTECT, related_name="absences")
+    start_date = models.DateField("начало")
+    end_date = models.DateField("окончание")
+    state = models.CharField("состояние", max_length=16, choices=State.choices, default=State.PENDING)
+    author = models.ForeignKey("core.User", verbose_name="автор", on_delete=models.PROTECT,
+                               null=True, blank=True, related_name="+")
+    reason = models.CharField("причина", max_length=500, blank=True, default="")
+    approver = models.ForeignKey("core.User", verbose_name="согласующий", on_delete=models.SET_NULL,
+                                 null=True, blank=True, related_name="+")
+    decided_at = models.DateTimeField("решено", null=True, blank=True)
+    decision_comment = models.CharField("комментарий решения", max_length=500, blank=True, default="")
+    version = models.PositiveIntegerField("версия", default=1)
+    migrated = models.BooleanField("перенесено", default=False)
+    migrated_from_at = models.DateTimeField("старая отметка", null=True, blank=True)
+    legacy_stage = models.CharField("стадия переноса", max_length=16, choices=LegacyStage.choices,
+                                    null=True, blank=True)
+    release_applied_at = models.DateTimeField("заявки возвращены", null=True, blank=True)
+    release_epoch = models.PositiveIntegerField("эпоха возврата", default=1)
+    release_applied_epoch = models.PositiveIntegerField("эпоха возврата выполнена", null=True, blank=True)
+    created_at = models.DateTimeField("создано", default=now)
+    updated_at = models.DateTimeField("изменено", default=now)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["start_date", "pk"]
+        verbose_name = "отсутствие"
+        verbose_name_plural = "отсутствия"
+        indexes = [
+            models.Index(fields=["user", "start_date", "end_date"], name="org_absence_user_dates"),
+            models.Index(fields=["state", "end_date"], name="org_absence_state_end"),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=Q(end_date__gte=models.F("start_date")),
+                                   name="org_absence_dates_order"),
+            models.CheckConstraint(condition=Q(state__in=("pending", "approved", "rejected", "cancelled")),
+                                   name="org_absence_state"),
+            models.CheckConstraint(
+                condition=Q(legacy_stage__isnull=True) | Q(legacy_stage__in=("preliminary", "final")),
+                name="org_absence_legacy_stage"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: {self.start_date}–{self.end_date}"
+
+
+class AbsenceReleaseTicket(models.Model):
+    """Прогресс возврата заявок конкретной эпохи отсутствия (SPEC-025, FR-1048)."""
+
+    class Outcome(models.TextChoices):
+        RETURNED = "returned", "возвращена"
+        SKIPPED = "skipped", "пропущена"
+
+    absence = models.ForeignKey(Absence, verbose_name="отсутствие", on_delete=models.CASCADE,
+                                related_name="release_tickets")
+    epoch = models.PositiveIntegerField("эпоха")
+    ticket_id = models.PositiveBigIntegerField("заявка")
+    outcome = models.CharField("исход", max_length=16, choices=Outcome.choices)
+    processed_at = models.DateTimeField("обработана", default=now)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["absence", "epoch", "ticket_id"],
+                                    name="org_absencerelease_absence_epoch_ticket_uniq"),
+        ]
+        verbose_name = "возврат заявки"
+        verbose_name_plural = "возвраты заявки"

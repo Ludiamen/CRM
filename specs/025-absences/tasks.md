@@ -1,10 +1,11 @@
 ---
 id: TASKS-025
 вид: задачи
-статус: на-проверке
+статус: утверждён
 версия: 1
 зависит_от: PLAN-025
 основан_на: PLAN-025 sha256:6acc91ae5c30a771fb631975a063f93cbc4f77abc9390bf46396c8d2e8339c01
+подпись: Максим | 2026-12-03T19:29+03:00 | sha256:00db631addb722eff85fd374d4899607b1081215be44b3608f47f251a2c6cad6
 ---
 
 # Задачи среза 025: отсутствия и согласование отпусков
@@ -26,7 +27,7 @@ error или синтаксическая ошибка.
 
 ## Этап 1. Модели, миграции, перенос и сброс
 
-- [ ] T-25001 [code] `apps/org/models.py`: `AbsenceType` (`code` unique,
+- [x] T-25001 [code] `apps/org/models.py`: `AbsenceType` (`code` unique,
   `title`, `order`, `active`, `requires_approval`, `system`, `created_at`,
   `updated_at`), `AbsenceSettings` (pk=1, `reason_retention_months` 1–120
   default 12, `history_retention_months` 12–120 default 36,
@@ -36,7 +37,7 @@ error или синтаксическая ошибка.
   типов и строки настроек.
   `tests/test_absence_models.py::test_types_seeded_and_system_hidden`,
   `::test_settings_defaults_and_ranges` — (FR-1037 / FR-1053).
-- [ ] T-25002 [code] `apps/org/models.py`: `Absence` (user PROTECT, type
+- [x] T-25002 [code] `apps/org/models.py`: `Absence` (user PROTECT, type
   PROTECT, `start_date`, `end_date`, `state` pending/approved/rejected/
   cancelled, author PROTECT null, reason 500, approver SET_NULL null,
   `decided_at`, `decision_comment` 500, `version` default 1, `migrated`,
@@ -50,7 +51,7 @@ error или синтаксическая ошибка.
   `tests/test_absence_models.py::test_absence_dates_and_state_constraints`,
   `::test_release_ticket_unique`,
   `::test_absence_author_nullable_only_for_legacy` — (FR-1038 / FR-1039).
-- [ ] T-25003 [code] `apps/org/migrations/0003_absences.py`: RunPython
+- [x] T-25003 [code] `apps/org/migrations/0003_absences.py`: RunPython
   переноса `core.User.unavailable_*` по FR-1049 — `legacy_stage`
   `preliminary`, `created_at` из `unavailable_at` или момент миграции,
   пустой автор допустим, разбиение 366, маркер `legacy_migrated_at`,
@@ -61,14 +62,14 @@ error или синтаксическая ошибка.
   `::test_archive_past_end_and_split_366`,
   `::test_repeat_uses_marker_without_duplicates`,
   `::test_clean_database_graph` — (FR-1049 / NFR-797).
-- [ ] T-25004 [code] `tests/test_absence_migration.py` — только проверки
+- [x] T-25004 [code] `tests/test_absence_migration.py` — только проверки
   этапа 1 для `org 0003`: preliminary-записи, `legacy_stage`,
   `legacy_migrated_at`, граф до `core 0020`. Файл миграции `core 0021` и
   тесты сверки в этом этапе **не создаются**: они появляются в T-25033
   этапа 3 и не должны применяться ранним тестовым раннером.
   `tests/test_absence_migration.py::test_preliminary_marked_and_marker`,
   `::test_no_core_0021_before_cutover` — (FR-1049 / NFR-797).
-- [ ] T-25005 [code] `apps/org/stand.py`: удаление
+- [x] T-25005 [code] `apps/org/stand.py`: удаление
   `AbsenceReleaseTicket`, `Absence`, `AbsenceType`, `AbsenceSettings` и
   повторное создание типов/настроек; `apps/org/audit_labels.py` — действия
   и подписи отсутствий; `apps/org/extensions.py` — регистрация

@@ -15,6 +15,10 @@ ACTIONS = dict([
     ("staff_import.completed", "Загрузка сотрудников выполнена"),
     ("calendar.settings_changed", "Настройки календаря изменены"), ("calendar.year_loaded", "Год календаря загружен"),
     ("calendar.day_changed", "День календаря изменён"),
+    ("absence.created", "Отсутствие создано"), ("absence.updated", "Отсутствие изменено"),
+    ("absence.cancelled", "Отсутствие отменено"), ("absence.approved", "Отсутствие согласовано"),
+    ("absence.rejected", "Отсутствие отклонено"), ("absence.migrated", "Старые отметки перенесены"),
+    ("absence.purged", "Срок хранения отсутствий истёк"),
 ])
 FIELDS = dict([
     ("kind", "вид"), ("description", "описание"), ("parent", "вышестоящий узел"),
@@ -31,8 +35,13 @@ FIELDS = dict([
     ("holidays_on_weekdays", "праздники в будние дни"), ("moved_days_off", "перенесённые выходные"),
     ("moved_workdays", "перенесённые рабочие дни"), ("short_days", "сокращённые дни"),
     ("work_days", "рабочих дней в году"),
+    ("type", "тип"), ("type_code", "код типа"), ("start_date", "начало"), ("end_date", "окончание"),
+    ("state", "состояние"), ("version", "версия"), ("migrated", "перенесено"),
+    ("legacy_stage", "стадия переноса"), ("count", "количество"),
 ])
-OBJECT_TYPES = dict([("unit", "узел"), ("staff_import", "загрузка"), ("calendar", "календарь")])
+OBJECT_TYPES = dict([("unit", "узел"), ("staff_import", "загрузка"), ("calendar", "календарь"),
+                     ("absence", "отсутствие"), ("absence_type", "тип отсутствия"),
+                     ("absence_settings", "настройки отсутствий")])
 VALUES = {
     "kind": dict([
         ("", "обычный день"), ("department", "отдел"), ("team", "команда"), ("holiday", "праздник"), ("day_off", "перенесённый выходной"),
@@ -42,7 +51,8 @@ VALUES = {
     "mark": dict([("head", "руководитель"), ("deputy", "заместитель")]),
     "reason": dict([("manual", "вручную"), ("transfer", "перевод"), ("dismissal", "увольнение")]),
     "result": dict([("clean", "чисто"), ("quarantine", "карантин")]),
-    "state": dict([("dismissed", "уволен")]),
+    "state": dict([("dismissed", "уволен"), ("pending", "на согласовании"), ("approved", "согласовано"),
+                   ("rejected", "отклонено"), ("cancelled", "отменено")]),
     # дополнение 62: в событии — целые 0…6, ключи — строки
     "work_weekdays": dict([("0", "Пн"), ("1", "Вт"), ("2", "Ср"), ("3", "Чт"), ("4", "Пт"), ("5", "Сб"), ("6", "Вс")]),
 }

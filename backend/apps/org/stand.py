@@ -7,18 +7,35 @@
 """
 from django.db import connections, transaction
 
-from apps.org.models import CalendarUpload, CalendarYear, Membership, SpecialDay, StaffImport, Unit, UnitRole, WorkCalendar
+from apps.org.models import (Absence, AbsenceReleaseTicket, AbsenceSettings, AbsenceType, CalendarUpload, CalendarYear,
+                             Membership, SpecialDay, StaffImport, Unit, UnitRole, WorkCalendar)
 from apps.org.services import calendar
 
 # Исходные значения корня — как в миграции данных `0002_initial_data` (имя модуля начинается с цифры)
 ROOT_NAME = "ИТ-отдел"
 ROOT_NAME_KEY = "ит-отдел"
 
+ABSENCE_TYPES = [
+    ("vacation", "Ежегодный отпуск", 10, True, False),
+    ("business_trip", "Командировка", 20, True, False),
+    ("sick_leave", "Больничный", 30, False, False),
+    ("unpaid_leave", "Отгул за свой счёт", 40, False, False),
+    ("unavailable", "Недоступность", 90, False, True),
+]
+
 
 def stand_reset() -> None:
     """Стирает данные `org` до исходных; идёт под владельцем схемы (алиас `migrate`), если он настроен."""
     db = "migrate" if "migrate" in connections.databases else "default"
     with transaction.atomic(using=db):
+        AbsenceReleaseTicket.objects.using(db).all().delete()
+        Absence.objects.using(db).all().delete()
+        AbsenceType.objects.using(db).all().delete()
+        AbsenceSettings.objects.using(db).all().delete()
+        for code, title, order, requires_approval, system in ABSENCE_TYPES:
+            AbsenceType.objects.using(db).create(code=code, title=title, order=order,
+                                                 requires_approval=requires_approval, system=system)
+        AbsenceSettings.objects.using(db).create()
         Membership.objects.using(db).all().delete()
         UnitRole.objects.using(db).all().delete()
         for model in (CalendarYear, SpecialDay, CalendarUpload, StaffImport):
