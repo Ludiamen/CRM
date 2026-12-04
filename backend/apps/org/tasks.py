@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from django.db.models import F, Q
+from django.db import transaction
 from django.utils import timezone
 
 from apps.org.models import CalendarUpload, StaffImport
@@ -56,9 +57,13 @@ def purge_reasons() -> int:
     settings = AbsenceSettings.objects.get(pk=1)
     today = timezone.localdate()
     total = 0
-    for row in Absence.objects.filter(end_date__lt=today).exclude(reason="", decision_comment="").iterator(chunk_size=500):
-        if _due(row.end_date, settings.reason_retention_months) <= today:
-            Absence.objects.filter(pk=row.pk).update(reason="", decision_comment="")
+    ids = Absence.objects.filter(end_date__lt=today).exclude(reason="", decision_comment="").values_list("pk", flat=True)
+    for pk in ids.iterator(chunk_size=500):
+        with transaction.atomic():
+            row = Absence.objects.select_for_update().get(pk=pk)
+            if row.end_date >= today or _due(row.end_date, settings.reason_retention_months) > today:
+                continue
+            Absence.objects.filter(pk=pk).update(reason="", decision_comment="")
             total += 1
     if total:
         audit.record("absence.purged", actor=None, object_type="absence", after={"count": total})
@@ -73,8 +78,12 @@ def purge_history() -> int:
     settings = AbsenceSettings.objects.get(pk=1)
     today = timezone.localdate()
     total = 0
-    for row in Absence.objects.filter(end_date__lt=today).iterator(chunk_size=500):
-        if _due(row.end_date, settings.history_retention_months) <= today:
+    ids = Absence.objects.filter(end_date__lt=today).values_list("pk", flat=True)
+    for pk in ids.iterator(chunk_size=500):
+        with transaction.atomic():
+            row = Absence.objects.select_for_update().get(pk=pk)
+            if row.end_date >= today or _due(row.end_date, settings.history_retention_months) > today:
+                continue
             row.delete()
             total += 1
     if total:

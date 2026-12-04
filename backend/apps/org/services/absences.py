@@ -260,11 +260,16 @@ def cancel(actor, absence, *, version, ip=None):
         audit.record("absence.cancelled", actor=actor, object_type="absence", object_id=row.pk,
                      after=_audit_after(row), ip=ip)
         _publish("org.absence_cancelled", row, actor)
-        recipients = [person.pk for person in approvers.eligible_approvers(row.user, author=row.author)]
-        if row.approver_id:
-            recipients.append(row.approver_id)
+        if row.type.requires_approval or row.approver_id:
+            recipients = [person.pk for person in approvers.eligible_approvers(row.user, author=row.author)]
+            if row.approver_id:
+                recipients.append(row.approver_id)
+        else:
+            recipients = []
         if actor.pk != row.user_id:
             recipients.append(row.user_id)
+        if row.author_id and actor.pk != row.author_id:
+            recipients.append(row.author_id)
         transaction.on_commit(lambda: _notify("cancelled", row, recipients))
         transaction.on_commit(lambda pk=row.pk: reset_activation(pk))
     return row
@@ -310,11 +315,12 @@ def resync_pending(user_ids=None):
     total, last = 0, 0
     while True:
         chunk = list(Absence.objects.filter(state=Absence.State.PENDING, pk__gt=last)
-                     .order_by("pk")[:200])
+                     .order_by("pk").only("pk", "version", "user_id", "author_id")[:200])
         if not chunk:
             return total
+        index = approvers._index()
         for row in chunk:
-            recipients = [person.pk for person in approvers.eligible_approvers(row.user, author=row.author)]
+            recipients = [item["pk"] for item in approvers._eligible(index, row.user_id, row.author_id)]
             _notify("requested", row, recipients)
         total += len(chunk)
         last = chunk[-1].pk

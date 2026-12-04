@@ -20,6 +20,8 @@ def _still_relevant(user_id, object_ref):
     row = Absence.objects.filter(pk=pk).first()
     if row is None:
         return False
+    if suffix == "cancelled" and user_id in (row.user_id, row.author_id, row.approver_id):
+        return True
     if suffix != "cancelled" and row.version != version:
         return False
     from django.contrib.auth import get_user_model
@@ -37,21 +39,25 @@ def _external_text(object_ref):
             "cancelled": "Заявка отменена"}.get(suffix, "Отсутствие")
 
 
+def _available(user):
+    return getattr(user, "state", "") in ("active", "blocked")
+
+
 def notification_kinds() -> list[NotificationKind]:
     return [
         NotificationKind(code="org.absence_requested", title="Заявка на отсутствие", module="Отсутствия",
-                         events=(), order=280, still_relevant=_still_relevant, external_text="Заявка на отсутствие",
+                         events=(), order=280, still_relevant=_still_relevant, available=_available, external_text="Заявка на отсутствие",
                          external_text_of=_external_text, default_channels=("portal",)),
         NotificationKind(code="org.absence_created", title="Отсутствие создано", module="Отсутствия",
-                         events=(), order=281, still_relevant=_still_relevant, external_text="Заявка на отсутствие",
+                         events=(), order=281, still_relevant=_still_relevant, available=_available, external_text="Заявка на отсутствие",
                          external_text_of=_external_text, default_channels=("portal",)),
         NotificationKind(code="org.absence_decided", title="Решение по отсутствию", module="Отсутствия",
-                         events=(), order=282, still_relevant=_still_relevant, external_text="Решение по заявке",
+                         events=(), order=282, still_relevant=_still_relevant, available=_available, external_text="Решение по заявке",
                          external_text_of=_external_text, default_channels=("portal",)),
         NotificationKind(code="org.absence_changed", title="Отсутствие изменено", module="Отсутствия",
-                         events=(), order=283, still_relevant=_still_relevant, external_text="Заявка изменена",
+                         events=(), order=283, still_relevant=_still_relevant, available=_available, external_text="Заявка изменена",
                          external_text_of=_external_text, default_channels=("portal",)),
         NotificationKind(code="org.absence_cancelled", title="Отсутствие отменено", module="Отсутствия",
-                         events=(), order=284, still_relevant=_still_relevant, external_text="Заявка отменена",
+                         events=(), order=284, still_relevant=_still_relevant, available=_available, external_text="Заявка отменена",
                          external_text_of=_external_text, default_channels=("portal",)),
     ]
