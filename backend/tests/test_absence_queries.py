@@ -33,4 +33,4 @@ def test_scope_queries_do_not_grow_with_rows():
     _rows(employee, 20)
     with CaptureQueriesContext(connection) as large:
         absence_visibility.visible_ids(viewer)
-    assert len(small) == len(large)
+    assert len(small) == len(large) <= 6

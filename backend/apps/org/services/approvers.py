@@ -33,7 +33,8 @@ def _index():
     for person in admin_users:
         users_by_id[person.pk] = person
     for row in memberships:
-        units_by_user.setdefault(row.user_id, []).append({"pk": row.unit_id, "path": row.unit.path})
+        units_by_user.setdefault(row.user_id, []).append(
+            {"pk": row.unit_id, "path": row.unit.path, "mark": row.mark})
         if row.mark in ("head", "deputy") and row.user.state != "dismissed":
             heads_by_unit.setdefault(row.unit_id, []).append(row.user_id)
     return units_by_user, heads_by_unit, admins, users_by_id
