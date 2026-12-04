@@ -295,21 +295,21 @@ error или синтаксическая ошибка.
 
 ## Этап 6. Браузеры, полный прогон, приёмка
 
-- [ ] T-25029 [code] `backend/tests/e2e/test_t25_absences.py`: 6 сценариев
+- [x] T-25029 [code] `backend/tests/e2e/test_t25_absences.py`: 6 сценариев
   (отпуск и согласование; больничный; создание руководителем и уход выше;
   отказ; CSV; 360 px) для Chromium, Firefox, Edge, Яндекс Браузера;
   `crm-work/slice025/browser/run-t25.sh`.
   `tests/e2e/test_t25_absences.py` — (P1…P16, P21, P24 для
   браузерных сценариев; P13/P18/P20/P25 остаются серверными,
   миграционными и нагрузочными проверками из плана; FR-1052 / NFR-798).
-- [ ] T-25030 [arch] Полный прогон:
+- [x] T-25030 [arch] Полный прогон:
   `systemd-run --user --unit=crm-full-025` с
   `crm-work/slice025/full.{status,log,exit}`, общий lock
   `crm-work/slice025/test.lock`; разбор падений, остановка при
   неожиданной регрессии — (NFR-792…799).
-- [ ] T-25031 [arch] Черновик `specs/025-absences/acceptance.md`:
+- [x] T-25031 [arch] Черновик `specs/025-absences/acceptance.md`:
   таблица FR → T → тест → пункт приёмки, ограничения, стенд, браузеры,
   полный прогон — (все FR/NFR).
-- [ ] T-25032 [arch] Независимое ревью приёмки
+- [x] T-25032 [arch] Независимое ревью приёмки
   `docs/reviews/ACCEPT-025.md`; закрытие находок; передача владельцу —
   (все FR/NFR).
