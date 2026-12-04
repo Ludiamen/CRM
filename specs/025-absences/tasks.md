@@ -139,7 +139,7 @@ error или синтаксическая ошибка.
 
 ## Этап 3. Занятость, возврат заявок, календарь, cutover
 
-- [ ] T-25013 [code] `apps/org/services/availability.py`:
+- [x] T-25013 [code] `apps/org/services/availability.py`:
   `is_unavailable`, `unavailable_ids` (один запрос, approved и дата
   покрыта), `busy_ranges` (московские полуоткрытые интервалы, обрезка
   окна, один запрос); `preliminary` игнорируются.
@@ -147,12 +147,12 @@ error или синтаксическая ошибка.
   `::test_approved_covers_inclusive_dates`,
   `::test_unavailable_ids_one_query`,
   `::test_busy_ranges_clip_window` — (FR-1048 / NFR-793).
-- [ ] T-25014 [code] `apps/calendar/services/availability.py`:
+- [x] T-25014 [code] `apps/calendar/services/availability.py`:
   заменить чтение `unavailable_until` на `busy_ranges`; приватность —
   без типа/причины. `tests/test_calendar_planner.py` обновить:
   `::test_unavailable_day_is_busy_without_reason`,
   `::test_absence_busy_and_event_merge` — (FR-1048 / SPEC-016).
-- [ ] T-25015 [code] `apps/servicedesk/services/distribution.py`:
+- [x] T-25015 [code] `apps/servicedesk/services/distribution.py`:
   `return_ticket_from` (ожидаемый ответственный после захвата),
   `release_for_user(user_id, until, *, epoch, absence_id, progress)` —
   одна заявка одна транзакция, `QueueRule` не удерживается между
@@ -164,7 +164,7 @@ error или синтаксическая ошибка.
   `tests/test_sd_012_distribution.py::test_release_skips_reassigned_ticket`,
   `::test_release_two_tickets_no_queue_rule_deadlock`,
   `::test_absence_event_does_not_double_release` — (FR-1048 / NFR-794).
-- [ ] T-25016 [code] `apps/org/services/absences.py`:
+- [x] T-25016 [code] `apps/org/services/absences.py`:
   `apply_activation`/`reset_activation` с `release_epoch`,
   `AbsenceReleaseTicket` и условным маркером; публикация
   `availability.changed` с `user_id`, `until`, `source="absence"`,
@@ -176,7 +176,7 @@ error или синтаксическая ошибка.
   `::test_cron_catches_up_missed_start`,
   `tests/test_absence_service.py::test_availability_event_payload` —
   (FR-1048 / NFR-794).
-- [ ] T-25017 [code] Cutover runtime: убрать формы/POST и настоящую службу
+- [x] T-25017 [code] Cutover runtime: убрать формы/POST и настоящую службу
   `core.services.accounts.set_availability`; удалить `org.services.availability.set_for_head`;
   удалить четыре поля из `core.models.User` (`apps/core/models/accounts.py:48-52`);
   убрать URL-регистрации и исходные шаблоны старых форм
@@ -190,7 +190,7 @@ error или синтаксическая ошибка.
   Применить T-25033 (`core 0021`) со сверкой. Ворота этапа не зелёные —
   дальше не идти. `tests/test_absence_migration.py::test_runtime_fields_absent`,
   `::test_old_post_removed` — (FR-1049 / NFR-797).
-- [ ] T-25033 [code] `apps/core/migrations/0021_remove_unavailability.py`:
+- [x] T-25033 [code] `apps/core/migrations/0021_remove_unavailability.py`:
   зависимости `{core 0020, org 0003}`; RunPython финальной сверки legacy —
   удалить все `legacy_stage="preliminary"` пользователя, создать финальные
   записи по актуальному `User` (или ни одной), затем RemoveField четырёх
