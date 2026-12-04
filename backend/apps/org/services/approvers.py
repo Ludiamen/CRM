@@ -69,12 +69,13 @@ def _eligible(index, employee_id, author_id):
 
 
 def eligible_approvers(employee, *, author=None, on_date=None):
-    """Список допустимых согласующих (упрощённые объекты с `pk`); пустой — решать некому."""
-    index = _index()
-    ids = _eligible(index, employee.pk, getattr(author, "pk", None))
-    users_by_id = index[3]
-    return sorted([users_by_id[row["pk"]] for row in ids if row["pk"] in users_by_id],
-                  key=lambda person: (person.full_name, person.pk))
+    """Список допустимых согласующих (упрощённые объекты с `pk`); пустой — решать некому.
+
+    Идёт через общий обход получателей в режиме совместимости 025
+    (`allowed_states=None`: приглашённые и заблокированные допустимы, уволенные нет).
+    """
+    rows = eligible_with_basis(employee, author=author, allowed_states=None)
+    return [row["user"] for row in rows]
 
 
 def can_decide(actor, absence):
@@ -106,3 +107,101 @@ def resync_many(pending):
     for _pk, user_id, author_id in pending:
         _eligible(index, user_id, author_id)
     return len(pending)
+
+
+# --- получатели рабочего отчёта (SPEC-026, FR-1061) -------------------------------------------
+#
+# Отдельный индекс и обход, чтобы не менять наблюдаемое поведение `eligible_approvers` 025:
+# политика `allowed_states` применяется внутри каждого уровня до проверки пустоты.
+
+_BASIS_RANK = {"head": 0, "deputy": 1, "manage": 2}
+
+
+def _recipient_index(allowed_states):
+    if allowed_states is None:
+        allowed_states = ("active", "blocked", "invited")
+    memberships = list(Membership.objects.select_related("user", "unit"))
+    admin_users = [person for person in _admin_users() if person.state in allowed_states]
+    users_by_id = {row.user_id: row.user for row in memberships}
+    units_by_user: dict[int, list[dict]] = {}
+    heads_by_unit: dict[int, list[tuple[int, str, int]]] = {}
+    paths: dict[int, str] = {}
+    for row in memberships:
+        users_by_id[row.user_id] = row.user
+        paths[row.unit_id] = row.unit.path
+        units_by_user.setdefault(row.user_id, []).append(
+            {"pk": row.unit_id, "path": row.unit.path, "mark": row.mark})
+        if row.mark in ("head", "deputy") and row.user.state in allowed_states:
+            basis = "head" if row.mark == "head" else "deputy"
+            heads_by_unit.setdefault(row.unit_id, []).append((row.user_id, basis, row.unit_id))
+    for person in admin_users:
+        users_by_id[person.pk] = person
+    return units_by_user, heads_by_unit, paths, admin_users, users_by_id
+
+
+def _pick_basis(rows, paths, excluded):
+    best: dict[int, tuple] = {}
+    for user_id, basis, unit_id in rows:
+        if user_id in excluded:
+            continue
+        key = (_BASIS_RANK[basis], paths.get(unit_id, ""))
+        if user_id not in best or key < best[user_id][0]:
+            best[user_id] = (key, basis, unit_id)
+    return best
+
+
+def _eligible_with_basis(index, employee_id, author_id):
+    units_by_user, heads_by_unit, paths, admin_users, _users = index
+    excluded = {employee_id}
+    if author_id is not None:
+        excluded.add(author_id)
+    units = units_by_user.get(employee_id, [])
+
+    def direct():
+        rows = []
+        for unit in units:
+            rows.extend(heads_by_unit.get(unit["pk"], []))
+        return _pick_basis(rows, paths, excluded)
+
+    chosen = direct()
+    if chosen:
+        return chosen
+
+    for distance in range(1, 100):
+        rows = []
+        for unit in units:
+            chain = [int(part) for part in unit["path"].split("/") if part]
+            if distance < len(chain):
+                rows.extend(heads_by_unit.get(chain[-1 - distance], []))
+        chosen = _pick_basis(rows, paths, excluded)
+        if chosen:
+            return chosen
+
+    return {person.pk: ((_BASIS_RANK["manage"], ""), "manage", None)
+            for person in admin_users if person.pk not in excluded}
+
+
+def eligible_with_basis(employee, *, author=None, allowed_states=("active", "blocked")):
+    """Получатели отчёта: пользователь, основание и узел; политика состояний — внутри уровней."""
+    index = _recipient_index(None if allowed_states is None else frozenset(allowed_states))
+    chosen = _eligible_with_basis(index, employee.pk, getattr(author, "pk", None))
+    users_by_id = index[4]
+    rows = [
+        {"user": users_by_id[user_id], "basis": basis, "unit_id": unit_id}
+        for user_id, (_key, basis, unit_id) in chosen.items() if user_id in users_by_id
+    ]
+    return sorted(rows, key=lambda row: (row["user"].full_name, row["user"].pk))
+
+
+def eligible_with_basis_many(employee_ids, *, allowed_states=("active", "blocked")):
+    """То же для набора сотрудников одним индексом: `{employee_id: [получатели]}`."""
+    index = _recipient_index(None if allowed_states is None else frozenset(allowed_states))
+    users_by_id = index[4]
+    result = {}
+    for employee_id in {int(pk) for pk in employee_ids}:
+        chosen = _eligible_with_basis(index, employee_id, None)
+        result[employee_id] = sorted(
+            [{"user": users_by_id[user_id], "basis": basis, "unit_id": unit_id}
+             for user_id, (_key, basis, unit_id) in chosen.items() if user_id in users_by_id],
+            key=lambda row: (row["user"].full_name, row["user"].pk))
+    return result
