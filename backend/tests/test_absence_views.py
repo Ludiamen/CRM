@@ -82,8 +82,10 @@ def test_360_assets_and_no_native_date():
     employee, _ = _org()
     client = _login(support.make_client(), employee)
     body = client.get("/absences/").content.decode()
-    assert "org/absences.css" in body
-    assert 'type="date"' not in client.get("/absences/new/").content.decode()
+    assert "org/absences.css" in body and "table-responsive" in body
+    form = client.get("/absences/new/").content.decode()
+    assert 'type="date"' not in form
+    assert "data-datefield" in form and "Выбрать дату" in form
 
 
 def test_admin_not_approver_does_not_read_pending():

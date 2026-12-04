@@ -50,13 +50,23 @@ def index(request):
         query = query.filter(state=state)
     unit_id = request.GET.get("unit", "")
     if unit_id:
-        query = query.filter(user__memberships__unit_id=unit_id).distinct()
+        try:
+            query = query.filter(user__memberships__unit_id=int(unit_id)).distinct()
+        except ValueError:
+            query = query.none()
     if request.GET.get("only_absent") == "1":
         query = query.filter(state=Absence.State.APPROVED)
-    page = max(int(request.GET.get("page", "1") or 1), 1)
+    try:
+        page = max(int(request.GET.get("page", "1") or 1), 1)
+    except ValueError:
+        page = 1
     total = query.count()
     rows = list(query.order_by("start_date", "pk")[(page - 1) * 200:page * 200])
+    from urllib.parse import urlencode
+
+    params = {key: request.GET.get(key, "") for key in ("period", "date", "type", "state", "unit", "only_absent")}
     return render_page(request, "org/absences/index.html", {
+        "query_suffix": urlencode({key: value for key, value in params.items() if value}),
         "rows": rows, "types": AbsenceType.objects.filter(active=True).order_by("order"),
         "units": Unit.objects.order_by("path"), "period": period, "anchor": anchor,
         "date_field": PortalDateInput().render("date", anchor, attrs={"id": "id_absence_date"}),

@@ -32,7 +32,7 @@
 </table>
 </div>
 <p class="small text-muted">Показано {{ rows|length }} из {{ total }}.</p>
-{% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?period={{ period }}&date={{ anchor|date:"d.m.Y" }}&page={{ page|add:"-1" }}">Назад</a>{% endif %}
-{% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="?period={{ period }}&date={{ anchor|date:"d.m.Y" }}&page={{ page|add:"1" }}">Дальше</a>{% endif %}
+{% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?{{ query_suffix }}&page={{ page|add:"-1" }}">Назад</a>{% endif %}
+{% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="?{{ query_suffix }}&page={{ page|add:"1" }}">Дальше</a>{% endif %}
 </div>
 {% endblock %}

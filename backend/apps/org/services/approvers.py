@@ -5,32 +5,39 @@
 держатели `org.manage` (личные роли и роли узлов-предков).
 """
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 
 from apps.core.services import permissions
 from apps.org.models import Membership, UnitRole
 
 
-def _index():
-    """Одно чтение членств, ролей узлов и личных админов; дальше всё в памяти."""
-    memberships = list(Membership.objects.select_related("user", "unit"))
-    role_paths = list(UnitRole.objects.filter(role__permissions__code="org.manage")
-                      .values_list("unit__path", flat=True))
-    personal = list(get_user_model().objects.filter(
-        roles__permissions__code="org.manage", state__in=("active", "blocked"))
-        .only("pk", "full_name", "state"))
+def _admin_users():
+    from django.db.models import Exists, OuterRef
 
+    unit_role = UnitRole.objects.filter(
+        role__permissions__code="org.manage",
+        unit__path__startswith=OuterRef("unit__path"),
+    )
+    members = Membership.objects.filter(Exists(unit_role))
+    return get_user_model().objects.filter(
+        Q(roles__permissions__code="org.manage") | Q(memberships__in=members),
+        state__in=("active", "blocked")).distinct()
+
+
+def _index():
+    """Членства и держатели org.manage двумя запросами; дальше всё в памяти."""
+    memberships = list(Membership.objects.select_related("user", "unit"))
+    admin_users = list(_admin_users())
     units_by_user: dict[int, list[dict]] = {}
     heads_by_unit: dict[int, list] = {}
-    admins: set[int] = {person.pk for person in personal}
+    admins = {person.pk for person in admin_users}
     users_by_id = {row.user_id: row.user for row in memberships}
-    for person in personal:
+    for person in admin_users:
         users_by_id[person.pk] = person
     for row in memberships:
         units_by_user.setdefault(row.user_id, []).append({"pk": row.unit_id, "path": row.unit.path})
         if row.mark in ("head", "deputy") and row.user.state != "dismissed":
             heads_by_unit.setdefault(row.unit_id, []).append(row.user_id)
-        if any(row.unit.path.startswith(path) for path in role_paths) and row.user.state != "dismissed":
-            admins.add(row.user_id)
     return units_by_user, heads_by_unit, admins, users_by_id
 
 
