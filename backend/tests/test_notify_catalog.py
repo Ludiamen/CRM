@@ -128,16 +128,16 @@ TABLE = [
     ("groups.removed", "Исключение из группы", "Группы", 273, False, ("portal",), (),
      "Вас исключили из группы"),
     # пять видов отсутствий (срез 025): order 280–284, только портал
-    ("org.absence_requested", "Заявка на отсутствие", "Отсутствия", 280, False, ("portal",), (),
-     "Заявка на отсутствие"),
-    ("org.absence_created", "Отсутствие создано", "Отсутствия", 281, False, ("portal",), (),
-     "Заявка на отсутствие"),
-    ("org.absence_decided", "Решение по отсутствию", "Отсутствия", 282, False, ("portal",), (),
-     "Решение по заявке"),
-    ("org.absence_changed", "Отсутствие изменено", "Отсутствия", 283, False, ("portal",), (),
-     "Заявка изменена"),
-    ("org.absence_cancelled", "Отсутствие отменено", "Отсутствия", 284, False, ("portal",), (),
-     "Заявка отменена"),
+    ("org.absence_requested", "Заявка на отсутствие", "Отсутствия", 280, False, ("portal",),
+     ("org.absence_requested",), "Заявка на отсутствие"),
+    ("org.absence_created", "Отсутствие создано", "Отсутствия", 281, False, ("portal",),
+     ("org.absence_created",), "Заявка на отсутствие"),
+    ("org.absence_decided", "Решение по отсутствию", "Отсутствия", 282, False, ("portal",),
+     ("org.absence_decided",), "Решение по заявке"),
+    ("org.absence_changed", "Отсутствие изменено", "Отсутствия", 283, False, ("portal",),
+     ("org.absence_changed",), "Заявка изменена"),
+    ("org.absence_cancelled", "Отсутствие отменено", "Отсутствия", 284, False, ("portal",),
+     ("org.absence_cancelled",), "Заявка отменена"),
 ]
 MANDATORY_CODES = {row[0] for row in TABLE if row[4]}
 
@@ -257,7 +257,7 @@ def test_kind_has_code_title_module_default_channels_mandatory_and_order():
     extensions = _ext()
     names = [field.name for field in dataclasses.fields(extensions.NotificationKind)]
     assert names == ["code", "title", "module", "events", "build", "external_text", "default_channels", "mandatory",
-                     "available", "still_relevant", "order", "coalesce", "external_text_of", "channels", "coalesce_text"]
+                     "available", "still_relevant", "order", "coalesce", "external_text_of", "channels", "coalesce_text", "once"]
     bare = extensions.NotificationKind(code="t.bare", title="Голый", module="Тест")
     assert bare.events == ()
     assert bare.build("any.event", {}) == []

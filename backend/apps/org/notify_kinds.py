@@ -1,4 +1,6 @@
 """Виды уведомлений отсутствий (SPEC-025, FR-1050, NFR-796)."""
+from django.contrib.auth import get_user_model
+
 from apps.core.extensions import Draft, NotificationKind
 
 EVENTS = {
@@ -28,8 +30,15 @@ def _still_relevant(user_id, object_ref):
     row = Absence.objects.filter(pk=pk).first()
     if row is None:
         return False
-    if suffix == "cancelled" and user_id in (row.user_id, row.author_id, row.approver_id):
-        return True
+    if suffix == "cancelled":
+        from apps.org.services import approvers
+
+        user = get_user_model().objects.filter(pk=user_id).first()
+        if user_id in (row.user_id, row.author_id, row.approver_id):
+            return True
+        if user is not None and any(person.pk == user_id for person in
+                                    approvers.eligible_approvers(row.user, author=row.author)):
+            return True
     if suffix != "cancelled" and row.version != version:
         return False
     from django.contrib.auth import get_user_model
@@ -65,7 +74,7 @@ def notification_kinds() -> list[NotificationKind]:
     return [
         NotificationKind(code=f"org.absence_{suffix}", title=title, module="Отсутствия",
                          events=(event,), order=280 + index, still_relevant=_still_relevant,
-                         available=_available, build=_build(suffix), coalesce=True,
+                         available=_available, build=_build(suffix), once=True,
                          external_text=_external_text_by_suffix(suffix), external_text_of=_external_text, default_channels=("portal",))
         for index, (suffix, event, title) in enumerate((
             ("requested", EVENTS["requested"], "Заявка на отсутствие"),

@@ -177,6 +177,7 @@ class NotificationKind:
     external_text_of: Callable[[str], str] | None = None
     channels: tuple[str, ...] | None = None
     coalesce_text: Callable[[int, str, datetime], str] | None = None
+    once: bool = False
 
 
 @dataclass(frozen=True)

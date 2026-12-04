@@ -48,7 +48,8 @@ def on_event(name: str, **data) -> list[int]:
     """Номера созданных `Notification` для события `name`; события без видов — `[]`."""
     created: list[int] = []
     for kind in kinds.for_event(name):
-        created.extend(create(kind.code, kind.build(name, data)))
+        maker = create_once if kind.once else create
+        created.extend(maker(kind.code, kind.build(name, data)))
     return created
 
 
