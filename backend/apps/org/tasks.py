@@ -63,6 +63,8 @@ def purge_reasons() -> int:
             row = Absence.objects.select_for_update().filter(pk=pk).first()
             if row is None or row.end_date >= today or _due(row.end_date, settings.reason_retention_months) > today:
                 continue
+            if not row.reason and not row.decision_comment:
+                continue
             total += Absence.objects.filter(pk=pk).update(reason="", decision_comment="")
     if total:
         audit.record("absence.purged", actor=None, object_type="absence", after={"count": total})
@@ -83,8 +85,8 @@ def purge_history() -> int:
             row = Absence.objects.select_for_update().filter(pk=pk).first()
             if row is None or row.end_date >= today or _due(row.end_date, settings.history_retention_months) > today:
                 continue
-            deleted, _ = row.delete()
-            total += deleted
+            row.delete()
+            total += 1
     if total:
         audit.record("absence.purged", actor=None, object_type="absence", after={"count": total})
     return total

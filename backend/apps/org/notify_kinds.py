@@ -41,8 +41,6 @@ def _still_relevant(user_id, object_ref):
             return True
     if suffix != "cancelled" and row.version != version:
         return False
-    from django.contrib.auth import get_user_model
-
     from apps.org.services import absence_visibility
 
     user = get_user_model().objects.filter(pk=user_id).first()

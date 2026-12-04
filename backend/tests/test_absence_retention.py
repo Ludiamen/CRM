@@ -27,8 +27,10 @@ def test_purge_reasons_and_history_are_idempotent():
     settings = AbsenceSettings.objects.get(pk=1)
     settings.reason_retention_months, settings.history_retention_months = 12, 36
     settings.save(update_fields=["reason_retention_months", "history_retention_months"])
-    assert purge_reasons() >= 1
+    assert purge_reasons() == 1
+    assert purge_reasons() == 0
     row.refresh_from_db()
     assert row.reason == "" and row.decision_comment == ""
-    assert purge_history() >= 1
+    assert purge_history() == 1
+    assert purge_history() == 0
     assert not Absence.objects.filter(pk=row.pk).exists()
