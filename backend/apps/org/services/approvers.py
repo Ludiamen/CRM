@@ -29,7 +29,7 @@ def _index():
         units_by_user.setdefault(row.user_id, []).append({"pk": row.unit_id, "path": row.unit.path})
         if row.mark in ("head", "deputy") and row.user.state != "dismissed":
             heads_by_unit.setdefault(row.unit_id, []).append(row.user_id)
-        if any(row.unit.path.startswith(path) for path in role_paths):
+        if any(row.unit.path.startswith(path) for path in role_paths) and row.user.state != "dismissed":
             admins.add(row.user_id)
     return units_by_user, heads_by_unit, admins, users_by_id
 

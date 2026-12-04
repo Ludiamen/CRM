@@ -67,3 +67,13 @@ def test_inherited_unit_org_manage_is_approver():
     role = factories.make_role(permissions=("org.manage",))
     support_org.make_unit_role(tree["Без руководителя"], role)
     assert [p.pk for p in approvers.eligible_approvers(employee)] == [admin.pk]
+
+
+def test_dismissed_unit_admin_is_not_approver():
+    tree = support_org.make_tree({"Без руководителя": {}})
+    employee, admin = _staff(), _staff(state="dismissed")
+    support_org.make_member(employee, tree["Без руководителя"])
+    support_org.make_member(admin, tree["Без руководителя"])
+    role = factories.make_role(permissions=("org.manage",))
+    support_org.make_unit_role(tree["Без руководителя"], role)
+    assert approvers.eligible_approvers(employee) == []
