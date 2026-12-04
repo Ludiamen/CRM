@@ -1,7 +1,7 @@
 ---
 id: REV-CODE-026-stage3
 вид: отчёт
-статус: финал
+статус: черновик
 версия: 3
 проверяет: TASKS-026 sha256:c7e763ad2025dee3094ff3ec3ec706ecf12e33d2ddc6f2bfd9ee64654
 исполнитель: alibaba-token-plan/qwen3.7-max
