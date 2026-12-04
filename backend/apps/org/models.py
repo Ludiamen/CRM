@@ -293,3 +293,163 @@ class AbsenceReleaseTicket(models.Model):
         ]
         verbose_name = "возврат заявки"
         verbose_name_plural = "возвраты заявки"
+
+
+class WorkReport(models.Model):
+    """Недельный рабочий отчёт сотрудника (SPEC-026, FR-1059…FR-1070)."""
+
+    class State(models.TextChoices):
+        SUBMITTED = "submitted", "сдан"
+        CONFIRMED = "confirmed", "подтверждён"
+
+    class Rating(models.TextChoices):
+        POSITIVE = "positive", "положительная"
+        NEGATIVE = "negative", "отрицательная"
+        NONE = "none", "без оценки"
+
+    author = models.ForeignKey("core.User", verbose_name="автор", on_delete=models.PROTECT,
+                               related_name="work_reports")
+    week_start = models.DateField("начало недели")
+    week_end_exclusive = models.DateField("следующий понедельник")
+    text = models.TextField("текст")
+    plans = models.TextField("планы", blank=True, default="")
+    state = models.CharField("состояние", max_length=16, choices=State.choices, default=State.SUBMITTED)
+    submitted_at = models.DateTimeField("сдан", default=now)
+    is_late = models.BooleanField("с опозданием", default=False)
+    confirmer = models.ForeignKey("core.User", verbose_name="подтвердил", on_delete=models.SET_NULL,
+                                  null=True, blank=True, related_name="+")
+    confirmed_at = models.DateTimeField("подтверждён", null=True, blank=True)
+    rating = models.CharField("оценка", max_length=16, choices=Rating.choices, default=Rating.NONE)
+    comment = models.CharField("комментарий", max_length=500, blank=True, default="")
+    version = models.PositiveIntegerField("версия", default=1)
+    text_cleared_at = models.DateTimeField("текст очищен", null=True, blank=True)
+    created_at = models.DateTimeField("создан", default=now)
+    updated_at = models.DateTimeField("изменён", default=now)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["-week_start", "-pk"]
+        verbose_name = "рабочий отчёт"
+        verbose_name_plural = "рабочие отчёты"
+        constraints = [
+            models.UniqueConstraint(fields=["author", "week_start"], name="org_workreport_author_week_uniq"),
+            models.CheckConstraint(condition=Q(week_end_exclusive__gt=models.F("week_start")),
+                                   name="org_workreport_week_order"),
+            models.CheckConstraint(condition=Q(state__in=("submitted", "confirmed")), name="org_workreport_state"),
+            models.CheckConstraint(condition=Q(rating__in=("positive", "negative", "none")),
+                                   name="org_workreport_rating"),
+        ]
+        indexes = [
+            models.Index(fields=["author", "-week_start"], name="org_workreport_author_week"),
+            models.Index(fields=["state", "week_end_exclusive"], name="org_workreport_state_week"),
+            models.Index(fields=["week_end_exclusive", "text_cleared_at"], name="org_workreport_week_cleared"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.author_id}: {self.week_start}"
+
+
+class WorkReportRecipient(models.Model):
+    """Снимок получателя отчёта на первую сдачу (SPEC-026, FR-1061)."""
+
+    class Basis(models.TextChoices):
+        HEAD = "head", "руководитель"
+        DEPUTY = "deputy", "заместитель"
+        MANAGE = "manage", "управление структурой"
+
+    report = models.ForeignKey(WorkReport, verbose_name="отчёт", on_delete=models.CASCADE,
+                               related_name="recipients")
+    user = models.ForeignKey("core.User", verbose_name="получатель", on_delete=models.PROTECT, related_name="+")
+    basis = models.CharField("основание", max_length=16, choices=Basis.choices)
+    unit = models.ForeignKey(Unit, verbose_name="узел", on_delete=models.SET_NULL, null=True, blank=True,
+                             related_name="+")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["report", "user"], name="org_workreportrecipient_report_user_uniq"),
+            models.CheckConstraint(condition=Q(basis__in=("head", "deputy", "manage")),
+                                   name="org_workreportrecipient_basis"),
+        ]
+        indexes = [models.Index(fields=["user", "report"], name="org_wrrecipient_user_report")]
+        verbose_name = "получатель отчёта"
+        verbose_name_plural = "получатели отчёта"
+
+
+class WorkReportSettings(models.Model):
+    """Сроки хранения рабочих отчётов (SPEC-026, FR-1070)."""
+
+    text_retention_months = models.PositiveSmallIntegerField("срок текста, месяцев", default=12)
+    history_retention_months = models.PositiveSmallIntegerField("срок истории, месяцев", default=36)
+    updated_at = models.DateTimeField("изменены", default=now)
+    updated_by = models.ForeignKey("core.User", verbose_name="кем изменены", on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="+")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(Value(1), name="org_workreportsettings_single_row"),
+            models.CheckConstraint(condition=Q(text_retention_months__gte=1, text_retention_months__lte=120),
+                                   name="org_workreportsettings_text_range"),
+            models.CheckConstraint(condition=Q(history_retention_months__gte=12, history_retention_months__lte=120),
+                                   name="org_workreportsettings_history_range"),
+        ]
+        verbose_name = "настройки рабочих отчётов"
+        verbose_name_plural = "настройки рабочих отчётов"
+
+
+class AnnouncementSettings(models.Model):
+    """Переключатели автосообщений о приёме и увольнении (SPEC-026, FR-1073)."""
+
+    chat_on_hire = models.BooleanField("чат при приёме", default=True)
+    feed_on_hire = models.BooleanField("лента при приёме", default=True)
+    chat_on_dismiss = models.BooleanField("чат при увольнении", default=True)
+    updated_at = models.DateTimeField("изменены", default=now)
+    updated_by = models.ForeignKey("core.User", verbose_name="кем изменены", on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="+")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(Value(1), name="org_announcementsettings_single_row")]
+        verbose_name = "настройки автосообщений"
+        verbose_name_plural = "настройки автосообщений"
+
+
+class AnnouncementLog(models.Model):
+    """Результат доставки автосообщения по переходу и каналу (SPEC-026, FR-1077)."""
+
+    class Event(models.TextChoices):
+        HIRE = "hire", "приём"
+        DISMISS = "dismiss", "увольнение"
+
+    class Channel(models.TextChoices):
+        CHAT = "chat", "общий чат"
+        FEED = "feed", "лента"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "ожидает"
+        POSTED = "posted", "отправлено"
+        SKIPPED = "skipped", "пропущено"
+        FAILED = "failed", "ошибка"
+
+    transition_id = models.UUIDField("переход")
+    event = models.CharField("событие", max_length=16, choices=Event.choices)
+    channel = models.CharField("канал", max_length=8, choices=Channel.choices)
+    status = models.CharField("состояние", max_length=16, choices=Status.choices, default=Status.PENDING)
+    user = models.ForeignKey("core.User", verbose_name="сотрудник", on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField("создана", default=now)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["transition_id", "channel"],
+                                    name="org_announcementlog_transition_channel_uniq"),
+            models.CheckConstraint(condition=Q(event__in=("hire", "dismiss")), name="org_announcementlog_event"),
+            models.CheckConstraint(condition=Q(channel__in=("chat", "feed")), name="org_announcementlog_channel"),
+            models.CheckConstraint(condition=Q(status__in=("pending", "posted", "skipped", "failed")),
+                                   name="org_announcementlog_status"),
+        ]
+        indexes = [models.Index(fields=["transition_id"], name="org_announcementlog_transition"),
+                   models.Index(fields=["created_at"], name="org_announcementlog_created")]
+        verbose_name = "журнал автосообщений"
+        verbose_name_plural = "журнал автосообщений"

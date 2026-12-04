@@ -7,8 +7,9 @@
 """
 from django.db import connections, transaction
 
-from apps.org.models import (Absence, AbsenceReleaseTicket, AbsenceSettings, AbsenceType, CalendarUpload, CalendarYear,
-                             Membership, SpecialDay, StaffImport, Unit, UnitRole, WorkCalendar)
+from apps.org.models import (Absence, AbsenceReleaseTicket, AbsenceSettings, AbsenceType, AnnouncementLog,
+                             AnnouncementSettings, CalendarUpload, CalendarYear, Membership, SpecialDay, StaffImport,
+                             Unit, UnitRole, WorkCalendar, WorkReport, WorkReportRecipient, WorkReportSettings)
 from apps.org.services import calendar
 
 # Исходные значения корня — как в миграции данных `0002_initial_data` (имя модуля начинается с цифры)
@@ -32,10 +33,17 @@ def stand_reset() -> None:
         Absence.objects.using(db).all().delete()
         AbsenceType.objects.using(db).all().delete()
         AbsenceSettings.objects.using(db).all().delete()
+        AnnouncementLog.objects.using(db).all().delete()
+        AnnouncementSettings.objects.using(db).all().delete()
+        WorkReportRecipient.objects.using(db).all().delete()
+        WorkReport.objects.using(db).all().delete()
+        WorkReportSettings.objects.using(db).all().delete()
         for code, title, order, requires_approval, system in ABSENCE_TYPES:
             AbsenceType.objects.using(db).create(code=code, title=title, order=order,
                                                  requires_approval=requires_approval, system=system)
         AbsenceSettings.objects.using(db).create(pk=1)
+        WorkReportSettings.objects.using(db).create(pk=1)
+        AnnouncementSettings.objects.using(db).create(pk=1)
         Membership.objects.using(db).all().delete()
         UnitRole.objects.using(db).all().delete()
         for model in (CalendarYear, SpecialDay, CalendarUpload, StaffImport):

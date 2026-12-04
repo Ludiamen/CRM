@@ -13,6 +13,7 @@ class Post(models.Model):
 
     author = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="+")
     kind = models.CharField(max_length=16, choices=Kind.choices)
+    service = models.BooleanField(default=False)
     text = models.TextField(blank=True, default="")
     to_all = models.BooleanField(default=False)
     published_at = models.DateTimeField()
