@@ -213,3 +213,29 @@
 #messenger-messages {
   overflow-anchor: none;
 }
+
+/* Закрепления (SPEC-028, FR-1111): полоса и кнопка в списке не должны вызывать горизонтальную прокрутку. */
+.messenger-pinned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.messenger-pinned-link {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.messenger-pinned-text {
+  overflow-wrap: anywhere;
+}
+
+.messenger-pin-form {
+  margin-left: auto;
+}
+
+.messenger-pin-form .btn {
+  padding: 0.125rem 0.375rem;
+}
+
