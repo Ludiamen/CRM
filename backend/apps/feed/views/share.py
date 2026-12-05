@@ -24,5 +24,7 @@ def share_post(request, post_id: int):
                   else "Новых получателей нет: запись уже видна выбранным.")
             return HttpResponseRedirect(f"/feed/{post.pk}/")
     context = form_context(request.user, request.POST if request.method == "POST" else None)
+    if request.method == "GET":
+        context["form_pills"] = []
     context.update({"post": post, "error": error, "share_all": post.to_all})
     return render_page(request, "feed/share.html", context)
