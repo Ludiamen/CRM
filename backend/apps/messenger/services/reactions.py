@@ -67,9 +67,19 @@ def counts_for(messages, viewer) -> dict:
 
 def people_for(message) -> dict:
     """Имена поставивших по кодам реакций: `{kind: [ФИО]}`; порядок — по времени реакции."""
-    result = {code: [] for code, _ in REACTIONS}
-    for row in (MessageReaction.objects.filter(message=message)
-                .select_related("user").order_by("created_at", "pk")):
-        if row.kind in result:
-            result[row.kind].append(row.user.full_name)
+    return people_map([message])[message.pk]
+
+
+def people_map(messages) -> dict:
+    """Имена поставивших по сообщениям одним запросом: `{message_id: {kind: [ФИО]}}`."""
+    ids = [message.pk for message in messages]
+    result = {pk: {code: [] for code, _ in REACTIONS} for pk in ids}
+    if not ids:
+        return result
+    rows = (MessageReaction.objects.filter(message_id__in=ids)
+            .select_related("user").order_by("created_at", "pk"))
+    for row in rows:
+        bucket = result.get(row.message_id)
+        if bucket is not None and row.kind in bucket:
+            bucket[row.kind].append(row.user.full_name)
     return result

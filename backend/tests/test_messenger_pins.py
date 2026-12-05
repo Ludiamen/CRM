@@ -65,3 +65,12 @@ def test_system_message_cannot_be_pinned():
     system = messages_service.send_system(chat, "Системная")
     with pytest.raises(MessengerError):
         pins.pin_message(chat, system, first.user)
+
+def test_pinned_by_cascades_on_user_delete():
+    """NFR-822: удаление сотрудника не блокируется пином и убирает его (CASCADE)."""
+    from django.db import models
+
+    from apps.messenger.models import ChatPinnedMessage
+
+    assert ChatPinnedMessage._meta.get_field("pinned_by").remote_field.on_delete is models.CASCADE
+

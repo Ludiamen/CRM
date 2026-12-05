@@ -5,7 +5,7 @@ T-8203: страница «Написать» (`/messenger/?to=`), поиск л
 """
 from django.urls import path
 
-from apps.messenger.views import chats, files, mentions, messages, notifications, pages, settings
+from apps.messenger.views import chats, files, mentions, messages, notifications, pages, reactions, settings
 
 app_name = "messenger"
 
@@ -25,6 +25,7 @@ urlpatterns = [
     path("messenger/files/<int:file_id>/delete/", files.remove, name="file_delete"),
     path("messenger/files/<int:file_id>/", files.download, name="file"),
     path("messenger/files/<int:file_id>/thumb/", files.thumb, name="thumb"),
+    path("messenger/messages/<int:message_id>/react/", reactions.set_reaction, name="message_react"),
     path("messenger/messages/<int:message_id>/edit/", messages.edit, name="message_edit"),
     path("messenger/messages/<int:message_id>/delete/", messages.delete, name="message_delete"),
     path("messenger/chats/<int:chat_id>/members/", chats.members_change, name="members"),

@@ -144,9 +144,15 @@ def _frame(chat, message, person, role: str, link_staff: bool, action: str = "ne
     body = ""
     if message is not None:
         body = text_service.render_plain(message.text, link_staff=link_staff, chat=chat, viewer=person)
+    from apps.messenger.services import reactions as reaction_service
+
+    reaction_counts = reaction_service.counts_for([message], person)[message.pk] if message is not None else {}
+    reaction_people = reaction_service.people_map([message])[message.pk] if message is not None else {}
     html = render_to_string("messenger/_frame_message.html", {
         "chat": chat, "message": message, "body_html": body, "role": role, "viewer": person,
-        "can_create_task": can_create_task})
+        "can_create_task": can_create_task, "reaction_counts": reaction_counts,
+        "reaction_people": reaction_people, "reaction_choices": reaction_service.REACTIONS,
+        "can_react": bool(message is not None and not message.is_system and message.deleted_at is None)})
     if action == "read":
         from apps.messenger.services import read
 

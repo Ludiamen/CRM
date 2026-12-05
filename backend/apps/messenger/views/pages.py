@@ -20,6 +20,7 @@ from apps.core.views.common import render_page
 from apps.messenger.models import Chat
 from apps.messenger.services import chats, members, read, unread
 from apps.messenger.services import page as page_service
+from apps.messenger.services import reactions as reaction_service
 from apps.messenger.services import text as text_service
 from apps.messenger.views import chats as chat_views
 
@@ -121,6 +122,9 @@ def message_items(messages, user, chat=None) -> list[dict]:
     В беседе упоминание человека — всегда ссылка на карточку (`a[data-mention][href="/staff/<id>/"]`, 12.6).
     """
     items = []
+    counts = reaction_service.counts_for(messages, user)
+    people = reaction_service.people_map(messages)
+    choices = reaction_service.REACTIONS
     for message in messages:
         granted = permissions.has_permission(user, "staff.view") or message.author_id == getattr(user, "pk", None)
         items.append({
@@ -134,6 +138,10 @@ def message_items(messages, user, chat=None) -> list[dict]:
             "files": list(message.files.all()),
             "can_create_task": bool(not message.is_system
                                     and permissions.has_permission(user, "tasks.use")),
+            "reactions": counts[message.pk],
+            "reaction_people": people[message.pk],
+            "reaction_choices": choices,
+            "can_react": not message.is_system and message.deleted_at is None,
         })
     return items
 

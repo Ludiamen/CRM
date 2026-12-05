@@ -245,7 +245,7 @@ class ChatPinnedMessage(models.Model):
 
     chat = models.OneToOneField(Chat, on_delete=models.CASCADE, related_name="pinned_message")
     message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="+")
-    pinned_by = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="+")
+    pinned_by = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="+")
     pinned_at = models.DateTimeField()
 
     class Meta:

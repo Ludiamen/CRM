@@ -57,3 +57,19 @@ def test_counts_are_one_query_and_names_visible():
     assert counts[message.pk]["thanks"]["count"] == 1
     assert counts[second_message.pk]["like"]["mine"] is True
     assert reactions.people_for(message)["thanks"] == [second.user.full_name]
+
+def test_reaction_view_htmx_fragment_and_permissions():
+    """FR-1108/1109: HTMX-ответ с числом и своей реакцией; посторонний — 403, чужое — 404, кривой код — 400."""
+    first, second, chat, message = _chat()
+    response = second.client.post(f"/messenger/messages/{message.pk}/react/", {"kind": "like"},
+                                  HTTP_HX_REQUEST="true")
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'data-reaction-count="like">1<' in html and 'aria-pressed="true"' in html
+    page = first.client.get(f"/messenger/chats/{chat.pk}/")
+    assert page.status_code == 200 and "data-reactions" in page.content.decode()
+    outsider = ms.make_user()
+    assert outsider.client.post(f"/messenger/messages/{message.pk}/react/", {"kind": "like"}).status_code == 403
+    assert second.client.post("/messenger/messages/999999/react/", {"kind": "like"}).status_code == 404
+    assert second.client.post(f"/messenger/messages/{message.pk}/react/", {"kind": "nope"}).status_code == 400
+
