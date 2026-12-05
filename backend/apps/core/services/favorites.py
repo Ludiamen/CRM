@@ -74,7 +74,7 @@ def listing(user) -> list[dict]:
     pages, objects = [], []
     for favorite in Favorite.objects.filter(user=user):
         entry = {"pk": favorite.pk, "title": favorite.title, "url": favorite.url,
-                 "kind": favorite.kind, "available": True}
+                 "kind": favorite.kind, "available": True, "created_at": favorite.created_at}
         if favorite.kind == Favorite.Kind.OBJECT:
             key, _, raw_id = favorite.target_key.partition(":")
             target = by_key.get(key)
