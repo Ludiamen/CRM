@@ -1,7 +1,7 @@
 """Адреса раздела «Задачи» (срез 009; CONTRACT-009, 6.2)."""
 from django.urls import path
 
-from apps.tasks.views import (actions, comments, depth, files, gantt, pages, plan, reminders, reports, settings,
+from apps.tasks.views import (actions, comments, custom, depth, files, gantt, pages, plan, reminders, reports, settings,
                               template_pages, time_entries)
 
 app_name = "tasks"
@@ -23,6 +23,7 @@ urlpatterns = [
     path("tasks/<int:task_id>/subtasks/new/", depth.subtask_new, name="subtask_new"),
     path("tasks/<int:task_id>/to-template/", depth.template_from_task, name="template_from_task"),
     path("tasks/<int:task_id>/status/", actions.change_status, name="status"),
+    path("tasks/<int:task_id>/custom/", custom.save, name="custom"),
     path("tasks/<int:task_id>/move/", actions.move, name="move"),
     path("tasks/<int:task_id>/delete/", actions.delete, name="delete"),
     path("tasks/<int:task_id>/comments/", comments.add, name="comments"),

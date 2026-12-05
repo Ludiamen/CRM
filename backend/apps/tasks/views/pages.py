@@ -85,7 +85,8 @@ def card_page(request, task_id):
     return render_page(request, "tasks/card.html", card_context(request, task))
 
 
-def card_context(request, task):
+def card_context(request, task, custom_errors: dict | None = None):
+    from apps.core.services import custom_fields
     from apps.tasks.services import sources
     from apps.tasks.services.task_links import ticket_for_task
     from apps.tasks.views import time_entries as time_views
@@ -115,6 +116,9 @@ def card_context(request, task):
         "source_label": sources.source_label(task.source_type) if task.source_type else "",
         "workgroups": _workgroups(viewer),
         "card_parts": card.card_parts(request, task),
+        "entity_key": "task",
+        "custom_values": custom_fields.values_for("task", task.pk),
+        "custom_errors": custom_errors or {},
         **time_views.context(request, task),
     }
 

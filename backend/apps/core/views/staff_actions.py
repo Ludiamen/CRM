@@ -75,9 +75,17 @@ def staff_edit(request, user_id: int):
     target = get_object_or_404(User, pk=user_id)
     if (refused := _read_only(request, target)) is not None:
         return refused
+    from apps.core.services import custom_fields
+
     fields = {name: request.POST[name] for name in (*accounts.PROFILE_FIELDS, "birth_date") if name in request.POST}
     try:
         accounts.update_profile(target, actor=request.user, ip=request.client_ip, **fields)
+        data = {field.code: request.POST.get(field.code) for field in custom_fields.fields_for("employee")}
+        if data:
+            custom_fields.save_values("employee", target.pk, data, actor=request.user, ip=request.client_ip)
+    except custom_fields.CustomFieldError as error:
+        return slider_page(request, "staff/_card.html", target.full_name,
+                           card_context(request, target, custom_errors={error.field or "__all__": str(error)}))
     except RULE_ERRORS as error:
         if "birth_date" in fields:  # присланная дата рождения — отказ на месте (доп. 61); прочие — как в срезе 001
             return _refused(request, target, str(error))

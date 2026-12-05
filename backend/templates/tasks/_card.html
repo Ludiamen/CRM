@@ -17,6 +17,15 @@
   {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
   {% for part in card_parts %}{{ part }}{% endfor %}
 
+  {% include "core/_custom_fields_display.html" %}
+  {% if can_edit and custom_values %}
+  <form method="post" action="{% url 'tasks:custom' task.pk %}" class="mb-3" data-form="task-custom">
+    {% csrf_token %}
+    {% include "core/_custom_fields_inputs.html" %}
+    <button class="btn btn-sm btn-primary" type="submit">Сохранить поля</button>
+  </form>
+  {% endif %}
+
   {% include "tasks/_time.html" %}
   {% include "tasks/_checklists.html" %}
   {% include "tasks/_links.html" %}

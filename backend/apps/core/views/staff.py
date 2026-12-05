@@ -186,8 +186,10 @@ def _invitation(request, target) -> dict:
     return info
 
 
-def card_context(request, target) -> dict:
+def card_context(request, target, custom_errors: dict | None = None) -> dict:
     """Карточка чужой записи `/staff/<id>/`: вкладка «Безопасность» — только при `accounts.manage` или `accounts.view_logins` (FR-119)."""
+    from apps.core.services import custom_fields
+
     granted = permissions.permissions_of(request.user)
     is_self = target.pk == request.user.pk
     can_manage = "accounts.manage" in granted
@@ -200,6 +202,9 @@ def card_context(request, target) -> dict:
         "show_security": can_manage or can_view_logins,
         "birth_text": day_month(target.birth_date),
         "sections": sections,
+        "entity_key": "employee",
+        "custom_values": custom_fields.values_for("employee", target.pk),
+        "custom_errors": custom_errors or {},
         **card_head(target),
     }
     if can_manage and not dismissed:

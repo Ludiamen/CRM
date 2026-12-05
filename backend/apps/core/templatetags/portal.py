@@ -24,6 +24,12 @@ def pairs(value):
 
 
 @register.filter
+def get_item(mapping, key):
+    """Значение словаря по ключу из переменной шаблона; нет ключа — пустая строка."""
+    return (mapping or {}).get(key, "") if hasattr(mapping, "get") else ""
+
+
+@register.filter
 def action_title(code):
     """Русское название события журнала; незнакомый код показывается как есть."""
     return audit_search.ACTION_TITLES.get(code, code)

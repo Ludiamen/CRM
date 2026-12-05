@@ -84,3 +84,63 @@ def test_limit_deactivate_and_delete_with_values(monkeypatch):
     assert [field.code for field in custom_fields.fields_for("employee")] == ["two"]
     third = _field(admin, code="three", title="Три")
     assert third.active is True
+
+def test_task_entity_and_card_save():
+    """FR-1095/1096: поле задачи сохраняется из карточки автором и видно в карточке."""
+    from tests import support_tasks
+
+    admin = support.make_admin()
+    author = support.make_with_permissions("tasks.use")
+    task = support_tasks.make_task("Задача с полем", author=author, assignee=author)
+    field = _field(admin, entity="task", code="inventory", title="Инвентарный номер", kind="text")
+    assert "task" in custom_fields.entities()
+    client = support.logged_in(author)
+    page = client.get(f"/tasks/{task.pk}/")
+    assert page.status_code == 200 and "Инвентарный номер" in page.content.decode()
+    response = client.post(f"/tasks/{task.pk}/custom/", {"inventory": "INV-7"})
+    assert response.status_code == 302
+    assert custom_fields.values_for("task", task.pk)[0]["value"] == "INV-7"
+    card = client.get(f"/tasks/{task.pk}/").content.decode()
+    assert "INV-7" in card
+    assert model("core.AuditEvent").objects.filter(action="tasks.custom_changed").exists()
+    # обязательное поле не пропускается
+    custom_fields.update_field(field, title="Инвентарный номер", kind="text", required=True, actor=admin)
+    response = client.post(f"/tasks/{task.pk}/custom/", {"inventory": ""})
+    assert response.status_code == 200 and "Заполните обязательное поле" in response.content.decode()
+
+
+def test_employee_card_save_by_manager():
+    """FR-1096: значение поля сотрудника правит держатель accounts.manage в карточке."""
+    admin = support.make_admin()
+    employee = support.make_employee(full_name="Сотрудник с полем")
+    _field(admin, code="badge", title="Пропуск", kind="text")
+    client = support.logged_in(admin)
+    page = client.get(f"/staff/{employee.pk}/")
+    assert "Пропуск" in page.content.decode()
+    response = client.post(f"/staff/{employee.pk}/edit/", {
+        "full_name": employee.full_name, "position": "Инженер", "email": employee.email, "badge": "B-9"})
+    assert response.status_code == 302
+    assert custom_fields.values_for("employee", employee.pk)[0]["value"] == "B-9"
+    assert "B-9" in client.get(f"/staff/{employee.pk}/").content.decode()
+
+
+def test_fields_page_create_update_and_permissions():
+    """FR-1094: страница определений под fields.manage, создание, правка, выключение."""
+    employee = support.make_employee()
+    assert support.logged_in(employee).get("/settings/fields/").status_code == 403
+    admin = support.make_admin()
+    client = support.logged_in(admin)
+    assert client.get("/settings/fields/").status_code == 200
+    response = client.post("/settings/fields/", {"action": "create", "entity": "employee", "code": "car",
+                                                 "title": "Автомобиль", "kind": "text", "order": "5"})
+    assert response.status_code == 302
+    field = model("core.CustomField").objects.get(entity="employee", code="car")
+    client.post("/settings/fields/", {"action": "update", "field_id": field.pk, "title": "Служебный автомобиль",
+                                      "order": "6", "active": "1"})
+    field.refresh_from_db()
+    assert field.title == "Служебный автомобиль" and field.order == 6
+    client.post("/settings/fields/", {"action": "deactivate", "field_id": field.pk})
+    field.refresh_from_db()
+    assert field.active is False
+    assert model("core.AuditEvent").objects.filter(action="custom_field.deactivated").exists()
+
