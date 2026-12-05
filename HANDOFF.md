@@ -126,7 +126,9 @@ Alibaba `qwen3.7-max`). E2E — 6/6 в Chromium, Firefox, Edge и Яндекс.
 - Стенд: миграции применены, `web`/`nginx` пересобраны, все процессы
   (workers, scheduler, standtools) пересозданы; scheduler видит 40 задач.
 - Приёмка: `specs/026-structure-reports-announcements/acceptance.md`;
-  ревью `docs/reviews/ACCEPT-026.md` (Alibaba `qwen3.7-max`) — ожидается.
+  независимое ревью `docs/reviews/ACCEPT-026.md` v2 (Alibaba
+  `qwen3.7-max`) — **«обоснована с ограничениями»**. Решение владельца
+  ещё не принято.
 - Ограничения: нет параллельного теста доставки одного `transition_id`
   (тестовая БД без прав владельца); E2E приёма в чате и отсутствия ленты
   при увольнении — серверные; «не сдан» — только последняя неделя.
