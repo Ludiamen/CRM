@@ -130,6 +130,25 @@ class IPStopListMiddleware:
         return self.get_response(request)
 
 
+class ModuleAccessMiddleware:
+    """Закрывает страницы выключенного модуля (PLAN-027, FR-1091).
+
+    Стоит после аутентификации, чтобы страница 404 получила обычную оболочку. Префиксы адресов —
+    данные реестра; включение модуля сразу возвращает страницы.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from apps.core.services import modules
+        from apps.core.views import pages
+
+        if modules.path_blocked(request.path_info):
+            return pages.not_found(request)
+        return self.get_response(request)
+
+
 class SessionGuardMiddleware:
     """Следит за сессией вошедшего: запись `UserSession`, бездействие, ограничения доступа."""
 

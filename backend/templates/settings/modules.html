@@ -1,0 +1,31 @@
+{% extends layout %}
+{% block title %}Модули{% endblock %}
+{% block content %}
+<h1 class="page-title">Модули</h1>
+<p class="text-muted">Выключенный модуль исчезает из меню, поиска, верхней панели и уведомлений, а его страницы отвечают «не найдено». Данные, файлы и история остаются; включение возвращает всё как было. Системные модули выключить нельзя.</p>
+<table class="table align-middle" data-modules-list>
+  <thead><tr><th>Модуль</th><th>Адреса</th><th>Состояние</th><th></th></tr></thead>
+  <tbody>
+    {% for module in modules %}
+    <tr data-module="{{ module.code }}">
+      <td>{{ module.title }} <span class="text-muted small">({{ module.code }})</span></td>
+      <td class="small text-muted">{% for prefix in module.url_prefixes %}{{ prefix }} {% empty %}—{% endfor %}</td>
+      <td>{% if module.enabled %}<span class="badge text-bg-success">включён</span>{% else %}<span class="badge text-bg-secondary">выключен</span>{% endif %}</td>
+      <td>
+        {% if module.is_system %}
+        <span class="text-muted small">системный</span>
+        {% else %}
+        <form method="post" action="/settings/modules/{{ module.code }}/toggle/">
+          {% csrf_token %}
+          <input type="hidden" name="enabled" value="{% if module.enabled %}0{% else %}1{% endif %}">
+          <button class="btn btn-sm {% if module.enabled %}btn-outline-danger{% else %}btn-outline-success{% endif %}" type="submit">
+            {% if module.enabled %}Выключить{% else %}Включить{% endif %}
+          </button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -30,6 +30,8 @@ CORE_MENU = (
      "icon": "icons/journal.html", "order": 50},
     {"permissions": ("settings.portal",), "url": "/settings/portal/", "title": "Настройки портала",
      "icon": "icons/gear.html", "order": 60},
+    {"permissions": ("modules.manage",), "url": "/settings/modules/", "title": "Модули",
+     "icon": "icons/lists.html", "order": 61},
     {"permissions": ("settings.security",), "url": "/settings/security/", "title": "Безопасность и политика",
      "icon": "icons/shield.html", "order": 70},
 )

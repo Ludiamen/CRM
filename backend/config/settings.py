@@ -88,6 +88,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "apps.core.middleware.SessionGuardMiddleware",
+    "apps.core.middleware.ModuleAccessMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # последним: process_exception вызывается в обратном порядке, этот слой отвечает первым (поток запроса)
     "apps.core.middleware.ErrorResponseInRequestThreadMiddleware",

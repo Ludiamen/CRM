@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 SYSTEM_CODES = frozenset({"core", "org", "notify", "search"})
 CACHE_KEY = "mods:v1"
+PATHS_KEY = "modpaths:v1"
 CACHE_SECONDS = 3600
 
 
@@ -61,6 +62,43 @@ def disabled_codes() -> frozenset[str]:
 def forget() -> None:
     """Сбрасывает кэш состояний; вызывается после фиксации изменения."""
     cache.delete(CACHE_KEY)
+    cache.delete(PATHS_KEY)
+
+
+def blocked_prefixes() -> tuple[str, ...]:
+    """Префиксы адресов выключенных модулей; ошибка чтения — пусто (портал работает)."""
+    from django.apps import apps as django_apps
+
+    if not django_apps.ready:
+        return ()
+    try:
+        cached = cache.get(PATHS_KEY)
+    except Exception:  # noqa: BLE001
+        cached = None
+    if cached is not None:
+        return tuple(cached)
+    try:
+        prefixes = []
+        for row in PortalModule.objects.filter(enabled=False, is_system=False).values_list("url_prefixes", flat=True):
+            prefixes.extend(row or [])
+    except Exception as exc:  # noqa: BLE001
+        log.warning("module prefixes unavailable: error=%s", type(exc).__name__)
+        return ()
+    prefixes = tuple(sorted(set(prefixes)))
+    try:
+        cache.set(PATHS_KEY, prefixes, CACHE_SECONDS)
+    except Exception:  # noqa: BLE001
+        pass
+    return prefixes
+
+
+def path_blocked(path: str) -> bool:
+    """Путь под префиксом выключенного модуля: точное совпадение или `префикс + "/"`."""
+    for prefix in blocked_prefixes():
+        base = prefix.rstrip("/") or "/"
+        if path == base or path == f"{base}/" or path.startswith(f"{base}/"):
+            return True
+    return False
 
 
 def function_enabled(func) -> bool:
