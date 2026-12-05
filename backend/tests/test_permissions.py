@@ -128,6 +128,7 @@ def protected_table(victim, role):
         ("get", "/settings/mail-log/", "settings.portal"),
         ("get", "/settings/security/", "settings.security"), ("post", "/settings/security/", "settings.security"),
         ("get", "/settings/absences/", "org.manage"), ("post", "/settings/absences/", "org.manage"),
+        ("get", "/settings/announcements/", "org.manage"), ("post", "/settings/announcements/", "org.manage"),
         ("get", "/settings/notifications/", "notify.manage"), ("post", "/settings/notifications/", "notify.manage"),
         ("get", "/instructions/", "instructions.use"), ("get", "/instructions/list/", "instructions.use"),
         ("get", "/settings/instructions/", "settings.portal"),
@@ -168,7 +169,7 @@ def test_every_protected_view_requires_permission_403():
     from tests.support_org import SLICE_002_STAFF_ROUTES, route_path
 
     known = ("login/", "logout/", "password/", "activate/", "me/", "staff/", "structure/", "calendar/", "ui/",
-             "roles/", "audit/", "settings/", "tasks/", "instructions/", "health/", "media/", "static/", "")
+             "roles/", "audit/", "settings/", "reports/", "tasks/", "instructions/", "health/", "media/", "static/", "")
     paths = [path for _, path, _ in table] + [route_path(t, 1) for _, t, _ in SLICE_002_STAFF_ROUTES]
     for route, _ in support.all_routes():
         assert route.startswith(known), f"маршрут {route!r} не относится ни к одному разделу плана"

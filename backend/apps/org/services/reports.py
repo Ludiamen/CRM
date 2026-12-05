@@ -6,9 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.core import events
-from apps.core.extensions import Draft
 from apps.core.services import audit, permissions
-from apps.notify.services import dispatch as notify_dispatch
 from apps.org.models import Unit, WorkReport, WorkReportRecipient, WorkReportSettings
 from apps.org.services import approvers, dates
 from apps.org.services.errors import OrgError
@@ -88,25 +86,6 @@ def _audit(code, row, actor, *, before=None, after=None):
                  before=before, after=after)
 
 
-def _notify_submitted(report, recipient_ids, version):
-    def send():
-        drafts = [Draft(user_id=user_id, text="Рабочий отчёт", url=f"/reports/{report.pk}/",
-                        object_ref=f"org.report:{report.pk}:submitted:{version}")
-                  for user_id in recipient_ids]
-        notify_dispatch.create_once("org.report_submitted", drafts)
-
-    transaction.on_commit(send, robust=True)
-
-
-def _notify_confirmed(report, author_id, version):
-    def send():
-        notify_dispatch.create_once("org.report_confirmed", [Draft(
-            user_id=author_id, text="Рабочий отчёт подтверждён", url=f"/reports/{report.pk}/",
-            object_ref=f"org.report:{report.pk}:confirmed:{version}")])
-
-    transaction.on_commit(send, robust=True)
-
-
 def create(author, *, week_start, text, plans="", version=0, now=None) -> WorkReport:
     """Создать отчёт за завершённую неделю с неизменяемым снимком получателей."""
     if version != 0:
@@ -134,7 +113,6 @@ def create(author, *, week_start, text, plans="", version=0, now=None) -> WorkRe
                 "is_late": row.is_late, "recipients": len(recipients)})
             events.publish("org.report_submitted", report_id=row.pk, author_id=author.pk, version=row.version,
                            recipient_ids=[item["user"].pk for item in recipients])
-            _notify_submitted(row, [item["user"].pk for item in recipients], row.version)
     except IntegrityError:
         raise OrgError("already_submitted", "Отчёт за эту неделю уже сдан.") from None
     return row
@@ -290,7 +268,6 @@ def confirm(report, *, actor, version, rating, comment="", now=None) -> WorkRepo
                                                        "confirmed_at": row.confirmed_at.isoformat()})
         events.publish("org.report_confirmed", report_id=row.pk, author_id=row.author_id, version=new_version,
                        rating=rating)
-        _notify_confirmed(row, row.author_id, new_version)
     return row
 
 

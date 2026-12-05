@@ -7,7 +7,8 @@ from django.utils import timezone
 
 from apps.core import events
 from apps.org.models import AnnouncementLog, AnnouncementSettings
-from apps.org.services import announcements, people
+from apps.announcements import services as announcements
+from apps.org.services import people
 from tests import support
 
 pytestmark = pytest.mark.django_db

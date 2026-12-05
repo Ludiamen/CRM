@@ -294,7 +294,7 @@ def test_deadline_change_rebuilds_pending_and_keeps_sent():
 def test_report_overdue_notifies_controller_once():
     """FR-709, 711: если отчёт к дате не пришёл, со следующего рабочего дня контролёр получает уведомление
     `instructions.report_overdue`; повторный запуск не дублирует."""
-    today = ins._today()
+    today = datetime.date(2026, 11, 25)  # среда: проверка не зависит от дня запуска
     row = _instr(today - datetime.timedelta(days=10), today + datetime.timedelta(days=30))
     due = ins.add_report_date(row, today - datetime.timedelta(days=1))
     reminders().plan(row)

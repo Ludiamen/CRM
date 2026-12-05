@@ -307,7 +307,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
         purposes = [purpose.purpose for func in _own("file_purposes") for purpose in func()]
         sections = [section for func in _own("card_sections") for section in func(person, person)]
 
-    assert len(menu) == 22, f"пунктов меню без задач: {len(menu)}"
+    assert len(menu) == 23, f"пунктов меню без задач: {len(menu)}"
     assert [item for item in full_menu
             if item["url"] not in ("/tasks/", "/settings/tasks/", "/instructions/",
                                     "/settings/instructions/")] == menu

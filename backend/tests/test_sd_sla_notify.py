@@ -3,7 +3,7 @@
 Тесты намеренно написаны до реализации ``servicedesk.tasks.sla_tick`` /
 ``sla_digest`` и видов уведомлений T-11207.
 """
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from django.utils import timezone
@@ -228,7 +228,7 @@ def test_sla_digest_is_sent_once_per_day_to_each_queue_head():
     from zoneinfo import ZoneInfo
 
     msk = ZoneInfo("Europe/Moscow")
-    day = timezone.now().astimezone(msk).date()
+    day = date(2026, 11, 24)  # вторник: сводка не зависит от дня запуска
     now = datetime.combine(day, time(9, 30), tzinfo=msk)  # первый час после начала рабочего дня
 
     tasks.sla_digest(now=now)

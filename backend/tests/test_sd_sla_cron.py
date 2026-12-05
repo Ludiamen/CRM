@@ -72,8 +72,8 @@ def test_sla_tick_takes_lock_and_busy_second_pass_does_nothing(monkeypatch):
     уведомлений и не обрабатывает сроки."""
     from apps.servicedesk import tasks
 
-    _, _, assignee, _, cycle = _scene()
-    now = timezone.now()
+    now = datetime(2026, 11, 24, 10, 30, tzinfo=MSK)
+    _, _, assignee, _, cycle = _scene(started_at=now)
     cycle.reaction_due = now - timedelta(minutes=1)
     cycle.save(update_fields=["reaction_due"])
     lock = {"free": True}
@@ -90,8 +90,8 @@ def test_sla_tick_restart_before_notice_creation_leaves_one_notice(monkeypatch):
     запись ``SlaNotice``."""
     from apps.servicedesk import tasks
 
-    _, _, assignee, _, cycle = _scene()
-    now = timezone.now()
+    now = datetime(2026, 11, 24, 10, 30, tzinfo=MSK)
+    _, _, assignee, _, cycle = _scene(started_at=now)
     cycle.reaction_due = now - timedelta(minutes=1)
     cycle.save(update_fields=["reaction_due"])
     original = tasks.events.publish
@@ -109,8 +109,8 @@ def test_sla_tick_restart_during_dispatch_keeps_one_notice(monkeypatch):
     ``SlaNotice``."""
     from apps.servicedesk import tasks
 
-    _, _, assignee, _, cycle = _scene()
-    now = timezone.now()
+    now = datetime(2026, 11, 24, 10, 30, tzinfo=MSK)
+    _, _, assignee, _, cycle = _scene(started_at=now)
     cycle.reaction_due = now - timedelta(minutes=1)
     cycle.save(update_fields=["reaction_due"])
     original = tasks.events.publish
@@ -134,8 +134,8 @@ def test_sla_tick_restart_after_creation_keeps_one_notice():
     уведомления на срок и получателя."""
     from apps.servicedesk import tasks
 
-    _, _, assignee, _, cycle = _scene()
-    now = timezone.now()
+    now = datetime(2026, 11, 24, 10, 30, tzinfo=MSK)
+    _, _, assignee, _, cycle = _scene(started_at=now)
     cycle.reaction_due = now - timedelta(minutes=1)
     cycle.save(update_fields=["reaction_due"])
     tasks.sla_tick(now=now)

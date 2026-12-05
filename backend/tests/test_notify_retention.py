@@ -528,7 +528,9 @@ def test_dismissal_signal_is_core_user_dismissed_and_access_changed_does_not_pur
 
     bus_spy.listen("core.user_dismissed")
     _dismiss(django_capture_on_commit_callbacks, user, admin)
-    assert bus_spy.calls("core.user_dismissed") == [{"user_id": user.pk, "actor_id": admin.pk}]
+    calls = bus_spy.calls("core.user_dismissed")
+    assert len(calls) == 1 and calls[0]["user_id"] == user.pk and calls[0]["actor_id"] == admin.pk
+    assert calls[0]["transition_id"]
     assert not model("notify.ChatBinding").objects.filter(user=user).exists()
     assert _fresh(waiting).state == "skipped"
 

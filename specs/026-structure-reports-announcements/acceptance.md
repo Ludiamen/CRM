@@ -37,8 +37,8 @@ PLAN-026 v3 и TASKS-026 v2. Проверки ниже собраны по пе�
 - **Серверные тесты среза:** модели/миграции (реальный апгрейд и откат),
   получатели, служба отчётов, гонки, хранение, уведомления, представления,
   схема, автосообщения, служебная запись ленты.
-- **Полный прогон:** `crm-work/slice026/full.log` — результат ниже после
-  завершения; статус/код — `full.status`, `full.exit`.
+- **Полный прогон:** `crm-work/slice026/full.log` — **5897 прошли,
+  0 упали, 3 deselected** (1:09:05); `full.status=passed`, `full.exit=0`.
 - **E2E:** `crm-work/slice026/browser/run-t26.sh <browser>`; 6 тестов ×
   4 браузера — **6/6 в Chromium, Firefox, Edge, Яндекс Браузере**.
   `tests/e2e/test_t26_reports_schema.py`: схема/поиск/«Найти меня»/360,
@@ -53,7 +53,9 @@ PLAN-026 v3 и TASKS-026 v2. Проверки ниже собраны по пе�
   пересозданы `web`, `web-heavy`, `nginx`, `worker`, `worker-mail`,
   `worker-inbox`, `worker-notify`, `notify-poller`, `scheduler`,
   `standtools`. Scheduler зарегистрировал 40 задач, включая
-  `report_reminders` и `purge_reports`. Сброс не выполнялся.
+  `report_reminders` и `purge_reports`. Доставка вынесена в
+  `apps.announcements`, чтобы `org` не импортировал ленту, мессенджер и
+  уведомления. Сброс не выполнялся.
 
 ## Трассировка
 

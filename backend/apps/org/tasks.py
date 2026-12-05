@@ -92,16 +92,11 @@ def purge_history() -> int:
 def report_reminders(now=None) -> int:
     """Напоминания о последней завершённой неделе (SPEC-026, FR-1067)."""
     from apps.core import events
-    from apps.core.extensions import Draft
-    from apps.notify.services import dispatch as notify_dispatch
     from apps.org.services import reports
 
     week = reports.last_completed_week(now).isoformat()
     user_ids = reports.due_user_ids(now)
     for user_id in user_ids:
-        notify_dispatch.create_once("org.report_due", [Draft(
-            user_id=user_id, text="Нужно сдать рабочий отчёт",
-            url=f"/reports/new/?week={week}", object_ref=f"org.report_due:{user_id}:{week}")])
         events.publish("org.report_due", user_id=user_id, week_start=week,
                        object_ref=f"org.report_due:{user_id}:{week}")
     return len(user_ids)
