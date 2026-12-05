@@ -1,3 +1,12 @@
+{% if post.pk %}
+<form method="post" action="/me/favorites/object/" class="d-inline" data-favorite-object>
+  {% csrf_token %}
+  <input type="hidden" name="target_key" value="feed_post">
+  <input type="hidden" name="object_id" value="{{ post.pk }}">
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button type="submit" class="btn btn-sm btn-link" title="Добавить запись в избранное">В избранное</button>
+</form>
+{% endif %}
 {% if item.can_edit or item.can_delete %}
 <div class="feed-post-actions ms-auto" data-post-menu>
   {% if item.can_edit %}

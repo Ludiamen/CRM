@@ -97,3 +97,22 @@ def remove(user, pk: int) -> bool:
 def clear(user) -> int:
     deleted, _ = Favorite.objects.filter(user=user).delete()
     return deleted
+
+
+def page_title(user, path: str) -> str:
+    """Понятный заголовок страницы для избранного: раздел меню, затем особые пути."""
+    from apps.core.services import permissions
+
+    path = (path or "/").split("?")[0]
+    best, best_len = None, -1
+    for item in permissions.menu_for(user, include_hidden=True):
+        url = item["url"]
+        if url != "/" and path.startswith(url) and len(url) > best_len:
+            best, best_len = item["title"], len(url)
+    if best:
+        return best
+    special = {"/": "Главная", "/me/": "Профиль", "/search/": "Поиск", "/me/favorites/": "Избранное",
+               "/me/menu/": "Настройка меню"}
+    if path in special:
+        return special[path]
+    return path.strip("/").replace("-", " ") or "Страница"

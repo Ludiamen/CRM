@@ -8,10 +8,13 @@ class TasksConfig(AppConfig):
 
 
     def ready(self):
+        from apps.core import extensions
         from apps.core.services.access_events import access_changing, access_revoked
+        from apps.tasks import favorites
         from apps.tasks.extensions import register_all
         from apps.tasks.services import time_entries
 
         register_all()
+        extensions.register("favorite_targets", favorites.favorite_targets)
         access_changing.connect(time_entries.on_access_changing, dispatch_uid="tasks-time-access-lock")
         access_revoked.connect(time_entries.on_access_revoked, dispatch_uid="tasks-time-revocation")

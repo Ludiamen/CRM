@@ -1,0 +1,52 @@
+{% extends layout %}
+{% block title %}Настройка меню{% endblock %}
+{% block content %}
+<h1 class="page-title">Настройка меню</h1>
+<p class="text-muted">Скройте ненужные разделы и расставьте оставшиеся в удобном порядке. Это не меняет права: скрытую страницу можно открыть по прямой ссылке. Новый раздел появится в конце, пока его не скроют.</p>
+<form method="post" action="/me/menu/save/" data-menu-form>
+  {% csrf_token %}
+  <ul class="list-group mb-3" data-menu-list>
+    {% for item in visible %}
+    <li class="list-group-item d-flex align-items-center gap-2" data-menu-row data-url="{{ item.url }}">
+      <span class="text-muted" data-drag aria-hidden="true">⠿</span>
+      <input type="hidden" name="order" value="{{ item.url }}" data-menu-order>
+      <span class="flex-grow-1">{{ item.title }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-move="up" aria-label="Выше: {{ item.title }}">↑</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-move="down" aria-label="Ниже: {{ item.title }}">↓</button>
+      <label class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" name="hidden" value="{{ item.url }}" data-menu-hide>
+        <span class="form-check-label small">Скрыть</span>
+      </label>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if hidden %}
+  <h2 class="h6">Скрытые</h2>
+  <ul class="list-group mb-3" data-menu-hidden>
+    {% for item in hidden %}
+    <li class="list-group-item d-flex align-items-center gap-2" data-menu-row data-url="{{ item.url }}">
+      <span class="text-muted" data-drag aria-hidden="true">⠿</span>
+      <input type="hidden" name="order" value="{{ item.url }}" data-menu-order>
+      <span class="flex-grow-1 text-muted">{{ item.title }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-move="up" aria-label="Выше: {{ item.title }}">↑</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-move="down" aria-label="Ниже: {{ item.title }}">↓</button>
+      <label class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" name="hidden" value="{{ item.url }}" data-menu-hide checked>
+        <span class="form-check-label small">Скрыть</span>
+      </label>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+</form>
+<button type="button" class="btn btn-outline-secondary" data-menu-reset-open>Вернуть меню по умолчанию</button>
+<dialog data-menu-reset-dialog>
+  <p>Сортировка и скрытие пунктов будут сброшены. Продолжить?</p>
+  <form method="post" action="/me/menu/reset/">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary" data-menu-reset>Вернуть по умолчанию</button>
+    <button type="button" class="btn btn-outline-secondary" data-menu-reset-cancel>Отмена</button>
+  </form>
+</dialog>
+{% endblock %}

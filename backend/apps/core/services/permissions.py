@@ -20,6 +20,8 @@ CACHE_SECONDS = 12 * 3600
 
 # Пункты меню ядра (FR-018, FR-050): достаточно любого из прав в `permissions`
 CORE_MENU = (
+    {"permissions": (), "visible": lambda user: True, "url": "/me/favorites/", "title": "Избранное",
+     "icon": "icons/star.html", "order": 5},
     {"permissions": ("staff.view", "accounts.manage"), "url": "/staff/", "title": "Сотрудники",
      "icon": "icons/people.html", "order": 10},
     {"permissions": ("roles.manage",), "url": "/roles/", "title": "Роли и права",
@@ -124,8 +126,13 @@ def has_any_permission(user, codes) -> bool:
     return bool(permissions_of(user).intersection(codes))
 
 
-def menu_for(user) -> list[dict]:
-    """Пункты левого меню, доступные по правам: пункты ядра и точки `menu_items`."""
+def menu_for(user, *, include_hidden: bool = False) -> list[dict]:
+    """Пункты левого меню, доступные по правам: пункты ядра и точки `menu_items`.
+
+    С личной настройкой скрытые пункты убираются, порядок — личный; новый пункт
+    показывается в конце. `include_hidden=True` возвращает пункты по правам без
+    личной настройки (для страницы настройки и раздела «Скрытые»).
+    """
     granted = permissions_of(user)
     described = list(CORE_MENU)
     for func in extensions.registered("menu_items"):
@@ -144,7 +151,11 @@ def menu_for(user) -> list[dict]:
         if "live_badge" in i:
             entry["live_badge"] = i["live_badge"]
         result.append(entry)
-    return result
+    if include_hidden:
+        return result
+    from apps.core.services import menu_settings
+    visible, _hidden = menu_settings.apply(user, result)
+    return visible
 
 
 def require_permission(code: str):

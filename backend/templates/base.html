@@ -42,6 +42,23 @@
         </li>
         {% endfor %}
       </ul>
+      {% if menu_hidden %}
+      <details class="menu-hidden">
+        <summary class="menu-item"><span class="menu-label">Скрытые ({{ menu_hidden|length }})</span></summary>
+        <ul class="menu-list">
+          {% for item in menu_hidden %}
+          <li><a class="menu-item{% if item.active %} active{% endif %}" href="{{ item.url }}" title="{{ item.title }}">
+            <span class="menu-icon" aria-hidden="true">{% include item.icon %}</span>
+            <span class="menu-label">{{ item.title }}</span>
+          </a></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+      <a class="menu-item" href="/me/menu/" title="Настройка меню">
+        <span class="menu-icon" aria-hidden="true">{% include "icons/gear.html" %}</span>
+        <span class="menu-label">Настройка меню</span>
+      </a>
       <button type="button" class="menu-toggle" data-menu-toggle x-on:click="toggleIcons" x-bind:aria-label="toggleLabel" x-bind:title="toggleLabel">
         <span class="menu-icon" aria-hidden="true">{% include "icons/collapse.html" %}</span>
         <span class="menu-label" x-text="toggleLabel">Свернуть меню</span>

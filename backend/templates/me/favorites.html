@@ -1,0 +1,32 @@
+{% extends layout %}
+{% block title %}Избранное{% endblock %}
+{% block content %}
+<h1 class="page-title">Избранное</h1>
+<p class="text-muted">Личные закладки видны только вам. Страницу можно добавить звёздочкой в верхней панели, запись ленты или задачу — кнопкой в карточке.</p>
+{% if sections %}
+<div class="d-flex justify-content-end mb-2">
+  <form method="post" action="/me/favorites/clear/">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-outline-danger" data-favorites-clear>Очистить всё</button>
+  </form>
+</div>
+<ul class="list-group" data-favorites-list>
+  {% for item in sections %}
+  <li class="list-group-item d-flex align-items-center gap-2" data-favorite="{{ item.pk }}">
+    <span class="badge text-bg-secondary">{% if item.kind == "page" %}страница{% else %}объект{% endif %}</span>
+    {% if item.available %}
+    <a class="flex-grow-1" href="{{ item.url }}">{{ item.title }}</a>
+    {% else %}
+    <span class="flex-grow-1 text-muted">Недоступно</span>
+    {% endif %}
+    <form method="post" action="/me/favorites/{{ item.pk }}/remove/">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-link" title="Убрать из избранного">Убрать</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="alert alert-info" role="status" data-favorites-empty>В избранном пока ничего нет. Откройте нужную страницу и нажмите звёздочку в верхней панели.</div>
+{% endif %}
+{% endblock %}

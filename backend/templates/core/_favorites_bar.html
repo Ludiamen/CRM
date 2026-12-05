@@ -1,0 +1,11 @@
+{% load static %}
+<form method="post" action="/me/favorites/page/" class="me-2" data-favorite-add>
+  {% csrf_token %}
+  <input type="hidden" name="path" value="{{ favorite_path }}">
+  <input type="hidden" name="title" value="{{ favorite_title }}">
+  <input type="hidden" name="next" value="{{ favorite_path }}">
+  <button type="submit" class="top-link top-button" title="Добавить страницу в избранное">
+    <span class="menu-icon" aria-hidden="true">{% include "icons/star.html" %}</span>
+    <span class="visually-hidden">В избранное</span>
+  </button>
+</form>

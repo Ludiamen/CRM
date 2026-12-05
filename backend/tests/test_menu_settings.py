@@ -39,3 +39,22 @@ def test_empty_save_removes_setting():
     user = support.make_employee()
     assert menu_settings.save(user, hidden=[], order=[]) is None
     assert menu_settings.get(user) is None
+
+
+def test_menu_page_save_and_reset():
+    """FR-1083…FR-1086: страница настройки сохраняет порядок и скрытие, сброс возвращает умолчания."""
+    user = support.make_with_permissions("tasks.use")
+    client = support.logged_in(user)
+    page = client.get("/me/menu/")
+    assert page.status_code == 200
+    html = page.content.decode()
+    assert "Настройка меню" in html and "Задачи" in html
+    response = client.post("/me/menu/save/", {"order": ["/tasks/", "/kb/"], "hidden": ["/"]})
+    assert response.status_code == 302
+    setting = menu_settings.get(user)
+    assert setting.order == ["/tasks/", "/kb/"] and setting.hidden == ["/"]
+    shell = client.get("/me/").content.decode()
+    assert shell.index("Задачи") < shell.index("База знаний")
+    assert "Скрытые" in shell
+    assert client.post("/me/menu/reset/").status_code == 302
+    assert menu_settings.get(user) is None

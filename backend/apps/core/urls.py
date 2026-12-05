@@ -1,8 +1,8 @@
 """Маршруты ядра: вход и доступ, профиль, активация, разделы администратора (срез 001)."""
 from django.urls import path, re_path
 
-from .views import (activation, audit, auth, date_picker, locks, me, pages, photo, roles, settings, staff,
-                    staff_actions)
+from .views import (activation, audit, auth, date_picker, favorites, locks, me, menu, pages, photo, roles, settings,
+                    staff, staff_actions)
 
 urlpatterns = [
     path("", pages.home, name="home"),
@@ -21,6 +21,14 @@ urlpatterns = [
     path("activate/<str:step>/", activation.step, name="activate-step"),
     # профиль и «Безопасность»
     path("me/", me.profile, name="me"),
+    path("me/favorites/", favorites.page, name="me-favorites"),
+    path("me/favorites/page/", favorites.add_page, name="me-favorites-page"),
+    path("me/favorites/object/", favorites.add_object, name="me-favorites-object"),
+    path("me/favorites/<int:favorite_id>/remove/", favorites.remove, name="me-favorites-remove"),
+    path("me/favorites/clear/", favorites.clear, name="me-favorites-clear"),
+    path("me/menu/", menu.page, name="me-menu"),
+    path("me/menu/save/", menu.save, name="me-menu-save"),
+    path("me/menu/reset/", menu.reset, name="me-menu-reset"),
     path("me/photo/", photo.me_photo, name="me-photo"),
     path("me/photo/delete/", photo.me_photo_delete, name="me-photo-delete"),
     path("me/security/", me.security, name="me-security"),

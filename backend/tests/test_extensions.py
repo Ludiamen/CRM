@@ -14,7 +14,7 @@ POINTS = ("menu_items", "role_sources", "role_usage", "audit_labels", "staff_dir
           "card_sections", "day_marks", "home_notices", "stand_reset")
 # четыре точки среза 003 (CONTRACT-003 § 3.2): в них `org` не регистрируется, их проверяет T-3132
 POINTS_003 = ("unit_usage", "file_purposes", "mail_renderers", "login_links")
-CORE_MENU_TITLES = ["Сотрудники", "Роли и права", "Журнал событий", "Настройки портала", "Безопасность и политика"]
+CORE_MENU_TITLES = ["Избранное", "Сотрудники", "Роли и права", "Журнал событий", "Настройки портала", "Безопасность и политика"]
 ORG_IMPORT = re.compile(r"\bapps\.org\b|^\s*from\s+apps\s+import\s+[^#\n]*\borg\b", re.M)
 
 
@@ -38,7 +38,7 @@ def test_core_without_registered_extensions_behaves_as_slice_001(no_extensions):
     support_org.make_member(member, unit)
     support_org.make_unit_role(unit, role)
     assert permissions.permissions_of(member) == frozenset(), "роль узла без role_sources не действует"
-    assert [item["title"] for item in permissions.menu_for(member)] == []
+    assert [item["title"] for item in permissions.menu_for(member)] == ["Избранное"]
 
     admin = support.make_admin(full_name="Админ Админов")
     menu = permissions.menu_for(admin)

@@ -3,6 +3,13 @@
     <h1 class="h4 mb-0">#{{ task.pk }} <span data-task-title>{{ task.title }}</span></h1>
     <span class="badge" data-status>{{ task.get_status_display }}</span>
     <a class="btn btn-sm btn-outline-secondary" href="/tasks/">Назад</a>
+    <form method="post" action="/me/favorites/object/" class="d-inline">
+      {% csrf_token %}
+      <input type="hidden" name="target_key" value="task">
+      <input type="hidden" name="object_id" value="{{ task.pk }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="btn btn-sm btn-link" data-task-favorite>В избранное</button>
+    </form>
   </header>
   <p class="text-muted mt-2 mb-2">Постановщик: {{ task.author.full_name }} · Исполнитель: <span data-task-assignee>{{ task.assignee.full_name }}</span> · Срок: <span data-deadline="{{ task.deadline|date:'Y-m-d' }}">{{ task.deadline|date:"d.m.Y"|default:"без срока" }}</span></p>
   {% if ticket %}<section data-task-ticket><h2 class="h6">Заявка</h2><a data-task-link href="{{ ticket.url }}">№{{ ticket.number }} — {{ ticket.subject }}</a> <span>{{ ticket.status }}</span></section>{% endif %}

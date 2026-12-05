@@ -21,6 +21,8 @@
 {% if "messenger" in request.path %}<script src="{% static 'messenger/messenger.js' %}" defer></script>{% endif %}
 {% if "/tasks/" in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'tasks/tasks.js' %}" defer></script>{% endif %}
+{% if '/me/menu/' in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
+<script src="{% static 'js/menu-settings.js' %}" defer></script>{% endif %}
 {% if '/instructions/' in request.path %}<script src="{% static 'instructions/instructions.js' %}" defer></script>{% endif %}
 {% if '/structure/schema/' in request.path %}<script src="{% static 'org/schema.js' %}" defer></script>{% endif %}
 <script src="{% static 'vendor/bootstrap-5.3.8.bundle.min.js' %}" defer></script>

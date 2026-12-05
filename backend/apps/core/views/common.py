@@ -26,6 +26,7 @@ def layout_for(request) -> str:
 
 def render_page(request, template: str, context: dict | None = None, *, status: int = 200):
     context = {**(context or {}), "layout": layout_for(request)}
+    request._error_page = status >= 400
     response = render(request, template, context, status=status)
     response["Vary"] = "HX-Request"
     return response
