@@ -46,10 +46,11 @@ def record(text: str, *, zero_result: bool) -> None:
     except IntegrityError:
         # гонка двух одинаковых фраз: строка уже создана другим запросом
         try:
-            QueryStat.objects.filter(phrase=phrase).update(
-                count=F("count") + 1,
-                zero_count=F("zero_count") + (1 if zero_result else 0),
-                last_seen=now)
+            with transaction.atomic():
+                QueryStat.objects.filter(phrase=phrase).update(
+                    count=F("count") + 1,
+                    zero_count=F("zero_count") + (1 if zero_result else 0),
+                    last_seen=now)
         except Exception as exc:  # noqa: BLE001 — статистика не должна ломать поиск
             log.error("search stat update failed: error=%s", type(exc).__name__)
     except Exception as exc:  # noqa: BLE001 — статистика не должна ломать поиск

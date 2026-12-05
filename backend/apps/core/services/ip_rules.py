@@ -9,6 +9,7 @@ import logging
 
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.core.models import IPRule
@@ -43,8 +44,8 @@ def _active_networks() -> list:
         values = cached
     else:
         now = timezone.now()
-        values = list(IPRule.objects.filter(expires_at__isnull=True).values_list("address", flat=True))
-        values += list(IPRule.objects.filter(expires_at__gt=now).values_list("address", flat=True))
+        values = list(IPRule.objects.filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+                      .values_list("address", flat=True))
         try:
             cache.set(CACHE_KEY, values, CACHE_SECONDS)
         except Exception:  # noqa: BLE001 — потеря кэша не должна ломать портал

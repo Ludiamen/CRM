@@ -214,8 +214,6 @@ def save_values(entity: str, object_id: int, data: dict, *, actor, ip=None) -> d
     `data` — {код поля: сырое значение}. Возвращает {код: значение}.
     """
     handler = _entity(entity)
-    if not handler.exists(object_id):
-        raise CustomFieldError("Запись не найдена.")
     fields = fields_for(entity)
     cleaned, errors = {}, {}
     for field in fields:
@@ -228,6 +226,8 @@ def save_values(entity: str, object_id: int, data: dict, *, actor, ip=None) -> d
         raise first
     changed_before, changed_after = {}, {}
     with transaction.atomic():
+        if not handler.exists(object_id):
+            raise CustomFieldError("Запись не найдена.")
         for field in fields:
             value = cleaned[field.pk]
             row = CustomFieldValue.objects.filter(field=field, object_type=entity, object_id=object_id).first()
