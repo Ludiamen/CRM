@@ -709,8 +709,8 @@ def _searcher():
 
 
 def test_query_not_stored_in_any_database_table():
-    """FR-446: после обращений ко всем адресам поиска (в том числе с ошибкой поставщика) метки-слова запроса нет ни в
-    одной строке ни одной таблицы базы."""
+    """FR-446, FR-1098: после обращений ко всем адресам поиска (в том числе с ошибкой поставщика) метки-слова запроса
+    нет ни в одной строке таблиц, кроме обезличенного счётчика `core_querystat` (фраза и число поисков, SPEC-027)."""
     from django.db import connection
 
     user, client = _searcher()
@@ -725,7 +725,11 @@ def test_query_not_stored_in_any_database_table():
                            [pattern])
             if cursor.fetchone()[0]:
                 holders.append(table)
-    assert holders == [], f"запрос найден в таблицах: {holders}"
+    assert holders in ([], ["core_querystat"]), f"запрос найден в таблицах: {holders}"
+    if holders:
+        stat = support.model("core.QueryStat").objects.get(phrase=MARKER.lower())
+        fields = {field.name for field in stat._meta.concrete_fields}
+        assert "user" not in fields and "ip" not in fields and "session" not in fields
 
 
 def test_query_not_in_audit_log():

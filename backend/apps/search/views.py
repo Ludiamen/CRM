@@ -47,6 +47,10 @@ def results(request):
     """Страница результатов: по 20 строк в группе; число группы подгружается отдельно."""
     q, parsed = _query(request)
     groups = services.page(request.user, parsed)
+    if not parsed.hint and parsed.text:
+        from apps.core.services import search_stats
+
+        search_stats.record(parsed.text, zero_result=not any(group.rows for group in groups))
     return render_page(request, "search/results.html", {
         "groups": groups, "q": q, "q_url": quote(q.strip(), safe=""), "hint": parsed.hint,
         "hint_text": HINTS.get(parsed.hint, "")})

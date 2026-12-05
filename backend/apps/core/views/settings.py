@@ -33,9 +33,10 @@ def portal(request):
     if request.method == "POST":
         reset = request.POST.get("reset") == "1"
         name = request.POST.get("name")
+        days = request.POST.get("search_stats_days")
         try:
             portal_settings.update(name=name, logo=request.FILES.get("logo"), reset=reset,
-                                   actor=request.user, ip=request.client_ip)
+                                   search_stats_days=days, actor=request.user, ip=request.client_ip)
         except portal_settings.PortalSettingsError as error:
             errors = error.errors
         else:
@@ -43,7 +44,8 @@ def portal(request):
             return HttpResponseRedirect(PORTAL_URL)
     row = portal_settings.get()
     context = {"row": row, "name": name if name is not None else row.name, "errors": errors,
-               "max_name": portal_settings.MAX_NAME_LENGTH, "default_name": portal_settings.DEFAULT_NAME}
+               "max_name": portal_settings.MAX_NAME_LENGTH, "default_name": portal_settings.DEFAULT_NAME,
+               "days": days if days is not None else row.search_stats_days}
     return render_page(request, "settings/portal.html", context)
 
 

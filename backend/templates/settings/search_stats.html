@@ -1,0 +1,37 @@
+{% extends layout %}
+{% block title %}Статистика поиска{% endblock %}
+{% block content %}
+<h1 class="page-title">Статистика поиска</h1>
+<p class="text-muted">Обезличенные счётчики: что искали на портале и какие запросы не нашли ответа. Сотрудники, адреса и отдельные посещения не сохраняются.</p>
+<form method="get" action="/settings/search-stats/" class="row g-2 align-items-end mb-3" data-search-stats-filters>
+  <div class="col-md-2"><label class="form-label" for="id_since">С даты</label><input class="form-control" id="id_since" name="since" type="date" value="{{ since }}"></div>
+  <div class="col-md-2"><label class="form-label" for="id_until">По дату</label><input class="form-control" id="id_until" name="until" type="date" value="{{ until }}"></div>
+  <div class="col-md-2"><label class="form-label" for="id_sort">Сортировка</label>
+    <select class="form-select" id="id_sort" name="sort">
+      <option value="count"{% if sort == "count" %} selected{% endif %}>по числу поисков</option>
+      <option value="last_seen"{% if sort == "last_seen" %} selected{% endif %}>по последнему появлению</option>
+    </select>
+  </div>
+  <div class="col-md-3"><label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="zero" value="1"{% if zero %} checked{% endif %}><span class="form-check-label">только без результата</span></label></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Показать</button></div>
+  <div class="col-auto"><a class="btn btn-outline-secondary" href="/settings/search-stats/?{{ request.GET.urlencode }}&format=csv">CSV</a></div>
+</form>
+{% if rows %}
+<table class="table align-middle" data-search-stats>
+  <thead><tr><th>Фраза</th><th>Поисков</th><th>Без результата</th><th>Первое</th><th>Последнее</th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.phrase }}</td>
+      <td>{{ row.count }}</td>
+      <td>{{ row.zero_count }}</td>
+      <td>{{ row.first_seen|date:"d.m.Y H:i" }}</td>
+      <td>{{ row.last_seen|date:"d.m.Y H:i" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="alert alert-info" role="status">За выбранный период запросов нет.</div>
+{% endif %}
+{% endblock %}

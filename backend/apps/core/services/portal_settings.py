@@ -60,12 +60,22 @@ def _logo_state(row: PortalSettings) -> str:
     return "задан" if row.logo else "по умолчанию"
 
 
-def update(*, name: str | None = None, logo=None, reset: bool = False, actor, ip=None) -> PortalSettings:
-    """Меняет название и/или логотип; «Вернуть по умолчанию» — `reset=True`.
+def update(*, name: str | None = None, logo=None, reset: bool = False, search_stats_days=None,
+           actor, ip=None) -> PortalSettings:
+    """Меняет название, логотип и срок статистики поиска; «Вернуть по умолчанию» — `reset=True`.
 
     `logo` — загруженный файл (с `.read()`). Ошибки — `PortalSettingsError`, ничего не меняя.
     """
     errors, extension, data = {}, "", b""
+    days = None
+    if search_stats_days is not None:
+        try:
+            days = int(search_stats_days)
+        except (TypeError, ValueError):
+            errors["search_stats_days"] = "Срок хранения статистики: целое число от 30 до 365 дней."
+        else:
+            if not 30 <= days <= 365:
+                errors["search_stats_days"] = "Срок хранения статистики: от 30 до 365 дней."
     if not reset:
         if name is not None:
             name = name.strip()
@@ -83,24 +93,29 @@ def update(*, name: str | None = None, logo=None, reset: bool = False, actor, ip
         raise PortalSettingsError(errors)
     with transaction.atomic():
         row = PortalSettings.objects.select_for_update().get()
-        before = {"name": row.name, "logo": _logo_state(row)}
+        before = {"name": row.name, "logo": _logo_state(row), "search_stats_days": row.search_stats_days}
         old_logo = row.logo.name if row.logo else ""
         if reset:
             row.name, row.logo = DEFAULT_NAME, ""
+            row.search_stats_days = 90
             logo_note = "сброшен" if old_logo else "по умолчанию"
         else:
             if name is not None:
                 row.name = name
+            if days is not None:
+                row.search_stats_days = days
             logo_note = _logo_state(row)
             if data:
                 row.logo.save(f"logo-{secrets.token_hex(8)}.{extension}", ContentFile(data), save=False)
                 logo_note = "заменён"
-        changed = row.name != before["name"] or logo_note in ("заменён", "сброшен")
+        changed = (row.name != before["name"] or row.search_stats_days != before["search_stats_days"]
+                   or logo_note in ("заменён", "сброшен"))
         row.updated_at = timezone.now()
         row.save()
         if changed:
             audit.record("portal_settings.updated", actor=actor, object_type="portal_settings", object_id=row.pk,
-                         before=before, after={"name": row.name, "logo": logo_note}, ip=ip)
+                         before=before, after={"name": row.name, "logo": logo_note,
+                                               "search_stats_days": row.search_stats_days}, ip=ip)
     if old_logo and (reset or data):
         row.logo.storage.delete(old_logo)
     return row

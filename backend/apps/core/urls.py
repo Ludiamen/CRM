@@ -2,7 +2,7 @@
 from django.urls import path, re_path
 
 from .views import (activation, audit, auth, date_picker, favorites, fields, ip_rules, locks, me, menu, modules, pages,
-                    photo, roles, settings, staff, staff_actions)
+                    photo, roles, search_stats, settings, staff, staff_actions)
 
 urlpatterns = [
     path("", pages.home, name="home"),
@@ -74,4 +74,5 @@ urlpatterns = [
     path("settings/modules/", modules.page, name="settings-modules"),
     path("settings/modules/<str:code>/toggle/", modules.toggle, name="settings-module-toggle"),
     path("settings/fields/", fields.page, name="settings-fields"),
+    path("settings/search-stats/", search_stats.page, name="settings-search-stats"),
 ]

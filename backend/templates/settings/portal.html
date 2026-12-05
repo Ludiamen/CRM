@@ -22,6 +22,11 @@
         <input class="form-control{% if errors.logo %} is-invalid{% endif %}" id="id_logo" name="logo" type="file" accept="image/png,image/jpeg">
         <div class="form-text">Только PNG или JPEG, не больше 1 МБ и не больше 512×512 px. Формат определяется по содержимому файла.</div>
       </div>
+      <div class="mb-3">
+        <label class="form-label" for="id_search_stats_days">Хранение статистики поиска, дней</label>
+        <input class="form-control{% if errors.search_stats_days %} is-invalid{% endif %}" id="id_search_stats_days" name="search_stats_days" type="number" min="30" max="365" value="{{ days }}" required>
+        <div class="form-text">От 30 до 365 дней. Статистика обезличена: хранятся фразы и число поисков, без сотрудников и адресов.</div>
+      </div>
       <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-primary" type="submit">Сохранить</button>
         <button class="btn btn-outline-secondary" type="submit" name="reset" value="1" formnovalidate>Вернуть по умолчанию</button>

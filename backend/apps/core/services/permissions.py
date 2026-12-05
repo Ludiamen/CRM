@@ -34,6 +34,8 @@ CORE_MENU = (
      "icon": "icons/lists.html", "order": 61},
     {"permissions": ("fields.manage",), "url": "/settings/fields/", "title": "Пользовательские поля",
      "icon": "icons/journal.html", "order": 67},
+    {"permissions": ("settings.portal",), "url": "/settings/search-stats/", "title": "Статистика поиска",
+     "icon": "icons/journal.html", "order": 68},
     {"permissions": ("settings.security",), "url": "/settings/security/", "title": "Безопасность и политика",
      "icon": "icons/shield.html", "order": 70},
 )
