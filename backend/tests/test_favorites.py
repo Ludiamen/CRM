@@ -74,7 +74,7 @@ def test_favorites_page_actions_and_menu_item():
     assert client.get("/me/favorites/").status_code == 200
     html = client.get("/me/").content.decode()
     assert 'href="/me/favorites/"' in html and "data-favorite-add" in html
-    response = client.post("/me/favorites/page/", {"path": "/tasks/", "title": "Задачи", "next": "/tasks/"})
+    response = client.post("/me/favorites/page/", {"favorite_path": "/tasks/", "favorite_title": "Задачи", "favorite_next": "/tasks/"})
     assert response.status_code == 302
     favorite = favorites.listing(user)[0]
     assert favorite["title"] == "Задачи" and favorite["url"] == "/tasks/"
@@ -83,6 +83,6 @@ def test_favorites_page_actions_and_menu_item():
     assert "Задачи" in page
     assert client.post(f"/me/favorites/{favorite['pk']}/remove/").status_code == 302
     assert favorites.listing(user) == []
-    client.post("/me/favorites/page/", {"path": "/tasks/", "title": "Задачи"})
+    client.post("/me/favorites/page/", {"favorite_path": "/tasks/", "favorite_title": "Задачи"})
     assert client.post("/me/favorites/clear/").status_code == 302
     assert favorites.listing(user) == []
