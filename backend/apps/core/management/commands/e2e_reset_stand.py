@@ -18,11 +18,11 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connections, transaction
 
 from apps.core import extensions
-from apps.core.models import PortalSettings, Role, SecuritySettings, StoredFile
+from apps.core.models import PortalModule, PortalSettings, Role, SecuritySettings, StoredFile
 from apps.core.services import files, portal_settings, valkey
 
 KEEP_TABLES = {"django_migrations", "core_permission", "core_role", "core_role_permissions",
-               "core_securitysettings", "core_portalsettings"}
+               "core_securitysettings", "core_portalsettings", "core_portalmodule"}
 DATA_PREFIXES = ("core_", "mail_", "django_session")  # данные портала; справочники Django не трогаем
 COUNTER_PATTERNS = ("fail:*", "lock:*", "accts:*", "*forgot:*", "*perms:*", "mods:*", "iprules:*")
 
@@ -45,6 +45,9 @@ class Command(BaseCommand):
         if "migrate" not in connections.databases:
             raise CommandError("Нужен DATABASE_MIGRATE_URL: очистка идёт под владельцем схемы.")
         owner = connections["migrate"]
+        # Точки сброса — до очистки: их сбор читает реестр модулей, который лежит в другой таблице и может
+        # быть закрыт очисткой (в тестах TRUNCATE остаётся в транзакции).
+        resets = list(extensions.registered("stand_reset"))
         # записи о файлах стираются вместе с таблицами ядра, поэтому пути берём до очистки
         stale_files = [path for stored in StoredFile.objects.using("migrate").all() for path in _file_paths(stored)]
         tables = [t for t in owner.introspection.django_table_names(only_existing=True, include_views=False)
@@ -62,9 +65,10 @@ class Command(BaseCommand):
         files.remove_paths(stale_files)
         # данные приложений — до удаления своих ролей; обратный порядок: данные приложений, зарегистрированных
         # позже, держат ссылки PROTECT на данные зарегистрированных раньше (роли узлов `org`, узлы `org`)
-        for reset in reversed(extensions.registered("stand_reset")):
+        for reset in reversed(resets):
             reset()
         Role.objects.using("migrate").filter(is_builtin=False).delete()
+        PortalModule.objects.using("migrate").update(enabled=True)
         defaults = {f.name: f.get_default() for f in SecuritySettings._meta.concrete_fields if not f.primary_key}
         SecuritySettings.objects.using("migrate").update(**defaults)
         PortalSettings.objects.using("migrate").update(name=portal_settings.DEFAULT_NAME, logo="", search_stats_days=90)
