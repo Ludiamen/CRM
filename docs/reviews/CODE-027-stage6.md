@@ -1,5 +1,8 @@
 ---
 id: REV-CODE-027-stage6
+вид: отчёт
+статус: черновик
+версия: 1
 проверяет: 340533f
 исполнитель: alibaba-token-plan/qwen3.7-plus
 дата: 2026-12-05
@@ -33,10 +36,10 @@ FR-1098…FR-1101 и NFR-811/814. Код обезличен, запись тол
 | 11 | FR-1100: сортировка из белого списка | ✅ | `ordering = {"count": ..., "last_seen": ...}`; неизвестный ключ → default (`search_stats.py:70-71`) |
 | 12 | FR-1100: CSV `;`, BOM, Content-Type | ✅ | `delimiter=";"`, `"\ufeff" + output.getvalue()`, `text/csv; charset=utf-8` (`views/search_stats.py:42-46`) |
 | 13 | FR-1100: защита от формул | ✅ | `_cell()` добавляет `'` перед `=`, `+`, `-`, `@`, `\t`, `\r` (`views/search_stats.py:16,24-26`) |
-| 14 | FR-1100: XSS | ✅ | Django auto-escape для `{{ row.phrase }}` (`templates/settings/search_stats.html:23`) |
+| 14 | FR-1100: XSS | ✅ | Django auto-escape для `{{ row.phrase }}` (`backend/templates/settings/search_stats.html:23`) |
 | 15 | FR-1100: CSV без ПДн | ✅ | Тест проверяет отсутствие «Сотрудник» в CSV (`test_search_stats.py:78`) |
 | 16 | FR-1101: срок 30–365, начальное 90 | ✅ | Валидация в `portal_settings.update()` (`portal_settings.py:71-78`); default в модели (`models/settings.py:44`) |
-| 17 | FR-1101: страница настроек портала | ✅ | Поле в `templates/settings/portal.html:25-28` |
+| 17 | FR-1101: страница настроек портала | ✅ | Поле в `backend/templates/settings/portal.html:25-28` |
 | 18 | FR-1101: `purge_search_stats` использует настройку | ✅ | `PortalSettings.objects.get().search_stats_days` (`tasks.py:187`) |
 | 19 | FR-1101: идемпотентность cron | ✅ | Тест `test_purge_is_idempotent` (`test_search_stats.py:38-45`) |
 | 20 | FR-1101: журнал изменений настройки | ✅ | `audit.record("portal_settings.updated", ..., before/after include search_stats_days)` (`portal_settings.py:116-118`) |
