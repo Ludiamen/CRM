@@ -1,7 +1,7 @@
 """Адреса раздела «Лента» (срез 007)."""
 from django.urls import path
 
-from apps.feed.views import comments, events, files, home, important, likes, pickers, posts, settings
+from apps.feed.views import comments, events, files, home, important, likes, pickers, posts, settings, share
 
 app_name = "feed"
 
@@ -18,6 +18,7 @@ urlpatterns = [
     path("feed/<int:post_id>/edit/", posts.edit_post, name="edit"),
     path("feed/<int:post_id>/delete/", posts.delete_post, name="delete"),
     path("feed/<int:post_id>/to/", posts.to, name="to"),
+    path("feed/<int:post_id>/share/", share.share_post, name="share"),
     path("feed/<int:post_id>/read/", important.read, name="read"),
     path("feed/<int:post_id>/reads/", important.reads, name="reads"),
     path("feed/<int:post_id>/answer/", events.answer, name="answer"),

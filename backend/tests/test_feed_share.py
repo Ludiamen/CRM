@@ -54,3 +54,34 @@ def test_to_all_empty_and_outsider_refused():
     assert error.value.code == "share_all"
     with pytest.raises(FeedError):
         share.share(post, outsider, [f"p{other.pk}"])
+
+def test_share_page_and_post():
+    """FR-1113/1117: страница пересылки, действие на карточке и успешная отправка."""
+    author, other, outsider, post = _people()
+    client = support.logged_in(author)
+    card = client.get(f"/feed/{post.pk}/").content.decode()
+    assert "data-action=\"post-share\"" in card
+    page = client.get(f"/feed/{post.pk}/share/")
+    assert page.status_code == 200
+    html = page.content.decode()
+    assert 'data-share-form' in html and 'data-feed-picker="to"' in html
+    response = client.post(f"/feed/{post.pk}/share/", {"to": f"p{other.pk}"})
+    assert response.status_code == 302
+    assert visibility.can_see(other.pk, post.pk)
+    repeat = client.post(f"/feed/{post.pk}/share/", {"to": f"p{other.pk}"})
+    assert repeat.status_code == 302
+    assert support.model("feed.Recipient").objects.filter(post=post, user=other).count() == 1
+    assert support.logged_in(outsider).get(f"/feed/{post.pk}/share/").status_code == 404
+
+
+def test_share_page_for_to_all_and_invalid_recipient():
+    """FR-1114: «всем» — пояснение без формы; неверный получатель — ошибка формы."""
+    author, other, _, _ = _people()
+    client = support.logged_in(author)
+    to_all = support_feed.make_post(author, to="all", text="Всем")
+    page = client.get(f"/feed/{to_all.pk}/share/").content.decode()
+    assert "адресована всем" in page and 'data-share-form' not in page
+    post = support_feed.make_post(author, to=[author], text="Обычная")
+    bad = client.post(f"/feed/{post.pk}/share/", {"to": "p999999"})
+    assert bad.status_code == 200 and "Не удалось поделиться" in bad.content.decode()
+

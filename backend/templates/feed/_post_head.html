@@ -7,6 +7,7 @@
   <button type="submit" class="btn btn-sm btn-link" title="Добавить запись в избранное">В избранное</button>
 </form>
 {% endif %}
+<a class="btn btn-sm btn-link" href="/feed/{{ post.pk }}/share/" data-action="post-share">Поделиться</a>
 {% if item.can_edit or item.can_delete %}
 <div class="feed-post-actions ms-auto" data-post-menu>
   {% if item.can_edit %}

@@ -1,0 +1,15 @@
+<form method="post" action="/feed/{{ post.pk }}/share/" data-feed-form data-share-form>
+  {% csrf_token %}
+  <textarea name="text" hidden aria-hidden="true"></textarea>
+  <label class="form-label" for="id_share_to">Кому добавить</label>
+  <div class="input-group mb-2">
+    <input id="id_share_to" type="text" name="share_to" class="form-control" data-feed-picker="to"
+           autocomplete="off" placeholder="Начните вводить имя или подразделение">
+    <button class="btn btn-primary" type="submit" data-share-submit>Поделиться</button>
+  </div>
+  <div data-feed-pick-list="to"></div>
+  <div class="d-flex flex-wrap gap-1 mt-2" data-feed-to>
+    {% for pill in form_pills %}<span data-to-pill="{{ pill.value }}">{{ pill.label }}<input type="hidden" name="to" value="{{ pill.value }}"><button type="button" data-action="to-remove" aria-label="Убрать адресата">×</button></span>{% endfor %}
+  </div>
+  <div class="form-text">Запись уйдёт только тем, кто ещё её не видит; автор, текст и обсуждение не меняются.</div>
+</form>

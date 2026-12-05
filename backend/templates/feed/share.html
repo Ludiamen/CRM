@@ -1,0 +1,20 @@
+{% extends layout %}
+{% load static %}
+{% block title %}Поделиться записью{% endblock %}
+{% block content %}
+<div class="feed-share-page" data-share-page>
+  <p><a href="/feed/{{ post.pk }}/" class="btn btn-link">Назад к записи</a></p>
+  <h1 class="page-title">Поделиться записью</h1>
+  <div class="card card-body mb-3">
+    <p class="text-muted mb-1">Автор: {{ post.author.full_name }} · {{ post.published_at|date:"d.m.Y H:i" }}</p>
+    <p class="mb-0">{{ post.text|truncatechars:300 }}</p>
+  </div>
+  {% if share_all %}
+  <div class="alert alert-info" role="status">Запись адресована всем сотрудникам: новые получатели уже видят её.</div>
+  {% else %}
+  {% if error %}<div class="alert alert-danger" role="alert">Не удалось поделиться: проверьте получателей.</div>{% endif %}
+  {% include "feed/_share_form.html" %}
+  {% endif %}
+</div>
+<script defer src="{% static 'feed/feed.js' %}"></script>
+{% endblock %}
