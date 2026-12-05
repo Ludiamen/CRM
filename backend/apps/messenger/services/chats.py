@@ -43,6 +43,7 @@ class Row(NamedTuple):
     at: datetime
     unread: int
     has_unread: bool
+    pinned: bool = False
 
 
 def personal(user, peer) -> Chat:
@@ -226,6 +227,7 @@ def rows(user, q: str = "") -> list[Row]:
     sql = _rows_sql(apps.is_installed("apps.org"))
     params = [
         user_id,                    # название личного диалога — ФИО собеседника
+        user_id,                    # личный пин чата
         user_id, user_id, user_id,  # база отсчёта непрочитанного
         user_id,                    # вступление (равенство времени вступления считается)
         user_id,                    # отметка прочтения (равенство при ней не считается)
@@ -249,8 +251,9 @@ def rows(user, q: str = "") -> list[Row]:
             at=at,
             unread=int(unread),
             has_unread=int(unread) > 0,
+            pinned=pinned is not None,
         )
-        for row_id, kind, title, preview, at, unread in fetched
+        for row_id, kind, title, preview, at, unread, pinned in fetched
     ]
 
 
@@ -322,9 +325,9 @@ def _general_enabled() -> bool:
 # (без f-строк), чтобы не зависеть от наличия таблицы `org_unit`.
 
 _ROWS_SQL_HEAD = """
-SELECT row.id, row.kind, row.title_text AS title, row.preview, row.at, row.unread
+SELECT row.id, row.kind, row.title_text AS title, row.preview, row.at, row.unread, row.pinned_at
 FROM (
-    SELECT c.id, c.kind, c.last_message_at, c.created_at,
+    SELECT c.id, c.kind, c.last_message_at, c.created_at, pin.pinned_at,
            CASE c.kind
                WHEN 'personal' THEN (
                    SELECT u.full_name
@@ -347,6 +350,7 @@ _ROWS_SQL_TAIL = """
            COALESCE(c.last_message_at, c.created_at) AS at,
            unread.count AS unread
     FROM "messenger_chat" AS c
+    LEFT JOIN "messenger_chatpin" AS pin ON pin.chat_id = c.id AND pin.user_id = %s
     LEFT JOIN LATERAL (
         SELECT m.text
         FROM "messenger_message" AS m
@@ -403,7 +407,7 @@ _ROWS_SQL_TAIL = """
     )
 ) AS row
 WHERE (%s = '' OR row.title_text ILIKE %s)
-ORDER BY COALESCE(row.last_message_at, row.created_at) DESC, row.id DESC
+ORDER BY (row.pinned_at IS NULL), row.pinned_at DESC NULLS LAST, COALESCE(row.last_message_at, row.created_at) DESC, row.id DESC
 """
 
 

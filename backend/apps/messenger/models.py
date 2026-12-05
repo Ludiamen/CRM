@@ -202,3 +202,51 @@ class MessengerSettings(models.Model):
                 name="messenger_settings_years_chk",
             ),
         ]
+
+class MessageReaction(models.Model):
+    """Реакция сотрудника на сообщение (SPEC-028, FR-1107): одна реакция на пару «сообщение, сотрудник»."""
+
+    class Kind(models.TextChoices):
+        LIKE = "like", "Нравится"
+        LAUGH = "laugh", "Смеюсь"
+        SURPRISE = "surprise", "Удивляюсь"
+        SAD = "sad", "Грустно"
+        THANKS = "thanks", "Спасибо"
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(fields=["message", "user"], name="messenger_reaction_msg_user")]
+        indexes = [
+            models.Index(fields=["message", "kind"], name="messenger_reaction_msg_kind"),
+            models.Index(fields=["user"], name="messenger_reaction_user_idx"),
+        ]
+
+
+class ChatPin(models.Model):
+    """Личный пин диалога в списке чатов сотрудника (SPEC-028, FR-1110)."""
+
+    user = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="+")
+    chat = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name="pins")
+    pinned_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(fields=["user", "chat"], name="messenger_chatpin_user_uniq")]
+        indexes = [models.Index(fields=["user", "-pinned_at", "-chat_id"], name="messenger_chatpin_order_idx")]
+
+
+class ChatPinnedMessage(models.Model):
+    """Общее закреплённое сообщение чата (SPEC-028, FR-1111): одно на чат."""
+
+    chat = models.OneToOneField(Chat, on_delete=models.CASCADE, related_name="pinned_message")
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="+")
+    pinned_by = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="+")
+    pinned_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
