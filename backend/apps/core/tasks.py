@@ -170,3 +170,18 @@ def purge_quarantine() -> int:
         # Для вложения безвредно (владельца нет), поэтому без проверки назначения
         User.objects.filter(photo_pending=stored).update(photo_pending=None)
     return count
+
+
+def purge_ip_rules() -> int:
+    """Ночная очистка просроченных правил стоп-листа (PLAN-027, FR-1089); идемпотентна."""
+    from apps.core.services import ip_rules
+
+    return ip_rules.purge_expired()
+
+
+def purge_search_stats() -> int:
+    """Ночная очистка обезличенной статистики поиска по сроку настройки (PLAN-027, FR-1101)."""
+    from apps.core.models import PortalSettings
+    from apps.core.services import search_stats
+
+    return search_stats.purge(PortalSettings.objects.get().search_stats_days)

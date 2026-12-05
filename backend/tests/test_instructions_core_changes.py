@@ -117,7 +117,7 @@ def test_cron_has_27_registers_and_three_guarded_instructions_jobs():
     """FR-711, NFR-729: три задания поручений в cron с расписанием и очередью `maintenance`, под проверкой
     установки; всего 34 вызова."""
     calls = _cron_calls()
-    assert len(calls) == 40, f"вызовов register {len(calls)}"
+    assert len(calls) == 42, f"вызовов register {len(calls)}"
     expected = {
         "instructions_reminders": ("apps.instructions.tasks.instructions_reminders", "*/5 * * * *", 300),
         "instructions_digest": ("apps.instructions.tasks.instructions_digest", "*/15 * * * *", 300),
@@ -140,8 +140,8 @@ def test_points_stay_19_and_instructions_register_expected_points():
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts",
             "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto and len(extensions.POINTS) == len(POINTS_19) + len(auto)
-    assert set(extensions._registry) == set(POINTS_19 + auto)
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities") and len(extensions.POINTS) == len(POINTS_19) + len(auto) + 2
+    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities"))
     for point, (module, name) in REGISTRATIONS.items():
         own = _own(point)
         assert [(func.__module__, func.__name__) for func in own] == [(module, name)], point

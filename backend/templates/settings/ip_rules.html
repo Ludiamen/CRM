@@ -1,0 +1,58 @@
+{% extends layout %}
+{% block title %}Стоп-лист адресов{% endblock %}
+{% block content %}
+<h1 class="page-title">Стоп-лист адресов</h1>
+<p class="text-muted">Адрес или подсеть из стоп-листа не может открыть портал: ни войти, ни подать заявку. Это отдельный список от автоматических временных блокировок входа.</p>
+{% if errors %}<div class="alert alert-danger" role="alert"><ul class="mb-0">{% for message in errors %}<li>{{ message }}</li>{% endfor %}</ul></div>{% endif %}
+<section class="card form-card mb-3">
+  <div class="card-body">
+    <h2 class="h6">Добавить правило</h2>
+    <form method="post" action="/settings/security/ip/" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <div class="mb-2">
+        <label class="form-label" for="id_address">Адрес или подсеть</label>
+        <input class="form-control" id="id_address" name="address" value="{{ values.address }}" placeholder="203.0.113.10 или 10.0.0.0/8" required>
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="id_comment">Причина</label>
+        <input class="form-control" id="id_comment" name="comment" maxlength="255" value="{{ values.comment }}">
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="id_expires">Действует до (необязательно)</label>
+        <input class="form-control" id="id_expires" name="expires" type="date" value="{{ values.expires }}">
+      </div>
+      <label class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="confirm" value="1">
+        <span class="form-check-label">Подтверждаю, если правило накрывает мой текущий адрес</span>
+      </label>
+      <button class="btn btn-primary" type="submit">Закрыть адрес</button>
+      <a class="btn btn-link" href="/settings/security/">Назад к безопасности</a>
+    </form>
+  </div>
+</section>
+{% if rules %}
+<table class="table align-middle" data-ip-rules>
+  <thead><tr><th>Адрес</th><th>Причина</th><th>Действует до</th><th></th></tr></thead>
+  <tbody>
+    {% for rule in rules %}
+    <tr>
+      <td><code>{{ rule.address }}</code></td>
+      <td>{{ rule.comment|default:"—" }}</td>
+      <td>{% if rule.expires_at %}{{ rule.expires_at|date:"d.m.Y H:i" }}{% else %}бессрочно{% endif %}</td>
+      <td>
+        <form method="post" action="/settings/security/ip/">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove">
+          <input type="hidden" name="rule_id" value="{{ rule.pk }}">
+          <button class="btn btn-sm btn-outline-danger" type="submit">Снять</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="alert alert-info" role="status">Стоп-лист пуст.</div>
+{% endif %}
+{% endblock %}

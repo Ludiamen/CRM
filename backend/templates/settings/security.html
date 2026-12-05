@@ -3,6 +3,7 @@
 {% block content %}
 <h1 class="page-title">Безопасность и политика</h1>
 <p class="text-muted">Правила можно только ужесточать: границы не позволяют сделать их слабее утверждённых. Новые значения действуют для новых паролей и сессий; прежние пароли не сбрасываются.</p>
+<p><a href="/settings/security/ip/">Стоп-лист адресов</a> — закрыть вход с конкретных адресов и подсетей.</p>
 {% if errors %}<div class="alert alert-danger" role="alert"><p class="mb-1">Настройки не сохранены:</p><ul class="mb-0">{% for message in errors %}<li>{{ message }}</li>{% endfor %}</ul></div>{% endif %}
 <form method="post" action="/settings/security/" novalidate>
   {% csrf_token %}

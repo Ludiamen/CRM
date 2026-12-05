@@ -17,7 +17,7 @@ from rq.cron import register  # noqa: E402
 
 from apps.core.services.retention import (  # noqa: E402
     purge_expired_links, purge_expired_sessions, purge_login_history)
-from apps.core.tasks import purge_quarantine, requeue_pending_scans  # noqa: E402
+from apps.core.tasks import purge_ip_rules, purge_quarantine, purge_search_stats, requeue_pending_scans  # noqa: E402
 from apps.knowledge.tasks import purge_trash  # noqa: E402
 from apps.lists.tasks import process_launch_tick, remind_deadlines  # noqa: E402
 from apps.notify.tasks import notify_retention, notify_tick  # noqa: E402
@@ -141,3 +141,8 @@ if apps.is_installed("apps.approvals"):
     from apps.approvals.tasks import approvals_tick  # noqa: E402
 
     register(approvals_tick, queue_name="notify", cron="* * * * *", name="approvals_tick", job_timeout=120)
+
+# Портал и поиск (срез 027, PLAN-027): просроченные правила стоп-листа — 03:55 UTC (06:55 МСК),
+# старые счётчики поиска — 04:05 UTC (07:05 МСК), после ночных очисток прошлых срезов.
+register(purge_ip_rules, queue_name="maintenance", cron="55 3 * * *", name="purge_ip_rules", job_timeout=300)
+register(purge_search_stats, queue_name="maintenance", cron="5 4 * * *", name="purge_search_stats", job_timeout=300)

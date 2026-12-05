@@ -1,8 +1,8 @@
 """Маршруты ядра: вход и доступ, профиль, активация, разделы администратора (срез 001)."""
 from django.urls import path, re_path
 
-from .views import (activation, audit, auth, date_picker, favorites, locks, me, menu, pages, photo, roles, settings,
-                    staff, staff_actions)
+from .views import (activation, audit, auth, date_picker, favorites, ip_rules, locks, me, menu, pages, photo, roles,
+                    settings, staff, staff_actions)
 
 urlpatterns = [
     path("", pages.home, name="home"),
@@ -69,5 +69,6 @@ urlpatterns = [
     # настройки (T-249)
     path("settings/portal/", settings.portal, name="settings-portal"),
     path("settings/security/", settings.security, name="settings-security"),
+    path("settings/security/ip/", ip_rules.page, name="settings-security-ip"),
     path("settings/mail-log/", settings.mail_log, name="settings-mail-log"),
 ]

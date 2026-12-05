@@ -80,6 +80,7 @@ LOGIN_URL = "/login/"
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "apps.core.middleware.ClientIPMiddleware",
+    "apps.core.middleware.IPStopListMiddleware",
     "apps.core.middleware.ResponseHeadersMiddleware",
     "csp.middleware.CSPMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

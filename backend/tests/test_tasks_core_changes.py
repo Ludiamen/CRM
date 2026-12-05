@@ -239,7 +239,7 @@ def test_cron_has_27_registers_and_three_guarded_tasks_jobs():
                 aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
              and isinstance(node.func, ast.Name) and node.func.id == "register"]
-    assert len(calls) == 40, f"вызовов register {len(calls)}, ожидается 35"
+    assert len(calls) == 42, f"вызовов register {len(calls)}, ожидается 35"
     found = {}
     for node in calls:
         options = {kw.arg: (ast.literal_eval(kw.value) if isinstance(kw.value, ast.Constant) else None)
@@ -268,8 +268,8 @@ def test_points_stay_19_and_tasks_registers_seven_points_with_stand_reset_last()
 
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto and len(extensions.POINTS) == len(POINTS_19) + len(auto)
-    assert set(extensions._registry) == set(POINTS_19 + auto)
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities") and len(extensions.POINTS) == len(POINTS_19) + len(auto) + 2
+    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities"))
     for point, module, name in REGISTRATIONS:
         own = _own(point)
         assert [(func.__module__, func.__name__) for func in own] == [(module, name)], f"точка {point}: {own}"
@@ -298,7 +298,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
     support_tasks.make_task("Задача прежнего поведения", author=person, assignee=person)
 
     full_menu = permissions.menu_for(admin)
-    assert len(full_menu) == 27, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
+    assert len(full_menu) == 28, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
     assert "tasks" in [provider.key for func in extensions.registered("search_providers") for provider in func()]
 
     with _without_tasks():
@@ -307,7 +307,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
         purposes = [purpose.purpose for func in _own("file_purposes") for purpose in func()]
         sections = [section for func in _own("card_sections") for section in func(person, person)]
 
-    assert len(menu) == 23, f"пунктов меню без задач: {len(menu)}"
+    assert len(menu) == 24, f"пунктов меню без задач: {len(menu)}"
     assert [item for item in full_menu
             if item["url"] not in ("/tasks/", "/settings/tasks/", "/instructions/",
                                     "/settings/instructions/")] == menu

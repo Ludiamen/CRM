@@ -109,6 +109,27 @@ def _redirect(request, url: str):
     return HttpResponseRedirect(url)
 
 
+class IPStopListMiddleware:
+    """Ручной стоп-лист IP (PLAN-027, FR-1088): действующее правило закрывает весь портал до представления.
+
+    Стоит сразу после `ClientIPMiddleware`, до сессий, входа и ограниченной сессии: стоп-лист срабатывает и на
+    странице входа, и на втором факторе. Ответ — короткая страница без оболочки, сессии и прав.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from apps.core.services import ip_rules
+
+        if ip_rules.matches(getattr(request, "client_ip", "")):
+            response = HttpResponse("Доступ с этого адреса запрещён.", status=403,
+                                    content_type="text/plain; charset=utf-8")
+            response["Cache-Control"] = "no-store"
+            return response
+        return self.get_response(request)
+
+
 class SessionGuardMiddleware:
     """Следит за сессией вошедшего: запись `UserSession`, бездействие, ограничения доступа."""
 
