@@ -74,3 +74,24 @@ def test_pinned_by_cascades_on_user_delete():
 
     assert ChatPinnedMessage._meta.get_field("pinned_by").remote_field.on_delete is models.CASCADE
 
+
+
+def test_pin_views_list_and_chat_banner():
+    """FR-1110/1111: кнопка в списке, порядок, полоса в чате и снятие."""
+    first, second = ms.make_user(full_name="Первый Вид"), ms.make_user(full_name="Второй Вид")
+    chat = ms.personal(first, second)
+    message = ms.post(chat, second, "Важное сообщение для пина")
+    listing = first.client.get("/messenger/")
+    assert listing.status_code == 200 and "data-pin-chat" in listing.content.decode()
+    response = first.client.post(f"/messenger/chats/{chat.pk}/pin/")
+    assert response.status_code == 302
+    html = first.client.get("/messenger/").content.decode()
+    assert 'data-pinned="1"' in html
+    assert first.client.post(f"/messenger/chats/{chat.pk}/pin-message/", {"message_id": message.pk}).status_code == 302
+    page = first.client.get(f"/messenger/chats/{chat.pk}/")
+    body = page.content.decode()
+    assert "data-pinned-message" in body and "Важное сообщение для пина" in body
+    assert 'data-action="pin"' in body
+    assert first.client.post(f"/messenger/chats/{chat.pk}/unpin-message/").status_code == 302
+    assert "data-pinned-message" not in first.client.get(f"/messenger/chats/{chat.pk}/").content.decode()
+

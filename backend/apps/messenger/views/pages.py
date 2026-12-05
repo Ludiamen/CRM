@@ -20,6 +20,7 @@ from apps.core.views.common import render_page
 from apps.messenger.models import Chat
 from apps.messenger.services import chats, members, read, unread
 from apps.messenger.services import page as page_service
+from apps.messenger.services import pins as pin_service
 from apps.messenger.services import reactions as reaction_service
 from apps.messenger.services import text as text_service
 from apps.messenger.views import chats as chat_views
@@ -93,11 +94,14 @@ def _chat_context(request, chat, messages, more) -> dict:
     """Контекст беседы и фрагмента истории: название, участники, сообщения, курсор и адрес соединения."""
     last_own = read.last_own(chat, request.user)
     readers, audience = read.line(chat, last_own)
+    pinned = pin_service.pinned_for(chat, request.user)
     return {
         "chat": chat,
         "title": page_service.chat_title(chat, request.user),
         "member_names": _member_names(chat),
         "items": message_items(messages, request.user, chat),
+        "pinned": pinned,
+        "pinned_text": text_service.snippet(pinned.message.text, 120) if pinned else "",
         "more_url": _more_url(chat, messages) if more else "",
         "ws_url": f"/ws/messenger/?chat={chat.pk}",
         "read_message_id": last_own.pk if last_own is not None else None,

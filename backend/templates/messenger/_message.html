@@ -15,6 +15,11 @@
         <summary aria-label="Действия с сообщением">⋯</summary>
         <button type="button" class="btn btn-link btn-sm" data-action="reply">Ответить</button>
         {% if item.can_create_task %}<a class="btn btn-link btn-sm" data-action="create-task" href="/tasks/new/?source_type=im.message&source_id={{ item.message.pk }}">Создать задачу</a>{% endif %}
+        <form method="post" action="/messenger/chats/{{ item.message.chat_id }}/pin-message/" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="message_id" value="{{ item.message.pk }}">
+          <button type="submit" class="btn btn-link btn-sm" data-action="pin">Закрепить</button>
+        </form>
         {% if item.own %}
           <button type="button" class="btn btn-link btn-sm" data-action="edit">Править</button>
           <button type="button" class="btn btn-link btn-sm" data-action="delete"

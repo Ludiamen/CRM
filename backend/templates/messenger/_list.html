@@ -1,6 +1,6 @@
 <ol id="messenger-list" class="messenger-list">
   {% for row in rows %}
-    <li data-chat-id="{{ row.id }}">
+    <li data-chat-id="{{ row.id }}"{% if row.pinned %} data-pinned="1"{% endif %}>
       <a class="messenger-row" href="/messenger/chats/{{ row.id }}/">
         <span class="messenger-row-title">{{ row.title }}</span>
         <span class="messenger-row-preview" id="chat-{{ row.id }}-preview">{{ row.preview }}</span>
@@ -8,6 +8,15 @@
         <span class="messenger-row-unread badge{% if not row.has_unread %} d-none{% endif %}" id="chat-{{ row.id }}-unread"
               data-count="{{ row.unread }}">{% if row.unread > 99 %}99+{% else %}{{ row.unread }}{% endif %}</span>
       </a>
+      <form method="post" action="/messenger/chats/{{ row.id }}/pin/" class="messenger-pin-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-link btn-sm" data-pin-chat
+                title="{% if row.pinned %}Открепить диалог{% else %}Закрепить диалог{% endif %}"
+                aria-pressed="{% if row.pinned %}true{% else %}false{% endif %}">
+          <span aria-hidden="true">{% if row.pinned %}📌{% else %}📍{% endif %}</span>
+          <span class="visually-hidden">{% if row.pinned %}Открепить диалог{% else %}Закрепить диалог{% endif %}</span>
+        </button>
+      </form>
     </li>
   {% endfor %}
 </ol>
