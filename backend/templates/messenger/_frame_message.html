@@ -13,5 +13,5 @@
   </details>
   {% endif %}
   <div class="messenger-message-text">{{ body_html }}</div>
-  {% include "messenger/_reactions.html" with message=message reaction_counts=reaction_counts reaction_people=reaction_people reaction_choices=reaction_choices can_react=can_react %}
+  {% include "messenger/_reactions.html" with message=message reaction_counts=reaction_counts reaction_people=reaction_people reaction_choices=reaction_choices can_react=can_react live=True %}
 </article>{% endif %}

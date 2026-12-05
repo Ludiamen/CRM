@@ -1,8 +1,16 @@
 {% load portal %}{% if can_react %}
 <div class="messenger-reactions" data-reactions>
   {% for code, title in reaction_choices %}{% with bucket=reaction_counts|get_item:code names=reaction_people|get_item:code %}
-  <form method="post" action="/messenger/messages/{{ message.pk }}/react/" class="d-inline"
-        hx-post="/messenger/messages/{{ message.pk }}/react/" hx-target="#m{{ message.pk }}" hx-swap="outerHTML">
+  {% if live %}
+  <span class="badge {% if bucket.mine %}text-bg-primary{% else %}text-bg-secondary{% endif %}" data-reaction="{{ code }}"
+        title="{{ names|join:', '|default:title }}">
+    <span aria-hidden="true">{% if code == "like" %}👍{% elif code == "laugh" %}😄{% elif code == "surprise" %}😮{% elif code == "sad" %}😢{% else %}🙏{% endif %}</span>
+    <span class="visually-hidden">{{ title }}</span>
+    {% if bucket.count %}<span data-reaction-count="{{ code }}">{{ bucket.count }}</span>{% endif %}
+  </span>
+  {% else %}
+  <form method="post" action="/messenger/messages/{{ message.pk }}/reaction/" class="d-inline"
+        hx-post="/messenger/messages/{{ message.pk }}/reaction/" hx-target="#m{{ message.pk }}" hx-swap="outerHTML">
     {% csrf_token %}
     <input type="hidden" name="kind" value="{{ code }}">
     <button type="submit" class="btn btn-sm {% if bucket.mine %}btn-primary{% else %}btn-outline-secondary{% endif %}"
@@ -13,6 +21,7 @@
       {% if bucket.count %}<span data-reaction-count="{{ code }}">{{ bucket.count }}</span>{% endif %}
     </button>
   </form>
+  {% endif %}
   {% endwith %}{% endfor %}
 </div>
 {% endif %}
