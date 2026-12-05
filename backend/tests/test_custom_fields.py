@@ -144,3 +144,25 @@ def test_fields_page_create_update_and_permissions():
     assert field.active is False
     assert model("core.AuditEvent").objects.filter(action="custom_field.deactivated").exists()
 
+
+
+def test_empty_optional_field_not_shown_in_card():
+    """FR-1096: пустое необязательное поле не показывается в карточке, но остаётся в форме правки."""
+    admin = support.make_admin()
+    employee = support.make_employee(full_name="Пустое Поле")
+    _field(admin, code="empty_optional", title="Пустое необязательное", kind="text", required=False)
+    html = support.logged_in(admin).get(f"/staff/{employee.pk}/").content.decode()
+    assert 'data-custom-field="empty_optional"' not in html
+    assert 'id_custom_employee_empty_optional' in html
+
+
+def test_twenty_fields_two_queries(django_assert_num_queries):
+    """NFR-813: карточка с 20 полями читает определения и значения двумя запросами."""
+    admin = support.make_admin()
+    employee = support.make_employee()
+    for number in range(20):
+        _field(admin, code=f"f{number}", title=f"Поле {number}", kind="text")
+    with django_assert_num_queries(2):
+        rows = custom_fields.values_for("employee", employee.pk)
+    assert len(rows) == 20
+

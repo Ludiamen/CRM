@@ -89,3 +89,22 @@ def test_search_stats_days_setting_and_validation():
     assert response.status_code == 200 and "от 30 до 365" in response.content.decode()
     assert model("core.PortalSettings").objects.get().search_stats_days == 120
 
+
+
+def test_hints_do_not_record():
+    """FR-1098: подсказки «коротко/длинно» счётчик не увеличивают."""
+    user = support.make_with_permissions("staff.view")
+    client = support.logged_in(user)
+    client.get("/search/?q=a")
+    client.get("/search/?q=" + "я" * 201)
+    assert model("core.QueryStat").objects.count() == 0
+
+
+def test_stats_days_setting_is_audited():
+    """FR-1101: изменение срока хранения статистики попадает в журнал."""
+    admin = support.make_admin()
+    client = support.logged_in(admin)
+    client.post("/settings/portal/", {"name": "Портал ИТ-отдела", "search_stats_days": "100"})
+    event = model("core.AuditEvent").objects.filter(action="portal_settings.updated").last()
+    assert event is not None and event.after["search_stats_days"] == 100
+

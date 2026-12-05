@@ -2,12 +2,12 @@
 <section class="slider-section" data-custom-fields>
   <h3>Дополнительные поля</h3>
   <dl class="row mb-0">
-    {% for item in custom_values %}
+    {% for item in custom_values %}{% if item.value is not None and item.value != "" or item.field.required %}
     <dt class="col-sm-4 small text-muted">{{ item.field.title }}</dt>
     <dd class="col-sm-8" data-custom-field="{{ item.field.code }}">
       {% if item.value is None or item.value == "" %}—{% elif item.field.kind == "bool" %}{% if item.value %}да{% else %}нет{% endif %}{% else %}{{ item.value }}{% endif %}
     </dd>
-    {% endfor %}
+    {% endif %}{% endfor %}
   </dl>
 </section>
 {% endif %}
