@@ -22,7 +22,8 @@ POINTS = ("menu_items", "role_sources", "role_usage", "audit_labels", "staff_dir
           "home_body", "unit_form_parts",
           "ticket_task_seed", "ticket_task_brief", "ticket_task_create", "ticket_task_list",
           "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
-          "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief")
+          "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief",
+          "favorite_targets", "custom_field_entities")
 
 _registry: dict[str, list] = {point: [] for point in POINTS}
 
@@ -40,9 +41,15 @@ def register(point: str, func) -> None:
 
 
 def registered(point: str) -> list:
-    """Копия списка функций точки в порядке регистрации."""
+    """Копия списка функций точки в порядке регистрации.
+
+    Функции выключенного модуля не возвращаются (PLAN-027, FR-1091): так один
+    фильтр скрывает пункты меню, верхнюю панель, поставщики поиска, виды
+    уведомлений и части карточек. Ошибка чтения реестра — «все включены».
+    """
     _check(point)
-    return list(_registry[point])
+    from apps.core.services import modules
+    return [func for func in _registry[point] if modules.function_enabled(func)]
 
 
 def clear() -> None:
@@ -281,3 +288,29 @@ class TaskCardPart:
     key: str
     order: int
     render: Callable[[HttpRequest, TaskRef], str | None]
+
+
+@dataclass(frozen=True)
+class FavoriteTarget:
+    """Цель личного избранного (PLAN-027, FR-1078/FR-1079).
+
+    `resolve(user, object_id)` возвращает `(заголовок, адрес)` для доступного объекта и `None`,
+    если объект удалён, скрыт правами или не существует. Ссылки на модель чужого приложения нет.
+    """
+    key: str
+    title: str
+    resolve: Callable[["User", int], tuple[str, str] | None]
+
+
+@dataclass(frozen=True)
+class CustomFieldEntity:
+    """Сущность пользовательских полей (PLAN-027, FR-1094/FR-1096).
+
+    `exists(object_id)` — есть ли запись; `card_template` и `context(object_id)` рисуют значения
+    в карточке модуля-владельца. Ядро хранит определения и значения, модели чужого приложения — нет.
+    """
+    key: str
+    title: str
+    exists: Callable[[int], bool]
+    card_template: str = ""
+    context: Callable[[int], dict] = dict

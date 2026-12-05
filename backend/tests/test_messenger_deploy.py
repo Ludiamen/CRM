@@ -470,14 +470,15 @@ def test_channel_layers_keep_two_keys_with_default_30_and_publish_2_seconds():
 
 
 def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61():
-    """FR-649, FR-662, FR-668: числа среза — девятнадцать точек расширения (`unit_form_parts` последняя), сорок
+    """FR-649, FR-662, FR-668: числа среза — тридцать три точки расширения (`favorite_targets` и
+    `custom_field_entities` последние, срез 027), сорок
     видов уведомлений (два `messenger.*` с `order` 80 и 81), восемь значений `StoredFile.Purpose` (`instruction`
     последнее), порядок группы поиска «Мессенджер» 61 сразу после «Ленты» 60 (CONTRACT-008, 1.4)."""
     from apps.core import extensions
     from apps.core.models.files import StoredFile
     from apps.notify.services import kinds as notify_kinds
 
-    assert len(extensions.POINTS) == 31, f"точек расширения {len(extensions.POINTS)}"
+    assert len(extensions.POINTS) == 33, f"точек расширения {len(extensions.POINTS)}"
     assert tuple(extensions.POINTS[18:23]) == messenger.POINTS_008
     assert set(extensions._registry) == set(extensions.POINTS)
     purposes = tuple(StoredFile.Purpose.values)

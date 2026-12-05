@@ -37,10 +37,11 @@ class PasswordHistory(models.Model):
 
 
 class PortalSettings(models.Model):
-    """Одна строка: название и логотип (только PNG и JPEG, FR-049)."""
+    """Одна строка: название и логотип (только PNG и JPEG, FR-049), срок статистики поиска."""
 
     name = models.CharField(max_length=100)
     logo = models.ImageField(upload_to="logo/", blank=True)
+    search_stats_days = models.PositiveIntegerField("срок хранения статистики поиска, дней", default=90)
     updated_at = models.DateTimeField(default=now)
 
     class Meta:

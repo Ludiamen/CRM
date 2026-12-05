@@ -24,7 +24,7 @@ from apps.core.services import files, portal_settings, valkey
 KEEP_TABLES = {"django_migrations", "core_permission", "core_role", "core_role_permissions",
                "core_securitysettings", "core_portalsettings"}
 DATA_PREFIXES = ("core_", "mail_", "django_session")  # данные портала; справочники Django не трогаем
-COUNTER_PATTERNS = ("fail:*", "lock:*", "accts:*", "*forgot:*", "*perms:*")
+COUNTER_PATTERNS = ("fail:*", "lock:*", "accts:*", "*forgot:*", "*perms:*", "mods:*", "iprules:*")
 
 
 def _file_paths(stored) -> list:
@@ -67,7 +67,7 @@ class Command(BaseCommand):
         Role.objects.using("migrate").filter(is_builtin=False).delete()
         defaults = {f.name: f.get_default() for f in SecuritySettings._meta.concrete_fields if not f.primary_key}
         SecuritySettings.objects.using("migrate").update(**defaults)
-        PortalSettings.objects.using("migrate").update(name=portal_settings.DEFAULT_NAME, logo="")
+        PortalSettings.objects.using("migrate").update(name=portal_settings.DEFAULT_NAME, logo="", search_stats_days=90)
         conn = valkey.conn()
         for pattern in COUNTER_PATTERNS:
             for key in conn.scan_iter(match=pattern, count=500):
