@@ -30,6 +30,7 @@ SECURITY_GROUPS = (
 @require_http_methods(["GET", "POST"])
 def portal(request):
     errors, name = {}, None
+    days = None
     if request.method == "POST":
         reset = request.POST.get("reset") == "1"
         name = request.POST.get("name")

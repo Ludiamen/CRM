@@ -20,7 +20,7 @@
       </div>
       <div class="mb-2">
         <label class="form-label" for="id_expires">Действует до (необязательно)</label>
-        <input class="form-control" id="id_expires" name="expires" type="date" value="{{ values.expires }}">
+        <input class="form-control" id="id_expires" name="expires" type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ values.expires }}">
       </div>
       <label class="form-check mb-3">
         <input class="form-check-input" type="checkbox" name="confirm" value="1">

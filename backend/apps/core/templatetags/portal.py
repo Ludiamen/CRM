@@ -30,6 +30,15 @@ def get_item(mapping, key):
 
 
 @register.filter
+def ru_date(value):
+    """Дата строкой ДД.ММ.ГГГГ: ISO или уже русский формат; неразборное — как есть."""
+    from apps.core.widgets import parse_date
+
+    parsed = parse_date(str(value or ""))
+    return parsed.strftime("%d.%m.%Y") if parsed else value
+
+
+@register.filter
 def action_title(code):
     """Русское название события журнала; незнакомый код показывается как есть."""
     return audit_search.ACTION_TITLES.get(code, code)

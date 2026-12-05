@@ -421,13 +421,17 @@ def test_search_query_text_not_stored(caplog):
     assert Event.objects.count() == before
     holders = []
     for model_class in registry.get_models():
-        if not model_class._meta.managed:
-            continue
+        if not model_class._meta.managed or model_class._meta.label == "core.QueryStat":
+            continue  # обезличенный счётчик фраз — намеренное исключение SPEC-027 (CAP-89)
         for row in model_class._default_manager.values():
             if marker in str(row):
                 holders.append(model_class._meta.label)
                 break
     assert holders == [], f"запрос найден в моделях: {holders}"
+    stat = support.model("core.QueryStat").objects.filter(phrase__icontains=marker.strip().lower()).first()
+    if stat is not None:
+        fields = {field.name for field in stat._meta.concrete_fields}
+        assert not {"user", "ip", "session"} & fields
     for record in caplog.records:
         if record.name.startswith("django.db"):
             continue

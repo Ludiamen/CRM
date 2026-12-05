@@ -19,6 +19,10 @@ FIELD_LABELS = dict([
     ("via", "способ входа"), ("count", "выпущено кодов"), ("confirmed", "подтверждено"),
     ("remaining", "осталось кодов"), ("result", "итог"), ("step", "шаг"), ("attempts", "попыток отправки"),
     ("minutes", "на сколько минут"), ("closed", "закрыто сессий"), ("changed", "изменено"),
+    ("active", "активно"), ("enabled", "включён"), ("entity", "сущность"), ("field_code", "код поля"),
+    ("title", "название"), ("kind", "тип"), ("required", "обязательное"), ("order", "порядок"),
+    ("choices", "варианты выбора"), ("address", "адрес"), ("comment", "причина"),
+    ("search_stats_days", "срок хранения статистики поиска, дней"),
 ])
 STATE_TITLES = {"invited": "приглашён", "active": "активен", "blocked": "заблокирован", "dismissed": "уволен"}
 # Пары кортежами, как в FIELD_LABELS: запись «"bad_password": "…"» сканер секретов принял бы за пароль литералом.
@@ -91,6 +95,8 @@ def label(key: str) -> str:
         return fields[key]
     if key in FIELD_LABELS:
         return FIELD_LABELS[key]
+    if key.startswith("field:"):
+        return f"поле «{key.split(':', 1)[1]}»"
     bound = security_settings.BOUNDS.get(key)
     return bound.title if bound else key
 

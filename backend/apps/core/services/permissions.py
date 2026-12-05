@@ -132,7 +132,7 @@ def has_any_permission(user, codes) -> bool:
     return bool(permissions_of(user).intersection(codes))
 
 
-def menu_for(user, *, include_hidden: bool = False) -> list[dict]:
+def menu_for(user, *, include_hidden: bool = False, with_badges: bool = True) -> list[dict]:
     """Пункты левого меню, доступные по правам: пункты ядра и точки `menu_items`.
 
     С личной настройкой скрытые пункты убираются, порядок — личный; новый пункт
@@ -152,9 +152,9 @@ def menu_for(user, *, include_hidden: bool = False) -> list[dict]:
     result = []
     for i in items:
         entry = {"url": i["url"], "title": i["title"], "icon": i["icon"], "order": i["order"]}
-        if "badge" in i:
+        if with_badges and "badge" in i:
             entry["badge"] = i["badge"](user)
-        if "live_badge" in i:
+        if with_badges and "live_badge" in i:
             entry["live_badge"] = i["live_badge"]
         result.append(entry)
     if include_hidden:

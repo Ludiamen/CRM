@@ -1,6 +1,5 @@
 """Отчёт обезличенной статистики поиска `/settings/search-stats/` (PLAN-027, FR-1100/FR-1101)."""
 import csv
-import datetime
 import io
 
 from django.http import HttpResponse
@@ -16,10 +15,9 @@ FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 def _date(value: str):
-    try:
-        return datetime.date.fromisoformat((value or "").strip())
-    except ValueError:
-        return None
+    from apps.core.widgets import parse_date
+
+    return parse_date((value or "").strip())
 
 
 def _cell(value) -> str:

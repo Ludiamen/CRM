@@ -9,7 +9,7 @@
     {% elif item.field.kind == "number" %}
     <input class="form-control{% if custom_errors|get_item:item.field.code %} is-invalid{% endif %}" id="id_custom_{{ entity_key }}_{{ item.field.code }}" name="{{ item.field.code }}" type="number" step="any" value="{{ item.value|default_if_none:'' }}">
     {% elif item.field.kind == "date" %}
-    <input class="form-control{% if custom_errors|get_item:item.field.code %} is-invalid{% endif %}" id="id_custom_{{ entity_key }}_{{ item.field.code }}" name="{{ item.field.code }}" type="date" value="{{ item.value|default_if_none:'' }}">
+    <input class="form-control{% if custom_errors|get_item:item.field.code %} is-invalid{% endif %}" id="id_custom_{{ entity_key }}_{{ item.field.code }}" name="{{ item.field.code }}" type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ item.value|ru_date }}">
     {% elif item.field.kind == "bool" %}
     <div class="form-check">
       <input type="hidden" name="{{ item.field.code }}" value="0">

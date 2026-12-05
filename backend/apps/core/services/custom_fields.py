@@ -5,7 +5,6 @@
 в составе изменения сущности: у задачи — с прежним и новым значением, у
 сотрудника — без значения («изменено»/«очищено»), как дата рождения.
 """
-import datetime
 import math
 import re
 from decimal import Decimal
@@ -180,10 +179,12 @@ def parse_value(field: CustomField, raw):
             raise CustomFieldError("Введите число.", field.code)
         return int(number) if number.is_integer() else number
     if field.kind == CustomField.Kind.DATE:
-        try:
-            return datetime.date.fromisoformat(str(raw)).isoformat()
-        except ValueError:
-            raise CustomFieldError("Введите дату.", field.code) from None
+        from apps.core.widgets import parse_date
+
+        parsed = parse_date(str(raw))
+        if parsed is None:
+            raise CustomFieldError("Введите дату.", field.code)
+        return parsed.isoformat()
     if field.kind == CustomField.Kind.BOOL:
         if isinstance(raw, bool):
             return raw

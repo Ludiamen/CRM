@@ -105,7 +105,7 @@ def page_title(user, path: str) -> str:
 
     path = (path or "/").split("?")[0]
     best, best_len = None, -1
-    for item in permissions.menu_for(user, include_hidden=True):
+    for item in permissions.menu_for(user, include_hidden=True, with_badges=False):
         url = item["url"]
         if url != "/" and path.startswith(url) and len(url) > best_len:
             best, best_len = item["title"], len(url)

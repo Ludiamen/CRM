@@ -15,14 +15,15 @@ URL = "/settings/security/ip/"
 
 
 def _expires(raw: str):
-    """Дата «до» → конец дня по Москве; пусто — бессрочно; ошибка — `ValueError`."""
+    """Дата «до» (ДД.ММ.ГГГГ или ГГГГ-ММ-ДД) → конец дня по Москве; пусто — бессрочно."""
+    from apps.core.widgets import parse_date
+
     value = (raw or "").strip()
     if not value:
         return None
-    try:
-        day = datetime.date.fromisoformat(value)
-    except ValueError:
-        raise ValueError("Срок: дата в виде ГГГГ-ММ-ДД или пусто.") from None
+    day = parse_date(value)
+    if day is None:
+        raise ValueError("Срок: дата в виде ДД.ММ.ГГГГ или пусто.")
     end = datetime.datetime.combine(day, datetime.time.max, tzinfo=timezone.get_current_timezone())
     if end <= timezone.now():
         raise ValueError("Срок уже прошёл.")

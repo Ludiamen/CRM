@@ -4,8 +4,8 @@
 <h1 class="page-title">Статистика поиска</h1>
 <p class="text-muted">Обезличенные счётчики: что искали на портале и какие запросы не нашли ответа. Сотрудники, адреса и отдельные посещения не сохраняются.</p>
 <form method="get" action="/settings/search-stats/" class="row g-2 align-items-end mb-3" data-search-stats-filters>
-  <div class="col-md-2"><label class="form-label" for="id_since">С даты</label><input class="form-control" id="id_since" name="since" type="date" value="{{ since }}"></div>
-  <div class="col-md-2"><label class="form-label" for="id_until">По дату</label><input class="form-control" id="id_until" name="until" type="date" value="{{ until }}"></div>
+  <div class="col-md-2"><label class="form-label" for="id_since">С даты</label><input class="form-control" id="id_since" name="since" type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ since }}"></div>
+  <div class="col-md-2"><label class="form-label" for="id_until">По дату</label><input class="form-control" id="id_until" name="until" type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ until }}"></div>
   <div class="col-md-2"><label class="form-label" for="id_sort">Сортировка</label>
     <select class="form-select" id="id_sort" name="sort">
       <option value="count"{% if sort == "count" %} selected{% endif %}>по числу поисков</option>

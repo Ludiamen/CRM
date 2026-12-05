@@ -14,7 +14,8 @@ POINTS = ("menu_items", "role_sources", "role_usage", "audit_labels", "staff_dir
           "card_sections", "day_marks", "home_notices", "stand_reset")
 # четыре точки среза 003 (CONTRACT-003 § 3.2): в них `org` не регистрируется, их проверяет T-3132
 POINTS_003 = ("unit_usage", "file_purposes", "mail_renderers", "login_links")
-CORE_MENU_TITLES = ["Избранное", "Сотрудники", "Роли и права", "Журнал событий", "Настройки портала", "Безопасность и политика"]
+CORE_MENU_TITLES = ["Избранное", "Сотрудники", "Роли и права", "Журнал событий", "Настройки портала", "Модули",
+                    "Пользовательские поля", "Статистика поиска", "Безопасность и политика"]
 ORG_IMPORT = re.compile(r"\bapps\.org\b|^\s*from\s+apps\s+import\s+[^#\n]*\borg\b", re.M)
 
 

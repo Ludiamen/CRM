@@ -140,7 +140,8 @@ def test_three_new_permissions_and_initial_distribution():
     titles = dict(Permission.objects.values_list("code", "title"))
     assert set(titles) == (set(ALL_PERMISSIONS) | set(sd.PERMISSIONS_003) | set(PERMISSIONS_004) | set(PERMISSIONS_005)
                            | set(PERMISSIONS_006) | set(PERMISSIONS_007) | set(PERMISSIONS_009)
-                           | set(PERMISSIONS_010) | set(PERMISSIONS_011) | {"automation.manage", "meetings.manage", "groups.use", "groups.create"}), (
+                           | set(PERMISSIONS_010) | set(PERMISSIONS_011) | {"automation.manage", "meetings.manage", "groups.use", "groups.create",
+                                                     "modules.manage", "fields.manage"}), (
         "ожидалось семь прав среза 001, три среза 002, два среза 003, одно среза 004, два среза 005, одно среза 006, "
         "два среза 007, два среза 009, два среза 010 и три среза 011")
     for code, title in {**NEW_PERMISSIONS, **TITLES_003, **TITLES_004, **TITLES_005, **TITLES_006,
@@ -151,7 +152,8 @@ def test_three_new_permissions_and_initial_distribution():
     assert builtin[support.ADMIN_ROLE] == (
         set(ALL_PERMISSIONS) | set(sd.PERMISSIONS_003) | set(PERMISSIONS_004) | set(PERMISSIONS_005)
         | set(PERMISSIONS_006) | set(PERMISSIONS_007) | set(PERMISSIONS_009) | set(PERMISSIONS_010)
-        | (set(PERMISSIONS_011) - {"servicedesk.reports"}) | {"automation.manage", "meetings.manage", "groups.use", "groups.create"})
+        | (set(PERMISSIONS_011) - {"servicedesk.reports"}) | {"automation.manage", "meetings.manage", "groups.use", "groups.create",
+                                                               "modules.manage", "fields.manage"})
     assert builtin[support.MANAGER_ROLE] == {"staff.view", "feed.post_all", "servicedesk.reports"}
     assert builtin[support.STAFF_ROLE] == {"staff.view", "knowledge.edit", "feed.post_all", *PERMISSIONS_009,
                                              *PERMISSIONS_010, "groups.use", "groups.create"}
@@ -696,19 +698,19 @@ def test_menu_staff_structure_calendar_items_by_permission():
 
     items = permissions.menu_for(support.make_admin())
     assert [i["url"] for i in items] == ["/", "/messenger/", "/tasks/", "/meetings/", "/instructions/", "/groups/", "/approvals/my/", "/tickets/",
-                                         "/servicedesk/sla/", "/kb/", "/lists/", "/staff/", "/structure/", "/absences/", "/reports/",
-                                         "/calendar/", "/roles/", "/audit/", "/settings/portal/",
+                                         "/me/favorites/", "/servicedesk/sla/", "/kb/", "/lists/", "/staff/", "/structure/", "/absences/", "/reports/",
+                                         "/calendar/", "/roles/", "/audit/", "/settings/portal/", "/settings/modules/",
                                          "/settings/notifications/", "/settings/feed/", "/settings/messenger/",
                                          "/settings/tasks/", "/servicedesk/", "/automation/",
-                                         "/settings/instructions/", "/settings/security/"]
-    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 10, 20, 25, 26, 30, 40, 50, 60, 62, 63, 64, 65, 65, 66, 66, 70]
+                                         "/settings/instructions/", "/settings/fields/", "/settings/search-stats/", "/settings/security/"]
+    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 10, 20, 25, 26, 30, 40, 50, 60, 61, 62, 63, 64, 65, 65, 66, 66, 67, 68, 70]
     assert [i["title"] for i in items] == ["Лента", "Мессенджер", "Задачи", "Встречи", "Поручения", "Группы", "Мои задания", "Заявки",
-                                           "Уровни обслуживания", "База знаний", "Списки", "Сотрудники",
+                                           "Избранное", "Уровни обслуживания", "База знаний", "Списки", "Сотрудники",
                                            "Структура", "Отсутствия", "Рабочие отчёты", "Календарь", "Роли и права", "Журнал событий",
-                                           "Настройки портала", "Уведомления", "Настройки ленты",
+                                           "Настройки портала", "Модули", "Уведомления", "Настройки ленты",
                                            "Настройки мессенджера", "Настройки задач", "Сервис-деск",
                                            "Автоматизация",
-                                           "Настройки поручений", "Безопасность и политика"]
+                                           "Настройки поручений", "Пользовательские поля", "Статистика поиска", "Безопасность и политика"]
     # `badge` есть у «Заявок» (CONTRACT-003 § 3.2), у «Ленты» и «Мессенджера» — `badge` и `live_badge`
     # (CONTRACT-007; CONTRACT-008, 3.4); у остальных ровно четыре ключа
     assert set(items[0]) == {"url", "title", "icon", "order", "badge", "live_badge"}

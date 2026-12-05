@@ -19,9 +19,9 @@ def page(request):
 @login_required
 @require_POST
 def add_page(request):
-    path = request.POST.get("path", "").strip()
-    title = request.POST.get("title", "").strip() or favorites.page_title(request.user, path)
-    redirect_to = safe_next(request, request.POST.get("next"), default=path if path.startswith("/") else URL)
+    path = request.POST.get("favorite_path", "").strip()
+    title = request.POST.get("favorite_title", "").strip() or favorites.page_title(request.user, path)
+    redirect_to = safe_next(request, request.POST.get("favorite_next"), default=path if path.startswith("/") else URL)
     try:
         favorites.add_page(request.user, path=path, title=title)
     except favorites.FavoritesError as error:
