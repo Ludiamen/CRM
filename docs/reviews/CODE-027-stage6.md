@@ -88,10 +88,10 @@ FR-1098…FR-1101 и NFR-811/814. Код обезличен, запись тол
 **Где добавить:** проверку `AuditEvent.objects.filter(action="portal_settings.updated")`
 и наличие `search_stats_days` в `after`.
 
-### 5. Отсутствует перевод строки в конце файлов
+### 5. Перевод строки в конце файлов
 
-- `backend/apps/core/views/search_stats.py:53` — нет `\n` в конце
-- `backend/templates/settings/search_stats.html:37` — нет `\n` в конце
+- `backend/apps/core/views/search_stats.py` — добавлен
+- `backend/templates/settings/search_stats.html` — добавлен
 
 Не влияет на работу, но нарушает POSIX и может вызвать предупреждения
 инструментов. Мелкая правка.
