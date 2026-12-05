@@ -30,7 +30,7 @@ FEED_MODELS = ("Post", "Recipient", "FeedComment", "PostLike", "CommentLike", "R
 PREVIOUS_APPS = ("core", "org", "notify", "knowledge", "servicedesk", "lists", "search")
 BANNED_APPS = ("servicedesk", "knowledge", "lists", "search")
 FEED_POINTS = {"menu_items", "home_body", "search_providers", "notification_kinds", "file_purposes", "audit_labels",
-               "stand_reset", "task_source_seed", "task_source_brief"}
+               "stand_reset", "task_source_seed", "task_source_brief", "favorite_targets"}
 WORD = "кофемашина"
 NOTICE_KEY = "boundary-probe-notice"
 NOTICE_TEXT = "Проба границ: напоминание модуля"
@@ -268,9 +268,10 @@ def test_points_tuple_has_eighteen_names_and_feed_uses_home_body_last():
     assert tuple(extensions.POINTS) == POINTS_17 + feed.POINTS_007 + (
         "unit_form_parts", "ticket_task_seed", "ticket_task_brief", "ticket_task_create", "ticket_task_list",
         "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
-        "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief")
-    assert len(extensions.POINTS) == 31 and extensions.POINTS[18] == "unit_form_parts"
-    assert extensions.POINTS[-1] == "task_source_brief"
+        "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief",
+        "favorite_targets", "custom_field_entities")
+    assert len(extensions.POINTS) == 33 and extensions.POINTS[18] == "unit_form_parts"
+    assert extensions.POINTS[-1] == "custom_field_entities"
     assert set(extensions._registry) == set(extensions.POINTS)
     own = _own("home_body")
     assert [(f.__module__, f.__name__) for f in own] == [("apps.feed.views.home", "body")]

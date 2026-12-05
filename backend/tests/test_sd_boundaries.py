@@ -26,7 +26,8 @@ POINTS_17 = ("menu_items", "role_sources", "role_usage", "audit_labels", "staff_
 # `ticket_card_parts` servicedesk не регистрирует: её регистрирует knowledge, а servicedesk только вызывает (решение 26)
 SERVICEDESK_POINTS = ("menu_items", "unit_usage", "file_purposes", "mail_renderers", "login_links", "audit_labels",
                       "card_sections", "stand_reset", "home_notices", "notification_kinds", "search_providers")
-CORE_MENU_TITLES = ["Сотрудники", "Роли и права", "Журнал событий", "Настройки портала", "Безопасность и политика"]
+CORE_MENU_TITLES = ["Избранное", "Сотрудники", "Роли и права", "Журнал событий", "Настройки портала", "Модули",
+                    "Пользовательские поля", "Статистика поиска", "Безопасность и политика"]
 FOUR = ("servicedesk.ticket_created", "servicedesk.assignee_changed", "servicedesk.reply_received",
         "servicedesk.ticket_closed")
 EVENT_KEYS = {"pk", "number", "queue_id", "assignee_before_id", "assignee_after_id", "event_id"}
@@ -449,7 +450,7 @@ def test_extension_points_include_unit_usage_file_purposes_mail_renderers_login_
         "ticket_task_create", "ticket_task_list",
         "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
         "approval_subjects", "task_card_parts",
-            "task_source_seed", "task_source_brief")
+            "task_source_seed", "task_source_brief", "favorite_targets", "custom_field_entities")
 
     def owned(point, prefix):
         return [f for f in extensions.registered(point) if getattr(f, "__module__", "").startswith(prefix)]
@@ -537,7 +538,7 @@ def test_menu_item_visible_shows_item_without_permissions():
             _item("/probe-hidden/", "Скрыт функцией", visible=lambda user: False),
             _item("/probe-rights/", "Виден правом", perms=("audit.view",), visible=lambda user: False),
         ])
-        assert [item["title"] for item in permissions.menu_for(nobody)] == ["Виден функцией"]
+        assert [item["title"] for item in permissions.menu_for(nobody)] == ["Избранное", "Виден функцией"]
         titles = {item["title"] for item in permissions.menu_for(holder)}
         assert {"Виден правом", "Виден функцией", "Журнал событий"} <= titles
         assert "Скрыт функцией" not in titles
@@ -613,7 +614,7 @@ def test_menu_item_without_visible_and_badge_behaves_as_before(no_extensions):
     assert set(menu["/probe-old/"]) == {"url", "title", "icon", "order"}
     assert "badge" in menu["/probe-new/"] and menu["/probe-new/"]["badge"] is None
     assert "/probe-locked/" not in menu
-    assert not permissions.menu_for(support.make_employee())
+    assert [item["title"] for item in permissions.menu_for(support.make_employee())] == ["Избранное"]
     html = support.logged_in(holder).get("/").content.decode()
     assert _menu_anchor(html, "/probe-old/") is not None and _menu_anchor(html, "/probe-new/") is not None
     assert "data-menu-badge" not in html
