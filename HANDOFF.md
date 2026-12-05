@@ -108,36 +108,29 @@ Alibaba `qwen3.7-max`). E2E — 6/6 в Chromium, Firefox, Edge и Яндекс.
 - **E2E:** `tests/e2e` использует `.venv` и `crm-work/slice025/browser/
   run-t25.sh`; без пересозданного `standtools` `e2e_admin` падает.
 
-## Срез 026 — задачи готовы к подписи
+## Срез 026 — код и приёмка готовы
 
-- `specs/026-structure-reports-announcements/spec.md` v2 — **утверждена
-  владельцем** 2026-12-04, отпечаток
-  `sha256:296eb14fb040c34e7a0af264e2164668ac5579535c9e024fc82ea2eb82fde44f`.
-- `specs/026-structure-reports-announcements/plan.md` **v3** — утверждён
-  владельцем (`add5db3`), отпечаток
-  `sha256:054553c32ffc143cf113cf5a203b0f5588d8501439d1cb7b0d122c24264b8044`.
-- `specs/026-structure-reports-announcements/tasks.md` **v2** — статус
-  «на-проверке»; основание — утверждённый PLAN-026. T-26001…T-26029,
-  7 этапов, матрица P→T→тест на P1…P33.
-- Независимые ревью: `docs/reviews/SPEC-026.md` v3,
-  `docs/reviews/PLAN-026.md` v3, `docs/reviews/TASKS-026.md` v2 — все
-  «годен к подписи», модель `openai/gpt-6.1-sol`, автор — DeepSeek Flash.
-- Подпись задач:
-  `python3 tools/sdd.py подписать --кто "Максим"
-  specs/026-structure-reports-announcements/tasks.md`.
-- После подписи — код с этапа 1: `org.WorkReport`,
-  `WorkReportRecipient`, `WorkReportSettings`, `AnnouncementSettings`,
-  `AnnouncementLog`; миграции `org 0004` и `feed 0004`; сброс стенда.
-  Первые ворота — `docs/reviews/CODE-026-stage1.md`.
-- В коде 026 ожидаются: `feed.Post.service`, `core.user_activated` и
-  `transition_id`, `/structure/schema/` (локальный поиск), `/reports/`,
-  `/reports/settings/`, `/settings/announcements/`, меню 27, каталог 65,
-  cron 40, `POINTS` 31.
-- В этапе 6 обязательно расширить подписчиков увольнения
-  `notify.services.cleanup.on_dismissed` и
-  `knowledge.services.subscriptions.on_user_dismissed` под
-  `transition_id`; иначе шина проглотит `TypeError` и штатная очистка
-  не выполнится.
+- SPEC-026 v2, PLAN-026 v3 и TASKS-026 v2 утверждены владельцем.
+- Код этапов 1–7 закоммичен: `f6f0fe3`…`1521a2c`. Модели отчётов и
+  автосообщений, миграции `org 0004`/`feed 0004`, служба отчётов,
+  уведомления и хранение, страницы `/reports/`, схема `/structure/schema/`,
+  `core.user_activated` с `transition_id`, `feed.Post.service`,
+  `apps.announcements` (доставка вне `org` из-за границ модулей).
+- Точные списки: каталог 65, меню 27, cron 40, `POINTS` 31.
+- **Полный прогон:** `crm-work/slice026/full.log` — **5897 прошли,
+  0 упали, 3 deselected**, 1:09:05; `full.status=passed`, `full.exit=0`.
+- **E2E:** `crm-work/slice026/browser/run-t26.sh` — 6 тестов × 4 браузера,
+  **6/6 в Chromium, Firefox, Edge и Яндекс Браузере**. Покрыты схема/поиск/
+  «Найти меня»/360, сдача–подтверждение–отмена отчёта, приём в ленте,
+  увольнение в чате.
+- Стенд: миграции применены, `web`/`nginx` пересобраны, все процессы
+  (workers, scheduler, standtools) пересозданы; scheduler видит 40 задач.
+- Приёмка: `specs/026-structure-reports-announcements/acceptance.md`;
+  ревью `docs/reviews/ACCEPT-026.md` (Alibaba `qwen3.7-max`) — ожидается.
+- Ограничения: нет параллельного теста доставки одного `transition_id`
+  (тестовая БД без прав владельца); E2E приёма в чате и отсутствия ленты
+  при увольнении — серверные; «не сдан» — только последняя неделя.
+- После вердикта приёмки — решение владельца, затем `git push` (владелец).
 
 ## Следующий срез 026 (группа E, вторая часть)
 
