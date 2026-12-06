@@ -31,7 +31,7 @@ def vote(poll, user, answers: dict) -> PollBallot:
         allowed = {option.pk for option in question.options.all()}
         if not chosen or any(option not in allowed for option in chosen):
             raise VoteError("Ответьте на все вопросы.", f"question-{question.pk}")
-        if len(set(chosen)) < 1 or (not question.multiple and len(set(chosen)) != 1):
+        if not question.multiple and len(set(chosen)) != 1:
             raise VoteError("Выберите один вариант." if not question.multiple else "Выберите вариант.",
                             f"question-{question.pk}")
         if question.multiple and len(set(chosen)) > len(allowed):

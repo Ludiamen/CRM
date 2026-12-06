@@ -1,0 +1,24 @@
+{% extends layout %}
+{% block title %}Опросы{% endblock %}
+{% block content %}
+<h1 class="page-title">Опросы</h1>
+{% if can_create %}<p><a class="btn btn-primary" href="/polls/new/" data-polls-new>Создать опрос</a></p>{% endif %}
+{% if polls %}
+<div class="row g-3" data-polls-list>
+  {% for poll in polls %}
+  <div class="col-md-6 col-xl-4">
+    <article class="card card-body h-100" data-poll="{{ poll.pk }}" data-state="{% if poll.open_now %}open{% else %}ended{% endif %}">
+      <h2 class="h5"><a href="/polls/{{ poll.pk }}/">{{ poll.title }}</a></h2>
+      <p class="text-muted small mb-1">{{ poll.author.full_name }} · вопросов: {{ poll.question_count }}</p>
+      <p class="small mb-2">{% if poll.open_now %}идёт{% else %}завершён{% endif %}{% if poll.ends_at %} · до {{ poll.ends_at|date:"d.m.Y" }}{% else %} · бессрочный{% endif %}</p>
+      <a class="btn btn-sm btn-outline-secondary mt-auto" href="/polls/{{ poll.pk }}/">Открыть</a>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info" role="status" data-polls-empty>
+  Опросов пока нет.{% if can_create %} Создайте первый — кнопка выше.{% endif %}
+</div>
+{% endif %}
+{% endblock %}

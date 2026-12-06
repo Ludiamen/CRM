@@ -1,0 +1,71 @@
+{% extends layout %}
+{% load static %}
+{% block title %}Новый опрос{% endblock %}
+{% block content %}
+<h1 class="page-title">Новый опрос</h1>
+{% if error %}<div class="alert alert-danger" role="alert" data-poll-error="{{ error.field }}">{{ error }}</div>{% endif %}
+<form method="post" action="/polls/new/" data-poll-form>
+  {% csrf_token %}
+  <div class="mb-3">
+    <label class="form-label" for="id_title">Название</label>
+    <input class="form-control{% if error.field == 'title' %} is-invalid{% endif %}" id="id_title" name="title"
+           maxlength="200" required value="{{ values.title }}">
+  </div>
+  <div class="row g-2 mb-3">
+    <div class="col-md-6">
+      <label class="form-label" for="id_anonymity">Анонимность</label>
+      <select class="form-select" id="id_anonymity" name="anonymity">
+        {% for value, label in anonymity_choices %}<option value="{{ value }}"{% if values.anonymity == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_ends_at">Дата окончания (необязательно)</label>
+      <input class="form-control{% if error.field == 'ends_at' %} is-invalid{% endif %}" id="id_ends_at" name="ends_at"
+             type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ values.ends_at }}">
+    </div>
+  </div>
+  <div data-questions>
+    {% for question in questions %}
+    <fieldset class="card card-body mb-3" data-question data-index="{{ forloop.counter0 }}">
+      <legend class="h6">Вопрос {{ forloop.counter }}</legend>
+      <label class="form-label" for="id_q{{ forloop.counter0 }}_text">Текст вопроса</label>
+      <input class="form-control mb-2" id="id_q{{ forloop.counter0 }}_text" name="q{{ forloop.counter0 }}_text"
+             maxlength="300" value="{{ question.text }}">
+      <label class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="q{{ forloop.counter0 }}_multiple" value="1"{% if question.multiple %} checked{% endif %}>
+        <span class="form-check-label">Можно выбрать несколько вариантов</span>
+      </label>
+      <div data-options>
+        {% for option in question.options %}
+        <div class="input-group mb-2" data-option>
+          <input class="form-control" name="q{{ forloop.counter0 }}_option" maxlength="200" value="{{ option }}" placeholder="Вариант ответа">
+          <button class="btn btn-outline-secondary" type="button" data-remove-option>×</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-sm btn-outline-secondary" type="button" data-add-option>Добавить вариант</button>
+    </fieldset>
+    {% endfor %}
+  </div>
+  <button class="btn btn-outline-secondary mb-3" type="button" data-add-question>Добавить вопрос</button>
+  <div><button class="btn btn-primary" type="submit" data-poll-submit>Создать опрос</button>
+    <a class="btn btn-link" href="/polls/">Отмена</a></div>
+</form>
+<template data-question-template>
+  <fieldset class="card card-body mb-3" data-question data-index="__q__">
+    <legend class="h6">Вопрос</legend>
+    <label class="form-label">Текст вопроса</label>
+    <input class="form-control mb-2" name="q__q___text" maxlength="300">
+    <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="q__q___multiple" value="1"><span class="form-check-label">Можно выбрать несколько вариантов</span></label>
+    <div data-options></div>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-add-option>Добавить вариант</button>
+  </fieldset>
+</template>
+<template data-option-template>
+  <div class="input-group mb-2" data-option>
+    <input class="form-control" name="q__q___option" maxlength="200" placeholder="Вариант ответа">
+    <button class="btn btn-outline-secondary" type="button" data-remove-option>×</button>
+  </div>
+</template>
+<script defer src="{% static 'polls/polls.js' %}"></script>
+{% endblock %}

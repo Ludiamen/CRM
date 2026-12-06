@@ -77,4 +77,5 @@ class PollVote(models.Model):
     class Meta:
         default_permissions = ()
         constraints = [models.UniqueConstraint(fields=["ballot", "question", "option"], name="polls_vote_ballot_q_opt")]
-        indexes = [models.Index(fields=["question", "option"], name="polls_vote_option_idx")]
+        indexes = [models.Index(fields=["question", "option"], name="polls_vote_option_idx"),
+                   models.Index(fields=["question"], name="polls_vote_question_idx")]

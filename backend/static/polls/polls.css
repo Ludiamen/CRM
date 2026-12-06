@@ -1,0 +1,7 @@
+/* Опросы (SPEC-029): карточки и полосы результатов, 360 px. */
+.poll-results { display: grid; gap: 0.75rem; }
+.poll-option-bar { height: 1rem; }
+.poll-names { font-size: 0.875rem; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+  .polls-list .card { width: 100%; }
+}
