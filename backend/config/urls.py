@@ -12,6 +12,9 @@ urlpatterns = [
     path("", include("apps.search.urls")),
 ]
 
+if apps.is_installed("apps.polls"):
+    urlpatterns.append(path("", include("apps.polls.urls")))  # /polls/…
+
 if apps.is_installed("apps.feed"):
     urlpatterns.append(path("", include("apps.feed.urls")))  # /feed/…, /settings/feed/
 

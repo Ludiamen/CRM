@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.lists",
     "apps.search",
     "apps.feed",
+    "apps.polls",
     "apps.messenger",
     "apps.tasks",
     "apps.groups",
