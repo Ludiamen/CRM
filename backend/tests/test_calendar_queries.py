@@ -95,9 +95,11 @@ def test_grid_and_card_budget_do_not_grow_with_data():
 
 
 def _page_queries(client, url):
+    from django.core.cache import cache
     from django.db import connection
     from django.test.utils import CaptureQueriesContext
 
+    cache.clear()  # бюджет не должен зависеть от прогрева кэша соседними тестами
     with CaptureQueriesContext(connection) as queries:
         response = client.get(url)
     assert response.status_code == 200, (url, response.status_code)
