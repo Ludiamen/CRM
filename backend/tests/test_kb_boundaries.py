@@ -279,7 +279,8 @@ def test_notification_catalog_without_knowledge_has_no_knowledge_kinds():
     assert [k.code for k in rest if k.code.startswith("knowledge.") or k.module == "База знаний"] == []
     assert {k.code for k in rest} == set(full) - added
     assert "lists.deadline" in {k.code for k in rest}, "вид среза 006 не зависит от knowledge"
-    assert len(rest) == 62, "прежние виды, задачи 009, поручения 010, сроки заявок 011, согласования 014 и поток 022"
+    assert len(rest) == 63, ("прежние виды, задачи 009, поручения 010, сроки заявок 011, согласования 014, поток 022 "
+                             "и напоминание 030")
 
 
 def test_search_without_knowledge_has_no_articles_group():
