@@ -1,4 +1,5 @@
 """Публичные ссылки: создание, отзыв, страница без входа (SPEC-031)."""
+from django.core.cache import cache
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -78,6 +79,11 @@ def public_open_page(request):
 @csrf_exempt
 @require_POST
 def public_open(request):
+    key = f"disk_open:{request.client_ip or 'unknown'}"
+    attempts = cache.get(key, 0)
+    if attempts >= 30:
+        return _public(render(request, "disk/public_gone.html", status=429))
+    cache.set(key, attempts + 1, 60)
     link = service.open_token(request.POST.get("token", ""), request)
     if link is None:
         return _public(render(request, "disk/public_gone.html", status=404))

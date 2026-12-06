@@ -60,12 +60,17 @@ PLAN-031 и TASKS-031 подписаны, REF-MOD-DISK v2 и REF-SRC ред. 21
   `test_disk_search.py`.
 - Страницы: `test_disk_pages.py`.
 - Генератор: `test_documents.py`.
-- Полный прогон backend: заполняется после прогона
-  (`crm-work/slice031/full.log`), статус и exit — `full.status`,
-  `full.exit`.
+- Полный прогон backend: **6028 прошли, 0 упали, 3 deselect**,
+  1:23:00 (`crm-work/slice031/full.log`); `full.status=passed`,
+  `full.exit=0`. Первый прогон дал 8 падений: три из-за совпадения
+  ключей журнала (`type`, `deleted`, `version`, `size`, `file`, `from`),
+  две загрузки из URL (`folder_id`, `file_id`), два теста, зависевших
+  от даты перехода на понедельник, один устаревший счётчик прав; всё
+  исправлено, прогон повторён с нуля.
 - Браузер: `crm-work/slice031/browser/run-t31.sh <browser>` — диск и
-  версия, публичная ссылка без входа, шаблон и документ, 360 px;
-  результаты — после прохода.
+  версия, публичная ссылка без входа, шаблон и документ, 360 px.
+  Прошли **4/4 в Chromium, Firefox, Edge и Яндекс Браузере**;
+  каталоги прогонов — `crm-work/slice031/browser/<browser>-*`.
 
 ## Ограничения и backlog
 

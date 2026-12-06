@@ -2,10 +2,10 @@
 id: REV-CODE-031-stage1
 вид: отчёт
 статус: черновик
-версия: 1
+версия: 2
 проверяет: CODE-031-stage1
 исполнитель: alibaba-token-plan/qwen3.7-plus
-дата: 2026-12-06
+дата: 2026-12-07
 ---
 
 # Ревью кода этапа 1 среза 031 (диск: модели, хранилища, папки, файлы)
@@ -77,3 +77,28 @@ PLAN-031: два приложения (`apps.disk`, `apps.documents`), `StoredFi
 реализованы корректно. Модели, миграции, службы и тесты соответствуют SPEC-031
 и PLAN-031. Безопасность, целостность и модульность соблюдены. Точные списки
 обновлены. Блокирующих дефектов нет.
+
+## Круг 2: исправления после прогона (коммит 0dfaece)
+
+После полного прогона и браузера исправлены дефекты:
+
+| № | Где | Что исправлено | Проверка |
+|---|---|---|---|
+| 1 | `views/files.py:42` | `upload(request, folder_id=None)` — принимает `folder_id` из URL `/disk/folder/<id>/upload/` | Соответствует контракту PLAN § «Контракты» строка 266 ✓ |
+| 2 | `audit_labels.py` | Добавлен раздел `fields` с ключами `disk_kind`, `file_size`, `version_number`, `from_version`, `is_copy`, `has_file`, `has_folder`, `public_links`, `version_limit`, `trash_days`, `is_deleted` | Не перекрывает общие подписи `type`/`deleted`/`version`/`size`/`file`/`from` ✓ |
+| 3 | `services/files.py`, `folders.py`, `links.py`, `settings.py` | Все вызовы `audit.record` используют ключи из `audit_labels.fields` | Согласовано ✓ |
+| 4 | `static/disk/disk.css` | Адаптивность 360px: `max-width: 100%`, `overflow-x: hidden`, `@media (max-width: 576px)` | SPEC FR-1147 (доступность) ✓ |
+| 5 | `templates/_assets.html` | Подключение `disk/disk.css` для `/disk/` и `/documents/` | ✓ |
+| 6 | `tests/test_sd_access.py:548–550` | Учитывает 4 новых права: `disk.use`, `disk.manage`, `documents.use`, `documents.manage`; `len(permission_codes(admin)) == 34` | Точные списки: права 31→35 (админ получает 4 новых, но `servicedesk.reports` исключён, итого 34) ✓ |
+
+### Проверка безопасности
+
+- **`upload(request, folder_id=None)`**: принимает id из URL, проверяет доступ через `_disk_from_post`. Не нарушает SPEC FR-1153 (создание папки, загрузка). ✓
+- **Ключи audit_labels**: не перекрывают общие подписи ядра. Журнал без имён личных файлов и токенов (SPEC FR-1160, NFR-843). ✓
+- **Адаптивность 360px**: `max-width: 100%`, `overflow-x: hidden`, `@media 576px` — стандартный паттерн Bootstrap. ✓
+- **test_sd_access**: учитывает 4 новых права, `len == 34` (админ получает все 4, но `servicedesk.reports` исключён для других ролей). ✓
+
+### Вердикт (круг 2)
+
+**Не блокирует.** Все исправления соответствуют SPEC-031 и PLAN-031. Безопасность
+не нарушена. Точные списки обновлены. Блокирующих дефектов нет.
