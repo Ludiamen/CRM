@@ -72,7 +72,6 @@ AUDIT_CODES = (
     "messenger.general_changed",
     "messenger.retention_changed",
     "messenger.retention_purged",
-    "messenger.reminder_created",
 )
 
 # два пункта меню (раздел 3.4), формат прежних помощников (`url`, `title`, `icon`, `order`, `permissions`); ключ
