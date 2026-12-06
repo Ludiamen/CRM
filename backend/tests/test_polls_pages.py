@@ -49,3 +49,34 @@ def test_create_errors_keep_input():
     assert "Введите название" in body and "Вопрос" in body
     assert Poll.objects.count() == 0
 
+
+
+def test_list_active_before_ended_and_journal():
+    """FR-1126/1132: активные выше завершённых; создание пишет журнал без текстов."""
+    import datetime
+    from apps.core.widgets import moscow_today
+
+    moderator = _moderator()
+    client = support.logged_in(moderator)
+    client.post("/polls/new/", {"title": "Активный список", "anonymity": "named",
+                                "q0_text": "В", "q0_option": ["1", "2"]})
+    client.post("/polls/new/", {"title": "Завершённый список", "anonymity": "named",
+                                "q0_text": "В", "q0_option": ["1", "2"]})
+    ended = Poll.objects.get(title="Завершённый список")
+    ended.ends_at = moscow_today() - datetime.timedelta(days=1)
+    ended.save(update_fields=["ends_at"])
+    html = client.get("/polls/").content.decode()
+    assert html.index("Активный список") < html.index("Завершённый список")
+    assert 'data-state="open"' in html and 'data-state="ended"' in html
+    event = support.model("core.AuditEvent").objects.filter(action="poll.created").first()
+    assert event and "В" not in str(event.after)
+
+
+def test_new_page_has_portal_date_widget():
+    """FR-1135: дата окончания — портальный виджет с выбором даты, а не нативное поле."""
+    moderator = _moderator()
+    html = support.logged_in(moderator).get("/polls/new/").content.decode()
+    assert "data-datefield-input" in html and "data-datefield-open" in html
+    assert 'type="date"' not in html
+    assert html.count('name="q0_option"') == 2
+

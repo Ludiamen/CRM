@@ -298,7 +298,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
     support_tasks.make_task("Задача прежнего поведения", author=person, assignee=person)
 
     full_menu = permissions.menu_for(admin)
-    assert len(full_menu) == 31, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
+    assert len(full_menu) == 32, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
     assert "tasks" in [provider.key for func in extensions.registered("search_providers") for provider in func()]
 
     with _without_tasks():
@@ -307,7 +307,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
         purposes = [purpose.purpose for func in _own("file_purposes") for purpose in func()]
         sections = [section for func in _own("card_sections") for section in func(person, person)]
 
-    assert len(menu) == 27, f"пунктов меню без задач: {len(menu)}"
+    assert len(menu) == 28, f"пунктов меню без задач: {len(menu)}"
     assert [item for item in full_menu
             if item["url"] not in ("/tasks/", "/settings/tasks/", "/instructions/",
                                     "/settings/instructions/")] == menu

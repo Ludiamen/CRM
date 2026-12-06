@@ -4,7 +4,7 @@
 <h1 class="page-title">Опросы</h1>
 {% if can_create %}<p><a class="btn btn-primary" href="/polls/new/" data-polls-new>Создать опрос</a></p>{% endif %}
 {% if polls %}
-<div class="row g-3" data-polls-list>
+<div class="row g-3 polls-list" data-polls-list>
   {% for poll in polls %}
   <div class="col-md-6 col-xl-4">
     <article class="card card-body h-100" data-poll="{{ poll.pk }}" data-state="{% if poll.open_now %}open{% else %}ended{% endif %}">

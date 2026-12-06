@@ -4,7 +4,7 @@ import datetime
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.utils import timezone
+from apps.core.widgets import moscow_today
 
 from apps.polls.services import create, listing, results, vote
 from tests import support
@@ -63,7 +63,7 @@ def test_list_active_before_ended():
         {"text": "В", "options": ["1", "2"]}])
     ended = create.create_poll(author, title="Завершённый", anonymity="named", questions=[
         {"text": "В", "options": ["1", "2"]}])
-    ended.ends_at = timezone.localdate() - datetime.timedelta(days=1)
+    ended.ends_at = moscow_today() - datetime.timedelta(days=1)
     ended.save(update_fields=["ends_at"])
     rows = listing.rows()
     assert [poll.pk for poll in rows][:2] == [active.pk, ended.pk]

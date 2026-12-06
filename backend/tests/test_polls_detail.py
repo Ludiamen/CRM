@@ -2,7 +2,7 @@
 import datetime
 
 import pytest
-from django.utils import timezone
+from apps.core.widgets import moscow_today
 
 from apps.polls.models import PollBallot
 from apps.polls.services import create
@@ -52,7 +52,7 @@ def test_anonymous_hides_names_and_missing_answer_refused():
 def test_ended_poll_shows_results_without_voting():
     poll, question = _poll("named")
     support.make_employee()
-    poll.ends_at = timezone.localdate() - datetime.timedelta(days=1)
+    poll.ends_at = moscow_today() - datetime.timedelta(days=1)
     poll.save(update_fields=["ends_at"])
     page = support.logged_in(support.make_employee()).get(f"/polls/{poll.pk}/")
     assert page.status_code == 200

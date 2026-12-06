@@ -19,14 +19,15 @@ QUESTION_KEY = re.compile(r"^q(\d+)_text$")
 def _posted_questions(post) -> list[dict]:
     indexes = sorted({int(match.group(1)) for key in post.keys() if (match := QUESTION_KEY.match(key))})
     return [{
+        "index": position,
         "text": post.get(f"q{index}_text", ""),
         "multiple": post.get(f"q{index}_multiple") == "1",
         "options": post.getlist(f"q{index}_option"),
-    } for index in indexes]
+    } for position, index in enumerate(indexes)]
 
 
 def _default_questions() -> list[dict]:
-    return [{"text": "", "multiple": False, "options": ["", ""]}]
+    return [{"index": 0, "text": "", "multiple": False, "options": ["", ""]}]
 
 
 @login_required
@@ -61,6 +62,7 @@ def new(request):
     return render_page(request, "polls/new.html", {
         "values": values, "questions": questions, "error": error,
         "anonymity_choices": Poll.Anonymity.choices,
+        "picker_month": moscow_today().strftime("%Y-%m"),
     })
 
 @login_required

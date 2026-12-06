@@ -20,25 +20,33 @@
     </div>
     <div class="col-md-6">
       <label class="form-label" for="id_ends_at">Дата окончания (необязательно)</label>
-      <input class="form-control{% if error.field == 'ends_at' %} is-invalid{% endif %}" id="id_ends_at" name="ends_at"
-             type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ values.ends_at }}">
+      <div class="datefield" data-datefield>
+        <div class="input-group">
+          <input class="form-control{% if error.field == 'ends_at' %} is-invalid{% endif %}" id="id_ends_at" name="ends_at"
+                 type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ values.ends_at }}">
+          <button class="btn btn-outline-secondary" type="button" data-datefield-open aria-expanded="false"
+                  aria-controls="id_ends_at-picker" hx-get="/ui/date-picker/?month={{ picker_month }}"
+                  hx-target="#id_ends_at-picker" hx-swap="innerHTML">Выбрать дату</button>
+        </div>
+        <div id="id_ends_at-picker" class="datefield-picker" data-datefield-picker hidden></div>
+      </div>
     </div>
   </div>
   <div data-questions>
     {% for question in questions %}
-    <fieldset class="card card-body mb-3" data-question data-index="{{ forloop.counter0 }}">
+    <fieldset class="card card-body mb-3" data-question data-index="{{ question.index }}">
       <legend class="h6">Вопрос {{ forloop.counter }}</legend>
-      <label class="form-label" for="id_q{{ forloop.counter0 }}_text">Текст вопроса</label>
-      <input class="form-control mb-2" id="id_q{{ forloop.counter0 }}_text" name="q{{ forloop.counter0 }}_text"
+      <label class="form-label" for="id_q{{ question.index }}_text">Текст вопроса</label>
+      <input class="form-control mb-2" id="id_q{{ question.index }}_text" name="q{{ question.index }}_text"
              maxlength="300" value="{{ question.text }}">
       <label class="form-check mb-2">
-        <input class="form-check-input" type="checkbox" name="q{{ forloop.counter0 }}_multiple" value="1"{% if question.multiple %} checked{% endif %}>
+        <input class="form-check-input" type="checkbox" name="q{{ question.index }}_multiple" value="1"{% if question.multiple %} checked{% endif %}>
         <span class="form-check-label">Можно выбрать несколько вариантов</span>
       </label>
       <div data-options>
         {% for option in question.options %}
         <div class="input-group mb-2" data-option>
-          <input class="form-control" name="q{{ forloop.counter0 }}_option" maxlength="200" value="{{ option }}" placeholder="Вариант ответа">
+          <input class="form-control" name="q{{ question.index }}_option" maxlength="200" value="{{ option }}" placeholder="Вариант ответа">
           <button class="btn btn-outline-secondary" type="button" data-remove-option>×</button>
         </div>
         {% endfor %}
