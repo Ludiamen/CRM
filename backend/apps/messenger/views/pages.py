@@ -22,6 +22,7 @@ from apps.messenger.services import chats, members, read, unread
 from apps.messenger.services import page as page_service
 from apps.messenger.services import pins as pin_service
 from apps.messenger.services import reactions as reaction_service
+from apps.messenger.services import reminders as reminder_service
 from apps.messenger.services import text as text_service
 from apps.messenger.views import chats as chat_views
 
@@ -124,11 +125,15 @@ def message_items(messages, user, chat=None) -> list[dict]:
     """Сообщения для шаблона: свой/чужой, готовый безопасный текст и цитата (5.2, 12.3).
 
     В беседе упоминание человека — всегда ссылка на карточку (`a[data-mention][href="/staff/<id>/"]`, 12.6).
+    Ожидающие напоминания сотрудника выбираются одним запросом на список (SPEC-030, NFR-831).
     """
+    messages = list(messages)
     items = []
     counts = reaction_service.counts_for(messages, user)
     people = reaction_service.people_map(messages)
     choices = reaction_service.REACTIONS
+    pending = reminder_service.pending_for(user, [message.pk for message in messages])
+    presets = [(key, label) for key, (label, _minutes) in reminder_service.PRESETS.items()]
     for message in messages:
         granted = permissions.has_permission(user, "staff.view") or message.author_id == getattr(user, "pk", None)
         items.append({
@@ -146,6 +151,10 @@ def message_items(messages, user, chat=None) -> list[dict]:
             "reaction_people": people[message.pk],
             "reaction_choices": choices,
             "can_react": not message.is_system and message.deleted_at is None,
+            "reminder": pending.get(message.pk),
+            "reminder_presets": presets,
+            "reminder_custom": "",
+            "reminder_error": "",
         })
     return items
 

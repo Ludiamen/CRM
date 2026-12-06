@@ -1,0 +1,36 @@
+{% if item.reminder %}
+<form method="post" action="/messenger/messages/{{ item.message.pk }}/remind/cancel/"
+      hx-post="/messenger/messages/{{ item.message.pk }}/remind/cancel/"
+      hx-target="#m{{ item.message.pk }}" hx-swap="outerHTML" class="d-inline">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-link btn-sm" data-action="reminder-cancel">Отменить напоминание</button>
+</form>
+{% endif %}
+<details class="messenger-reminder" data-message-reminder>
+  <summary class="btn btn-link btn-sm" data-action="remind">{% if item.reminder %}Изменить время{% else %}Напомнить{% endif %}</summary>
+  <form method="post" action="/messenger/messages/{{ item.message.pk }}/remind/"
+        hx-post="/messenger/messages/{{ item.message.pk }}/remind/"
+        hx-target="#m{{ item.message.pk }}" hx-swap="outerHTML" class="messenger-reminder-form">
+    {% csrf_token %}
+    <fieldset class="messenger-reminder-presets">
+      <legend class="visually-hidden">Когда напомнить</legend>
+      {% for key, label in item.reminder_presets %}
+        <label class="form-check form-check-inline">
+          <input class="form-check-input" type="radio" name="preset" value="{{ key }}"
+                 {% if not item.reminder_custom and forloop.first %}checked{% endif %}>
+          <span class="form-check-label">{{ label }}</span>
+        </label>
+      {% endfor %}
+      <label class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" name="preset" value="custom"
+               {% if item.reminder_custom %}checked{% endif %}>
+        <span class="form-check-label">Своё время</span>
+      </label>
+    </fieldset>
+    <label class="form-label" for="id_remind_{{ item.message.pk }}">Дата и время по Москве</label>
+    <input class="form-control form-control-sm" id="id_remind_{{ item.message.pk }}" type="datetime-local"
+           name="remind_custom" value="{{ item.reminder_custom }}">
+    {% if item.reminder_error %}<p class="messenger-reminder-error" data-error="remind_at">{{ item.reminder_error }}</p>{% endif %}
+    <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+  </form>
+</details>

@@ -10,11 +10,16 @@
       {% if item.message.edited_at %}<span data-messenger-edited>изменено
         <time data-at datetime="{{ item.message.edited_at|date:'c' }}">{{ item.message.edited_at|date:'d.m.Y H:i' }}</time></span>{% endif %}
     </header>
+    {% if item.reminder %}
+      <p class="messenger-reminder-pending" data-reminder-pending>Напоминание:
+        <time data-at datetime="{{ item.reminder.remind_at|date:'c' }}">{{ item.reminder.remind_at|date:'d.m.Y H:i' }}</time></p>
+    {% endif %}
     {% if not item.message.is_system %}
       <details class="messenger-message-menu" data-message-menu>
         <summary aria-label="Действия с сообщением">⋯</summary>
         <button type="button" class="btn btn-link btn-sm" data-action="reply">Ответить</button>
         {% if item.can_create_task %}<a class="btn btn-link btn-sm" data-action="create-task" href="/tasks/new/?source_type=im.message&source_id={{ item.message.pk }}">Создать задачу</a>{% endif %}
+        {% include "messenger/_reminder.html" with item=item %}
         {% if item.own %}
           <button type="button" class="btn btn-link btn-sm" data-action="edit">Править</button>
           <button type="button" class="btn btn-link btn-sm" data-action="delete"
