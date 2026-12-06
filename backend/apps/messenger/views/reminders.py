@@ -22,14 +22,17 @@ def _message(message_id: int) -> Message:
 
 
 def _moment(request):
-    """Момент из формы: своё значение важнее пресета; пустое и неверное — отказ."""
-    custom = (request.POST.get("remind_custom") or "").strip()
-    if custom:
+    """Момент из формы: выбран «Своё время» — поле даты, иначе пресет; пустое и неверное — отказ."""
+    preset = request.POST.get("preset") or "20m"
+    if preset == "custom":
+        custom = (request.POST.get("remind_custom") or "").strip()
+        if not custom:
+            raise MessengerError("reminder_time", "remind_at")
         try:
             return datetime.fromisoformat(custom)
         except ValueError as error:
             raise MessengerError("reminder_time", "remind_at") from error
-    return reminders.preset_moment(request.POST.get("preset") or "20m", timezone.now())
+    return reminders.preset_moment(preset, timezone.now())
 
 
 def _fragment(request, message, *, error="", custom=""):
