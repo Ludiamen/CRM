@@ -437,10 +437,12 @@ def test_same_output_on_page_frame_and_notification_text():
     assert _q(frame_article, "script") == [] and _q(frame_article, "img") == [], (
         "в кадре появился тег из пробы")
 
-    # одинаковый вывод: текст, ссылки и упоминания совпадают
-    assert article.text() == frame_article.text(), "текст сообщения на странице и в кадре разный"
+    # одинаковый вывод: текст сообщения, ссылки и упоминания совпадают (меню действий у страницы и кадра своё)
+    page_body = _q1(article, "div", **{"class": "messenger-message-text"})
+    frame_body = _q1(frame_article, "div", **{"class": "messenger-message-text"})
+    assert page_body.text() == frame_body.text(), "текст сообщения на странице и в кадре разный"
     assert _link_signature(article) == _link_signature(frame_article), "ссылки страницы и кадра различаются"
-    for node, context in ((article, "страница"), (frame_article, "кадр")):
+    for node, context in ((page_body, "страница"), (frame_body, "кадр")):
         shown = node.text()
         assert "<script>alert(1)</script>" in shown, f"{context}: скрипт не показан текстом"
         assert '"><img src=x onerror=alert(1)>' in shown, f"{context}: проба атрибута не показана текстом"
