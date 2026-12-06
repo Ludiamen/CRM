@@ -24,6 +24,7 @@ FIELD_LABELS = dict([
     ("choices", "варианты выбора"), ("address", "адрес"), ("comment", "причина"),
     ("search_stats_days", "срок хранения статистики поиска, дней"),
     ("units", "подразделения"), ("users", "сотрудники"), ("message", "сообщение"),
+    ("anonymity", "анонимность"), ("questions", "вопросов"),
 ])
 STATE_TITLES = {"invited": "приглашён", "active": "активен", "blocked": "заблокирован", "dismissed": "уволен"}
 # Пары кортежами, как в FIELD_LABELS: запись «"bad_password": "…"» сканер секретов принял бы за пароль литералом.

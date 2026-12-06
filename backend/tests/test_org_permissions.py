@@ -698,14 +698,14 @@ def test_menu_staff_structure_calendar_items_by_permission():
 
     items = permissions.menu_for(support.make_admin())
     assert [i["url"] for i in items] == ["/", "/messenger/", "/tasks/", "/meetings/", "/instructions/", "/groups/", "/approvals/my/", "/tickets/",
-                                         "/me/favorites/", "/servicedesk/sla/", "/kb/", "/lists/", "/staff/", "/structure/", "/absences/", "/reports/",
+                                         "/me/favorites/", "/servicedesk/sla/", "/kb/", "/lists/", "/polls/", "/staff/", "/structure/", "/absences/", "/reports/",
                                          "/calendar/", "/roles/", "/audit/", "/settings/portal/", "/settings/modules/",
                                          "/settings/notifications/", "/settings/feed/", "/settings/messenger/",
                                          "/settings/tasks/", "/servicedesk/", "/automation/",
                                          "/settings/instructions/", "/settings/fields/", "/settings/search-stats/", "/settings/security/"]
-    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 10, 20, 25, 26, 30, 40, 50, 60, 61, 62, 63, 64, 65, 65, 66, 66, 67, 68, 70]
+    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 20, 25, 26, 30, 40, 50, 60, 61, 62, 63, 64, 65, 65, 66, 66, 67, 68, 70]
     assert [i["title"] for i in items] == ["Лента", "Мессенджер", "Задачи", "Встречи", "Поручения", "Группы", "Мои задания", "Заявки",
-                                           "Избранное", "Уровни обслуживания", "База знаний", "Списки", "Сотрудники",
+                                           "Избранное", "Уровни обслуживания", "База знаний", "Списки", "Опросы", "Сотрудники",
                                            "Структура", "Отсутствия", "Рабочие отчёты", "Календарь", "Роли и права", "Журнал событий",
                                            "Настройки портала", "Модули", "Уведомления", "Настройки ленты",
                                            "Настройки мессенджера", "Настройки задач", "Сервис-деск",
