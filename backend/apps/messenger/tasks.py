@@ -16,3 +16,10 @@ def retention_night(now=None) -> int:
     from apps.messenger.services import retention
 
     return retention.run(now)
+
+
+def reminders_tick(now=None) -> int:
+    """Минутный обход напоминаний о сообщениях (SPEC-030, FR-1142); возвращает число отправленных."""
+    from apps.messenger.services import reminders
+
+    return reminders.run(now).reminded

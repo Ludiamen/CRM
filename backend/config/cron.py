@@ -88,10 +88,13 @@ if apps.is_installed("apps.feed"):
 
 # Мессенджер (срез 008): срок хранения сообщений — ночью в `maintenance`, 23:55 (T-8220, CONTRACT-008 1.2).
 if apps.is_installed("apps.messenger"):
+    from apps.messenger.tasks import reminders_tick as messenger_reminders  # noqa: E402
     from apps.messenger.tasks import retention_night as messenger_retention_night  # noqa: E402
 
     register(messenger_retention_night, queue_name="maintenance", cron="55 23 * * *",
              name="messenger_retention", job_timeout=600)
+    register(messenger_reminders, queue_name="notify", cron="* * * * *",
+             name="messenger_reminders", job_timeout=120)
 
 # Задачи (срез 009): напоминания и сводка — в `maintenance` по расписанию, ночная уборка — 23:42 по UTC
 # (02:42 по Москве), между `notify_retention` (23:40) и `purge_trash` (23:45). Модуль отключаемый: импорт

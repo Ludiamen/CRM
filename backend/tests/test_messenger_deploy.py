@@ -337,7 +337,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
     прежних записей, одна мессенджера и три задач среза 009 — те же имена и минуты (CONTRACT-008, 1.2, 1.4;
     CONTRACT-009, 1.2)."""
     entries = cron_registrations()
-    assert len(entries) == 42, (
+    assert len(entries) == 43, (
         f"вызовов register {len(entries)}, ожидается 29 (двадцать прежних, messenger_retention среза 008, три "
         "задания среза 009, три задания среза 010 и два задания среза 011)")
     function, queue, interval, cron, timeout = messenger.JOBS_008["messenger_retention"]
@@ -356,7 +356,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
     assert imports, "в cron.py нет `from apps.messenger.tasks import retention_night`"
     assert all(_guarded(node, parents, APP) for node in imports), "импорт apps.messenger.tasks вне проверки"
     names = {alias.name for node in imports for alias in node.names}
-    assert names == {"retention_night"}, f"импортируются {sorted(names)}"
+    assert names == {"reminders_tick", "retention_night"}, f"импортируются {sorted(names)}"
     assert not [node for node in tree.body if isinstance(node, ast.ImportFrom)
                 and (node.module or "").startswith("apps.messenger")], "импорт мессенджера на верхнем уровне"
 
@@ -370,8 +370,9 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
         else:
             assert row["cron"] == expected and row["interval"] is None, f"{name}: cron {row['cron']!r}"
         assert not row["guarded"], f"прежняя запись {name} оказалась под проверкой apps.messenger"
-    assert len(entries) - len(PREVIOUS_CRON) == 22, (
-        "кроме прежних: одна запись мессенджера, три задач среза 009, три поручений среза 010 и две сроков заявок")
+    assert len(entries) - len(PREVIOUS_CRON) == 23, (
+        "кроме прежних: две записи мессенджера (срок хранения и напоминания), три задач среза 009, три поручений "
+        "среза 010 и две сроков заявок")
 
 
 # --- nginx (CONTRACT-008, 1.2, 1.4) --------------------------------------------------------------------------------
@@ -471,8 +472,8 @@ def test_channel_layers_keep_two_keys_with_default_30_and_publish_2_seconds():
 
 def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61():
     """FR-649, FR-662, FR-668: числа среза — тридцать три точки расширения (`favorite_targets` и
-    `custom_field_entities` последние, срез 027), сорок
-    видов уведомлений (два `messenger.*` с `order` 80 и 81), восемь значений `StoredFile.Purpose` (`instruction`
+    `custom_field_entities` последние, срез 027), шестьдесят шесть
+    видов уведомлений (три `messenger.*` с `order` 80, 81 и 82), восемь значений `StoredFile.Purpose` (`instruction`
     последнее), порядок группы поиска «Мессенджер» 61 сразу после «Ленты» 60 (CONTRACT-008, 1.4)."""
     from apps.core import extensions
     from apps.core.models.files import StoredFile
@@ -484,9 +485,10 @@ def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61()
     purposes = tuple(StoredFile.Purpose.values)
     assert purposes == messenger.PURPOSES_008, f"назначения файлов: {purposes}"
     catalog = notify_kinds.catalog()
-    assert len(catalog) == 65, f"видов уведомлений {len(catalog)}"
+    assert len(catalog) == 66, f"видов уведомлений {len(catalog)}"
     orders = {kind.code: kind.order for kind in catalog}
-    assert (orders.get("messenger.message"), orders.get("messenger.mention")) == (80, 81), orders
+    assert (orders.get("messenger.message"), orders.get("messenger.mention"),
+            orders.get("messenger.reminder")) == (80, 81, 82), orders
     providers = {provider.key: provider for func in extensions.registered("search_providers") for provider in func()}
     assert "messenger" in providers and "feed" in providers, f"провайдеры поиска: {sorted(providers)}"
     assert providers["feed"].order == 60 and providers["messenger"].order == 61, \

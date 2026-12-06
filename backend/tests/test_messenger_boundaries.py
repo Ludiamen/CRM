@@ -473,7 +473,7 @@ def test_without_messenger_menu_search_catalog_card_and_unit_form_have_no_trace(
     assert "messenger" not in providers, "без мессенджера остался его поставщик поиска"
     assert [kind for kind in rest if kind.code.startswith("messenger.") or kind.module == "Мессенджер"] == []
     assert {kind.code for kind in rest} == full_catalog - set(sm.MESSENGER_CODES)
-    assert len(rest) == len(full_catalog) - 2, "без мессенджера каталог изменился не на два вида"
+    assert len(rest) == len(full_catalog) - 3, "без мессенджера каталог изменился не на три вида"
     assert handlers == [], "без мессенджера осталась подписка на unit.deleted"
     assert _menu_links(_html(client, "/"))[0] == ("/", "Лента"), "первым пунктом перестала быть «Лента»"
 

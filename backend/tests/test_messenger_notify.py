@@ -86,7 +86,7 @@ def test_two_kinds_with_titles_orders_channels_and_module():
     module_kinds = [kind for kind in catalog if kind.module == messenger.MESSENGER_MODULE]
     assert [kind.code for kind in module_kinds] == list(messenger.MESSENGER_CODES), (
         f"виды мессенджера в каталоге: {[kind.code for kind in module_kinds]}")
-    assert [kind.order for kind in module_kinds] == [80, 81], "порядок видов мессенджера — 80 и 81"
+    assert [kind.order for kind in module_kinds] == [80, 81, 82], "порядок видов мессенджера — 80, 81 и 82"
 
     feed_orders = [kind.order for kind in catalog if kind.module == "Лента"]
     assert feed_orders, "видов ленты в каталоге нет"

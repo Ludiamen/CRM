@@ -56,8 +56,10 @@ MESSENGER_KINDS = (
      "Новое сообщение в чате"),
     ("messenger.mention", "Упомянул вас в чате", MESSENGER_MODULE, 81, False, _ALL_DEFAULT, (),
      "Вас упомянули в чате"),
+    ("messenger.reminder", "Напоминание о сообщении в чате", MESSENGER_MODULE, 82, False, _ALL_DEFAULT, (),
+     "Напоминание о сообщении в чате"),
 )
-MESSENGER_CODES = ("messenger.message", "messenger.mention")
+MESSENGER_CODES = ("messenger.message", "messenger.mention", "messenger.reminder")
 MESSENGER_TITLES = {row[0]: row[1] for row in MESSENGER_KINDS}
 # виды с `coalesce_text` (раздел 7.1: склейка только у `messenger.message`, имя функции — `message_coalesce_text`)
 MESSENGER_COALESCE = frozenset({"messenger.message"})
@@ -70,6 +72,7 @@ AUDIT_CODES = (
     "messenger.general_changed",
     "messenger.retention_changed",
     "messenger.retention_purged",
+    "messenger.reminder_created",
 )
 
 # два пункта меню (раздел 3.4), формат прежних помощников (`url`, `title`, `icon`, `order`, `permissions`); ключ

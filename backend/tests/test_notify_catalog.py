@@ -203,7 +203,7 @@ def _register_core_and_notify():
 
 def test_catalog_contains_eight_kinds_from_three_modules():
     """FR-301, FR-304, FR-305, FR-344: в каталоге ровно сорок семь видов, по `order` (сервис-деск 10–40, база знаний
-    50–52, списки 60, лента 70–77, мессенджер 80–81, ядро 110–130, уведомления 200), из модулей «Сервис-деск», «База
+    50–52, списки 60, лента 70–77, мессенджер 80–82, ядро 110–130, уведомления 200), из модулей «Сервис-деск», «База
     знаний», «Списки», «Лента», «Мессенджер», «Задачи», «Поручения», «Ядро» и «Уведомления»."""
     catalog = _kinds().catalog()
     assert [kind.code for kind in catalog] == [row[0] for row in TABLE]
@@ -215,7 +215,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     assert [kind.module for kind in catalog].count("База знаний") == 3
     assert [kind.module for kind in catalog].count("Списки") == 1
     assert [kind.module for kind in catalog].count("Лента") == 8
-    assert [kind.module for kind in catalog].count("Мессенджер") == 2
+    assert [kind.module for kind in catalog].count("Мессенджер") == 3
     assert [kind.module for kind in catalog].count("Задачи") == 9
     assert [kind.module for kind in catalog].count("Поручения") == 10
     assert [kind.module for kind in catalog].count("Автоматизация") == 1

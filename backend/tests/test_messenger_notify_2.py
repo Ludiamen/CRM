@@ -45,7 +45,7 @@ MESSENGER_PAGE = "/messenger/notifications/"
 MY_PAGE = "/me/notifications/"
 EXTERNAL_CHANNELS = ("email", "push", "telegram", "max")
 # таблица «код вида → модуль» (CONTRACT-008, 7.4): двадцать два вида семи модулей
-MODULE_COUNTS = {"Сервис-деск": 7, "База знаний": 3, "Списки": 1, "Лента": 8, "Мессенджер": 2, "Задачи": 9,
+MODULE_COUNTS = {"Сервис-деск": 7, "База знаний": 3, "Списки": 1, "Лента": 8, "Мессенджер": 3, "Задачи": 9,
                  "Поручения": 10, "Ядро": 3, "Уведомления": 1, "Автоматизация": 1, "Согласования": 5,
                  "Календарь": 3, "Группы": 4}
 
@@ -246,8 +246,8 @@ def test_catalog_has_40_kinds_and_two_messenger_rows():
     catalog = notify_kinds.catalog()
     employee = _employee("Проверяющий Каталог")
 
-    assert len(catalog) == 65, f"видов в каталоге: {len(catalog)}"
-    assert len({kind.code for kind in catalog}) == 65, "коды видов в каталоге повторяются"
+    assert len(catalog) == 66, f"видов в каталоге: {len(catalog)}"
+    assert len({kind.code for kind in catalog}) == 66, "коды видов в каталоге повторяются"
     modules = [kind.module for kind in catalog]
     for module, count in MODULE_COUNTS.items():
         assert modules.count(module) == count, f"видов модуля «{module}»: {modules.count(module)}"
@@ -256,13 +256,13 @@ def test_catalog_has_40_kinds_and_two_messenger_rows():
     rows = [kind for kind in catalog if kind.module == messenger.MESSENGER_MODULE]
     assert [kind.code for kind in rows] == list(messenger.MESSENGER_CODES), (
         f"строки «Мессенджер»: {[kind.code for kind in rows]}")
-    assert [kind.order for kind in rows] == [80, 81], f"order строк «Мессенджер»: {[kind.order for kind in rows]}"
+    assert [kind.order for kind in rows] == [80, 81, 82], f"order строк «Мессенджер»: {[kind.order for kind in rows]}"
     codes = [kind.code for kind in catalog]
     feed_codes = [kind.code for kind in catalog if kind.module == "Лента"]
     assert feed_codes, "видов ленты в каталоге нет"
     after_feed = codes.index(feed_codes[-1]) + 1
-    assert codes[after_feed:after_feed + 2] == list(messenger.MESSENGER_CODES), (
-        f"после видов ленты идут {codes[after_feed:after_feed + 2]}")
+    assert codes[after_feed:after_feed + 3] == list(messenger.MESSENGER_CODES), (
+        f"после видов ленты идут {codes[after_feed:after_feed + 3]}")
 
     for code, title, module, order, mandatory, channels, events, external in messenger.MESSENGER_KINDS:
         kind = notify_kinds.get(code)

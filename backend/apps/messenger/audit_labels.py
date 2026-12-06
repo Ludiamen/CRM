@@ -15,6 +15,7 @@ def audit_labels() -> dict:
             "messenger.general_changed": "Общий чат включён или выключен",
             "messenger.retention_changed": "Срок хранения сообщений изменён",
             "messenger.retention_purged": "Сообщения удалены по сроку",
+            "messenger.reminder_created": "Напоминание о сообщении поставлено",
         },
         "fields": {
             "chat_title": "название чата",
@@ -24,7 +25,10 @@ def audit_labels() -> dict:
             "years": "срок хранения, лет",
             "messages": "Удалено по сроку, сообщений",
             "general_chat_enabled": "общий чат",
+            "remind_at": "время напоминания",
+            "chat_id": "чат",
         },
-        "object_types": {"messenger.chat": "чат мессенджера", "messenger.settings": "настройки мессенджера"},
+        "object_types": {"messenger.chat": "чат мессенджера", "messenger.settings": "настройки мессенджера",
+                         "messenger.message": "сообщение мессенджера"},
         "values": {},
     }

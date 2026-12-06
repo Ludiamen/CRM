@@ -250,3 +250,33 @@ class ChatPinnedMessage(models.Model):
 
     class Meta:
         default_permissions = ()
+
+
+class MessageReminder(models.Model):
+    """Личное напоминание о сообщении (SPEC-030, FR-1137): одно ожидающее на пару «сообщение, сотрудник»."""
+
+    class State(models.TextChoices):
+        PENDING = "pending", "ждёт"
+        SENT = "sent", "отправлено"
+        CANCELLED = "cancelled", "отменено"
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="reminders")
+    user = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="message_reminders")
+    remind_at = models.DateTimeField("момент")
+    state = models.CharField("состояние", max_length=16, choices=State.choices, default=State.PENDING)
+    created_at = models.DateTimeField("создано")
+    sent_at = models.DateTimeField("отправлено", null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["message", "user"],
+                condition=Q(state="pending"),
+                name="messenger_remind_pending_uniq",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["state", "remind_at"], name="messenger_remind_due_idx"),
+            models.Index(fields=["user", "state"], name="messenger_remind_user_idx"),
+        ]

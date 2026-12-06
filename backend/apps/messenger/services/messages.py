@@ -115,9 +115,10 @@ def delete(message, author) -> Message:
         message.save(update_fields=["deleted_at", "text"])
         _set_vector(message, "")
         _recalculate_last(message.chat_id)
-        from apps.messenger.services import pins
+        from apps.messenger.services import pins, reminders
 
         pins.clear_for_message(message)
+        reminders.cancel_for_message(message)
         unread.invalidate(None)
         transaction.on_commit(lambda: live.enqueue(message.chat_id, message.pk, "delete",
                                                    owner_id=author.pk))
