@@ -1,0 +1,13 @@
+[data-disk-page], [data-documents-page] { max-width: 100%; overflow-x: hidden; }
+body:has([data-disk-page]), body:has([data-documents-page]) { overflow-x: hidden; }
+[data-disk-page] .page-head, [data-documents-page] .page-head { flex-wrap: wrap; }
+[data-disk-page] form, [data-documents-page] form { flex-wrap: wrap; max-width: 100%; }
+[data-disk-page] input, [data-disk-page] button, [data-disk-page] .list-group-item,
+[data-documents-page] input, [data-documents-page] button { max-width: 100%; }
+[data-disk-page] .table-responsive { max-width: 100%; overflow-x: auto; }
+[data-disk-page] .table, [data-documents-page] .table { margin-bottom: 0; }
+@media (max-width: 576px) {
+  [data-disk-page] .table thead { display: none; }
+  [data-disk-page] .table tr { display: block; }
+  [data-disk-page] .table td { display: block; }
+}

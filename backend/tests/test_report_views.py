@@ -40,7 +40,7 @@ def test_list_and_card_visibility():
     employee, head, _unit = _org()
     row = _report(employee)
     client = _login(support.make_client(), employee)
-    response = client.get("/reports/")
+    response = client.get("/reports/?week=23.11.2026")
     assert response.status_code == 200
     assert f"/reports/{row.pk}/".encode() in response.content
     assert client.get(f"/reports/{row.pk}/").status_code == 200
@@ -50,7 +50,7 @@ def test_list_and_card_visibility():
     stranger = support.make_with_permissions("staff.view")
     stranger_client = _login(support.make_client(), stranger)
     assert stranger_client.get(f"/reports/{row.pk}/").status_code == 404
-    assert f"/reports/{row.pk}/".encode() not in stranger_client.get("/reports/").content
+    assert f"/reports/{row.pk}/".encode() not in stranger_client.get("/reports/?week=23.11.2026").content
 
 
 def test_form_create_edit_and_late_flag():

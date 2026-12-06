@@ -73,7 +73,7 @@ def create(user, disk: Disk, parent: DiskFolder | None, *, name, description="",
     except IntegrityError:
         raise DiskError("name_taken", "Папка с таким названием уже есть.", "name") from None
     audit.record("disk.folder_created", actor=user, object_type="disk.folder", object_id=folder.pk,
-                 after={"disk": disk.kind}, ip=ip)
+                 after={"disk_kind": disk.kind}, ip=ip)
     return folder
 
 

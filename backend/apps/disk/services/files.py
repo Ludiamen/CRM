@@ -72,7 +72,7 @@ def upload(user, disk: Disk, folder: DiskFolder | None, upload, *, name=None, de
     DiskVersion.objects.create(file=row, stored_file=stored, number=1, state=DiskVersion.State.PENDING,
                                size=len(data), content_type=stored.content_type, uploaded_by=user)
     audit.record("disk.file_uploaded", actor=user, object_type="disk.file", object_id=row.pk,
-                 after={"disk": disk.kind, "size": len(data)}, ip=ip)
+                 after={"disk_kind": disk.kind, "file_size": len(data)}, ip=ip)
     return row
 
 
@@ -91,7 +91,7 @@ def new_version(user, file: DiskFile, upload, *, ip=None) -> DiskVersion:
                                          state=DiskVersion.State.PENDING, size=len(data),
                                          content_type=stored.content_type, uploaded_by=user)
     audit.record("disk.version_uploaded", actor=user, object_type="disk.file", object_id=row.pk,
-                 after={"version": version.number}, ip=ip)
+                 after={"version_number": version.number}, ip=ip)
     return version
 
 
@@ -137,7 +137,7 @@ def copy_clean(user, disk: Disk, folder: DiskFolder | None, stored: StoredFile, 
     row.content_type = copy.content_type
     row.save(update_fields=["current_version", "size", "content_type"])
     audit.record("disk.file_uploaded", actor=user, object_type="disk.file", object_id=row.pk,
-                 after={"disk": disk.kind, "copy": True}, ip=ip)
+                 after={"disk_kind": disk.kind, "is_copy": True}, ip=ip)
     return row
 
 
@@ -188,7 +188,7 @@ def delete_version(user, file: DiskFile, number: int, *, ip=None) -> set:
             raise DiskError("current_version", "Текущую версию удалить нельзя.")
         stored = version.stored_file_id
         audit.record("disk.version_deleted", actor=user, object_type="disk.file", object_id=row.pk,
-                     after={"version": number}, ip=ip)
+                     after={"version_number": number}, ip=ip)
         version.delete()
     return {stored}
 
@@ -210,7 +210,7 @@ def restore_version(user, file: DiskFile, number: int, *, ip=None) -> DiskVersio
         row.updated_at = timezone.now()
         row.save(update_fields=["current_version", "size", "content_type", "updated_at"])
         audit.record("disk.version_restored", actor=user, object_type="disk.file", object_id=row.pk,
-                     after={"version": new.number, "from": number}, ip=ip)
+                     after={"version_number": new.number, "from_version": number}, ip=ip)
         return new
 
 

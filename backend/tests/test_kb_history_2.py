@@ -524,7 +524,7 @@ def test_version_content_is_immutable_no_route_edits_stored_version():
     before = _all_snaps(article)
 
     pattern = re.compile(r"^kb/<int:\w+>/versions/<int:\w+>/(restore/|delete/)?$")
-    routes = [route for route, _ in support.all_routes() if "versions" in route]
+    routes = [route for route, _ in support.all_routes() if route.startswith("kb/") and "versions" in route]
     assert routes and all(pattern.match(route) for route in routes), routes
     assert {pattern.match(route).group(1) or "" for route in routes} == {"", "restore/", "delete/"}
 

@@ -53,7 +53,7 @@ def create(user, disk: Disk, *, file=None, folder=None, ip=None) -> tuple[Extern
                                        token_hash=crypto.link_token_hash(token),
                                        code_encrypted=crypto.encrypt(token), created_by=user)
     audit.record("disk.link_created", actor=user, object_type="disk.link", object_id=link.pk,
-                 after={"disk": disk.kind, "file": bool(file), "folder": bool(folder)}, ip=ip)
+                 after={"disk_kind": disk.kind, "has_file": bool(file), "has_folder": bool(folder)}, ip=ip)
     return link, token
 
 

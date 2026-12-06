@@ -2,6 +2,7 @@
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.services import file_response
@@ -29,17 +30,19 @@ def _file(request, file_id):
 
 @require_POST
 @require_permission("disk.use")
-def create(request):
+def create(request, file_id=None, folder_id=None):
     kind = request.POST.get("kind", "personal")
     disk = storages.visible_disk(request.user, kind, request.POST.get("group"))
     if disk is None or not storages.can_read(request.user, disk):
         raise Http404
     file = folder = None
-    if request.POST.get("file"):
-        file = _file(request, request.POST["file"])
+    target_file = file_id or request.POST.get("file")
+    target_folder = folder_id or request.POST.get("folder")
+    if target_file:
+        file = _file(request, target_file)
         disk = file.disk
-    elif request.POST.get("folder"):
-        folder = DiskFolder.objects.select_related("disk").filter(pk=request.POST["folder"]).first()
+    elif target_folder:
+        folder = DiskFolder.objects.select_related("disk").filter(pk=target_folder).first()
         if folder is None or not storages.can_read(request.user, folder.disk):
             raise Http404
         disk = folder.disk
@@ -72,6 +75,7 @@ def public_open_page(request):
     return _public(render(request, "disk/public_shell.html"))
 
 
+@csrf_exempt
 @require_POST
 def public_open(request):
     link = service.open_token(request.POST.get("token", ""), request)

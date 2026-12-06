@@ -8,11 +8,11 @@ def audit_labels() -> dict:
             "documents.generated": "Документ создан по шаблону",
         },
         "fields": {
-            "type": "тип шаблона",
-            "active": "активен",
-            "deleted": "удалён",
-            "template": "шаблон",
-            "employee": "сотрудник",
+            "template_type": "тип шаблона",
+            "is_active": "активен",
+            "is_deleted": "удалён",
+            "template_id": "шаблон",
+            "employee_id": "сотрудник",
         },
         "object_types": {
             "documents.template": "Шаблон документа",

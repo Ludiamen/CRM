@@ -58,7 +58,7 @@ def generate(user, template: DocumentTemplate, employee, *, ip=None) -> Generate
     row = GeneratedDocument.objects.create(template=template, employee=employee, created_by=user,
                                            file=stored, name=name)
     audit.record("documents.generated", actor=user, object_type="documents.document",
-                 object_id=row.pk, after={"template": template.pk, "employee": employee.pk}, ip=ip)
+                 object_id=row.pk, after={"template_id": template.pk, "employee_id": employee.pk}, ip=ip)
     return row
 
 

@@ -544,8 +544,10 @@ def test_all_tickets_and_manage_rights_only_for_portal_admin_after_install():
         + PERMISSIONS_006 + PERMISSIONS_007 + PERMISSIONS_009 + PERMISSIONS_010
         + tuple(code for code in PERMISSIONS_011 if code != "servicedesk.reports") + ("automation.manage", "meetings.manage",
                                                                                      "groups.use", "groups.create",
-                                                                                     "modules.manage", "fields.manage"))
-    assert len(roles.permission_codes(admin)) == 30
+                                                                                     "modules.manage", "fields.manage",
+                                                                                         "disk.use", "disk.manage",
+                                                                                         "documents.use", "documents.manage"))
+    assert len(roles.permission_codes(admin)) == 34
     for name in (support.MANAGER_ROLE, support.STAFF_ROLE):
         assert not set(roles.permission_codes(support.role_by_name(name))) & set(sd.PERMISSIONS_003), name
     holders = Role.objects.filter(permissions__code__in=sd.PERMISSIONS_003).distinct()

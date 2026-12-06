@@ -100,7 +100,7 @@ def create(user, upload, *, title: str, ip=None) -> DocumentTemplate:
     stored = uploads.store(data, name, "doc_template")
     row = DocumentTemplate.objects.create(title=title, provider="employee", file=stored, created_by=user)
     audit.record("documents.template_saved", actor=user, object_type="documents.template",
-                 object_id=row.pk, after={"type": ext}, ip=ip)
+                 object_id=row.pk, after={"template_type": ext}, ip=ip)
     return row
 
 
@@ -109,7 +109,7 @@ def set_active(user, template: DocumentTemplate, active: bool, *, ip=None) -> Do
     template.updated_at = timezone.now()
     template.save(update_fields=["active", "updated_at"])
     audit.record("documents.template_saved", actor=user, object_type="documents.template",
-                 object_id=template.pk, after={"active": template.active}, ip=ip)
+                 object_id=template.pk, after={"is_active": template.active}, ip=ip)
     return template
 
 
@@ -122,7 +122,7 @@ def delete(user, template: DocumentTemplate, *, ip=None) -> None:
         raise DocumentsError("template_in_use", "По шаблону уже созданы документы: выключите его.", "template")
     stored = template.file
     audit.record("documents.template_saved", actor=user, object_type="documents.template",
-                 object_id=template.pk, after={"deleted": True}, ip=ip)
+                 object_id=template.pk, after={"is_deleted": True}, ip=ip)
     template.delete()
     if stored.status == StoredFile.Status.CLEAN:
         from apps.core.services import files

@@ -14,14 +14,14 @@ from apps.core.widgets import moscow_today
 from tests.support_tasks import add_member, make_task, staff_user
 
 pytestmark = pytest.mark.django_db
-START = datetime(2026, 12, 1, 9, 0, tzinfo=dt_timezone.utc)
+TODAY = moscow_today()
+START = datetime(TODAY.year, TODAY.month, TODAY.day, 9, 0, tzinfo=dt_timezone.utc)
 
 
 def freeze(monkeypatch, moment):
     monkeypatch.setattr(te, "timezone", SimpleNamespace(now=lambda: moment))
 
 
-TODAY = moscow_today()
 
 
 def boot(monkeypatch, moment=START):

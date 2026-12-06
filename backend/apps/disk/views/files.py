@@ -18,9 +18,10 @@ def _back(request, default="/disk/"):
     return safe_next(request, request.POST.get("next"), default)
 
 
-def _disk_from_post(request):
-    if request.POST.get("folder"):
-        folder = DiskFolder.objects.select_related("disk", "disk__group").filter(pk=request.POST["folder"]).first()
+def _disk_from_post(request, folder_id=None):
+    folder_id = folder_id or request.POST.get("folder")
+    if folder_id:
+        folder = DiskFolder.objects.select_related("disk", "disk__group").filter(pk=folder_id).first()
         if folder is None:
             raise Http404
         return folder.disk, folder
@@ -38,9 +39,9 @@ def _fail(request, error, fallback):
 
 @require_POST
 @require_permission("disk.use")
-def upload(request):
-    disk, folder = _disk_from_post(request)
+def upload(request, folder_id=None):
     try:
+        disk, folder = _disk_from_post(request, folder_id)
         row = service.upload(request.user, disk, folder, request.FILES.get("file"),
                              name=request.POST.get("name") or None,
                              description=request.POST.get("description", ""),
