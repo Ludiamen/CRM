@@ -1,0 +1,43 @@
+{% extends layout %}
+{% block title %}{{ poll.title }}{% endblock %}
+{% block content %}
+<div class="poll-page" data-poll-page="{{ poll.pk }}">
+  <p><a class="btn btn-link" href="/polls/">Назад к опросам</a></p>
+  <h1 class="page-title">{{ poll.title }}</h1>
+  <p class="text-muted">{{ poll.author.full_name }} · {% if open_now %}идёт{% else %}завершён{% endif %}{% if poll.ends_at %} · до {{ poll.ends_at|date:"d.m.Y" }}{% else %} · бессрочный{% endif %}</p>
+  {% if results %}
+  <div class="poll-results" data-poll-results>
+    {% for row in results %}
+    <section class="card card-body" data-poll-question="{{ row.question.pk }}">
+      <h2 class="h6">{{ row.question.text }}</h2>
+      <p class="small text-muted">Ответили: {{ row.voters }}</p>
+      {% for item in row.options %}
+      <div class="mb-2">
+        <div class="d-flex justify-content-between gap-2"><span>{{ item.option.text }}</span><span>{{ item.count }} · {{ item.percent }}%</span></div>
+        <progress class="poll-option-bar w-100" value="{{ item.percent }}" max="100" aria-label="{{ item.option.text }}: {{ item.percent }}%"></progress>
+        {% if item.names %}<p class="poll-names mb-0">{{ item.names|join:", " }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <form method="post" action="/polls/{{ poll.pk }}/vote/" data-poll-vote>
+    {% csrf_token %}
+    {% for question in questions %}
+    <fieldset class="card card-body mb-3" data-poll-question="{{ question.pk }}">
+      <legend class="h6">{{ question.text }}{% if question.multiple %} <span class="small text-muted">(можно несколько)</span>{% endif %}</legend>
+      {% for option in question.options.all %}
+      <div class="form-check">
+        <input class="form-check-input" type="{% if question.multiple %}checkbox{% else %}radio{% endif %}"
+               id="id_q{{ question.pk }}_{{ option.pk }}" name="q_{{ question.pk }}" value="{{ option.pk }}">
+        <label class="form-check-label" for="id_q{{ question.pk }}_{{ option.pk }}">{{ option.text }}</label>
+      </div>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Голосовать</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

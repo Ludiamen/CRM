@@ -3,12 +3,13 @@ import re
 
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.core.widgets import moscow_today
 from apps.core.views.common import flash, render_page
 from apps.polls.models import Poll
-from apps.polls.services import create, listing, results, vote
+from apps.polls.services import create, listing, results as result_service, vote
 from apps.core.services import permissions
 from apps.core.services.permissions import require_permission
 
@@ -61,3 +62,29 @@ def new(request):
         "values": values, "questions": questions, "error": error,
         "anonymity_choices": Poll.Anonymity.choices,
     })
+
+@login_required
+@require_GET
+def detail(request, poll_id: int):
+    poll = get_object_or_404(Poll, pk=poll_id)
+    voted = vote.has_voted(poll, request.user)
+    open_now = vote.is_open(poll)
+    rows = result_service.results(poll, request.user) if voted or not open_now else None
+    return render_page(request, "polls/detail.html", {
+        "poll": poll, "questions": list(poll.questions.prefetch_related("options")),
+        "voted": voted, "open_now": open_now, "results": rows,
+    })
+
+
+@login_required
+@require_POST
+def cast_vote(request, poll_id: int):
+    poll = get_object_or_404(Poll, pk=poll_id)
+    answers = {question.pk: request.POST.getlist(f"q_{question.pk}") for question in poll.questions.all()}
+    try:
+        vote.vote(poll, request.user, answers)
+    except vote.VoteError as exc:
+        flash(request, str(exc), error=True)
+    else:
+        flash(request, "Голос учтён.")
+    return HttpResponseRedirect(f"/polls/{poll.pk}/")
