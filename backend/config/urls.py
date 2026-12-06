@@ -43,6 +43,12 @@ if apps.is_installed("apps.calendar"):
     # Встречи среза 016 — только под /meetings/: /calendar/ принадлежит рабочему календарю среза 002.
     urlpatterns.append(path("", include("apps.calendar.urls")))
 
+if apps.is_installed("apps.disk"):
+    urlpatterns.append(path("", include("apps.disk.urls")))  # /disk/…, /d/…
+
+if apps.is_installed("apps.documents"):
+    urlpatterns.append(path("", include("apps.documents.urls")))  # /documents/…
+
 handler400 = "apps.core.views.pages.bad_request"
 handler403 = "apps.core.views.pages.forbidden"
 handler404 = "apps.core.views.pages.not_found"

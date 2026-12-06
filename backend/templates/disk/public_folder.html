@@ -1,0 +1,15 @@
+{% extends layout %}
+{% block title %}{{ folder.name }}{% endblock %}
+{% block content %}
+<div data-disk-public="folder">
+  <h1 class="h4">{{ folder.name }}</h1>
+  <ul class="list-group">
+    {% for file in files %}
+    <li class="list-group-item d-flex align-items-center">
+      <span>{{ file.name }}</span>
+      <a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'disk:public_download' file.pk %}">Скачать</a>
+    </li>
+    {% empty %}<li class="list-group-item">Файлов нет</li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

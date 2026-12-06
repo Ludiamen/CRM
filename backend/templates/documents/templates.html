@@ -1,0 +1,44 @@
+{% extends layout %}
+{% block title %}Шаблоны документов{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-documents-page="templates">
+  <header class="page-head d-flex gap-2 align-items-center">
+    <h1 class="page-title">Шаблоны документов</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'documents:index' %}">К документам</a>
+  </header>
+  {% if errors.form %}<div class="text-danger" role="alert">{{ errors.form }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    {% csrf_token %}
+    <label class="form-label mb-0">Название
+      <input class="form-control" name="title" maxlength="200" required>
+      {% if errors.title %}<span class="text-danger">{{ errors.title }}</span>{% endif %}
+    </label>
+    <label class="form-label mb-0">Файл .docx или .xlsx
+      <input class="form-control" type="file" name="file" accept=".docx,.xlsx" required>
+      {% if errors.file %}<span class="text-danger">{{ errors.file }}</span>{% endif %}
+    </label>
+    <button class="btn btn-primary" type="submit">Загрузить шаблон</button>
+  </form>
+  <table class="table" data-document-templates>
+    <thead><tr><th>Название</th><th>Активен</th><th>Автор</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr data-template-id="{{ row.pk }}">
+        <td>{{ row.title }}</td>
+        <td>{{ row.active|yesno:"Да,Нет" }}</td>
+        <td>{{ row.created_by.full_name }}</td>
+        <td class="text-end">
+          <form method="post" action="{% url 'documents:template_active' row.pk %}" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="active" value="{% if row.active %}0{% else %}1{% endif %}">
+            <button class="btn btn-sm btn-outline-secondary">{% if row.active %}Выключить{% else %}Включить{% endif %}</button>
+          </form>
+          <form method="post" action="{% url 'documents:template_delete' row.pk %}" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger">Удалить</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="4" data-empty-state="templates">Шаблонов нет</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</main>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends layout %}
+{% block title %}{{ file.name }}{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-disk-page="file" data-file-id="{{ file.pk }}">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">{{ file.name }}</h1>
+    {% if file.current_version %}<a class="btn btn-primary" href="{% url 'disk:download' file.pk %}">Скачать</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{% if disk.kind == 'common' %}{% url 'disk:common' %}{% else %}{% url 'disk:index' %}{% endif %}">К хранилищу</a>
+    {% if can_write %}
+    <form method="post" action="{% url 'disk:file_link' file.pk %}" class="d-inline">
+      {% csrf_token %}<input type="hidden" name="file" value="{{ file.pk }}"><input type="hidden" name="next" value="{{ request.path }}">
+      <button class="btn btn-outline-secondary">Публичная ссылка</button>
+    </form>
+    {% endif %}
+  </header>
+
+  {% if breadcrumbs %}
+  <nav aria-label="Путь" class="mb-2">
+    {% for item in breadcrumbs %}<a href="{% url 'disk:folder' item.pk %}">{{ item.name }}</a><span aria-hidden="true"> / </span>{% endfor %}
+  </nav>
+  {% endif %}
+
+  <dl class="row">
+    <dt class="col-sm-3">Размер</dt><dd class="col-sm-9">{{ file.size|filesizeformat }}</dd>
+    <dt class="col-sm-3">Автор</dt><dd class="col-sm-9">{{ file.created_by.full_name }}</dd>
+    <dt class="col-sm-3">Изменён</dt><dd class="col-sm-9">{{ file.updated_at|date:"d.m.Y H:i" }}</dd>
+    <dt class="col-sm-3">Состояние</dt>
+    <dd class="col-sm-9">{% if file.current_version %}Готов{% else %}Проверяется антивирусом{% endif %}</dd>
+  </dl>
+
+  {% if can_write %}
+  <form method="post" action="{% url 'disk:upload_version' file.pk %}" enctype="multipart/form-data" class="d-flex gap-2 align-items-end mb-3">
+    {% csrf_token %}
+    <label class="form-label mb-0">Новая версия
+      <input class="form-control" type="file" name="file" required>
+    </label>
+    <button class="btn btn-outline-primary" type="submit">Загрузить версию</button>
+  </form>
+  {% endif %}
+
+  <section aria-labelledby="disk-versions">
+    <h2 class="h5" id="disk-versions">История версий</h2>
+    <table class="table" data-disk-versions>
+      <thead><tr><th>Версия</th><th>Дата</th><th>Автор</th><th>Состояние</th><th></th></tr></thead>
+      <tbody>
+      {% for version in versions %}
+        <tr data-version="{{ version.number }}" data-state="{{ version.state }}">
+          <td>{{ version.number }}{% if version.pk == file.current_version_id %} <span class="badge text-bg-success">текущая</span>{% endif %}</td>
+          <td>{{ version.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ version.uploaded_by.full_name }}</td>
+          <td>{{ version.get_state_display }}</td>
+          <td class="text-end">
+            {% if version.state == "active" %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:version_download' file.pk version.number %}">Скачать</a>
+            {% if can_write and version.pk != file.current_version_id %}
+            <form method="post" action="{% url 'disk:version_restore' file.pk version.number %}" class="d-inline">
+              {% csrf_token %}<button class="btn btn-sm btn-outline-primary">Восстановить</button>
+            </form>
+            <form method="post" action="{% url 'disk:version_delete' file.pk version.number %}" class="d-inline">
+              {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Удалить</button>
+            </form>
+            {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="5">Версий нет</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+{% endblock %}

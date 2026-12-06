@@ -136,7 +136,7 @@ def test_instructions_precedes_automation_and_calendar_in_installed_apps():
     from django.apps import apps as registry
 
     installed = list(django_settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.calendar" and installed[-2] == "apps.automation" and installed[-3] == APP
+    assert installed[-1] == "apps.documents" and installed[-2] == "apps.disk" and installed[-3] == "apps.calendar" and installed[-4] == "apps.automation" and installed[-5] == APP
     config = registry.get_app_config("instructions")
     assert type(config).__name__ == "InstructionsConfig"
     assert (config.label, config.verbose_name) == ("instructions", "Поручения")
@@ -185,7 +185,7 @@ def test_cron_has_27_registers_and_three_instructions_jobs():
     """План: три задания — `*/5`, `*/15`, `43 23`, очередь `maintenance`, таймауты 300/300/600, под проверкой
     установки; всего 29 вызовов (два задания среза 011)."""
     entries = cron_registrations()
-    assert len(entries) == 43, f"вызовов register {len(entries)}"
+    assert len(entries) == 44, f"вызовов register {len(entries)}"
     by_name = cron_by_name()
     for name, (function, queue, cron, timeout) in INSTRUCTIONS_JOBS.items():
         item = by_name.get(name)
@@ -211,7 +211,7 @@ def test_menu_has_two_items_with_orders_three_and_sixty_six():
         ("/instructions/", "Поручения", 3, ("instructions.use",)),
         ("/settings/instructions/", "Настройки поручений", 66, ("settings.portal",)),
     ]
-    assert len(permissions.menu_for(admin)) == 32
+    assert len(permissions.menu_for(admin)) == 34
 
 
 # --- статика, CSP, nginx -------------------------------------------------------------------------
@@ -254,14 +254,14 @@ def test_nginx_has_four_25m_locations_and_instructions_proxy_directives():
 # --- права, Purpose, нагрузка, язык --------------------------------------------------------------
 
 def test_permissions_and_purpose_are_installed():
-    """FR-702, FR-703, NFR-722: два права поручений и назначение `instruction` — последними; всего прав 31 (срезы 001–011 и 025–027)."""
+    """FR-702, FR-703, NFR-722: два права поручений и назначение `instruction` — последними; всего прав 35 (срезы 001–011 и 025–027)."""
     from apps.core.models.files import StoredFile
 
     Permission = support.model("core.Permission")
     assert set(Permission.objects.filter(code__in=("instructions.use", "instructions.assign"))
                .values_list("code", flat=True)) == {"instructions.use", "instructions.assign"}
-    assert Permission.objects.count() == 31
-    assert tuple(StoredFile.Purpose.values)[-1] == "instruction"
+    assert Permission.objects.count() == 35
+    assert "instruction" in StoredFile.Purpose.values
 
 
 def test_load_profile_files_exist():

@@ -199,8 +199,8 @@ def test_tasks_is_in_installed_apps_tail_with_config_label_and_name():
     from django.apps import apps as registry
 
     installed = list(django_settings.INSTALLED_APPS)
-    assert installed[-7:] == ["apps.feed", "apps.messenger", "apps.tasks", "apps.groups", "apps.instructions", "apps.automation", "apps.calendar"], f"хвост INSTALLED_APPS: {installed[-6:]}"
-    assert installed.count("apps.tasks") == 1 and installed.index("apps.tasks") == len(installed) - 5
+    assert installed[-9:] == ["apps.feed", "apps.messenger", "apps.tasks", "apps.groups", "apps.instructions", "apps.automation", "apps.calendar", "apps.disk", "apps.documents"], f"хвост INSTALLED_APPS: {installed[-9:]}"
+    assert installed.count("apps.tasks") == 1 and installed.index("apps.tasks") == len(installed) - 7
     config = registry.get_app_config("tasks")
     assert type(config).__name__ == "TasksConfig"
     assert (config.label, config.verbose_name) == ("tasks", "Задачи")
@@ -242,7 +242,7 @@ def test_cron_has_35_registers_and_five_tasks_jobs_under_is_installed():
     и `tasks_templates_due` (`*/5`, 300 с), все в очереди `maintenance`, под `apps.is_installed("apps.tasks")`
     вместе со своим импортом; `42 23` ни у кого больше нет; прежние записи те же."""
     entries = cron_registrations()
-    assert len(entries) == 43, f"вызовов register {len(entries)}, ожидается 35"
+    assert len(entries) == 44, f"вызовов register {len(entries)}, ожидается 35"
     by_name = cron_by_name()
     for name, (function, queue, cron, timeout) in TASKS_JOBS.items():
         item = by_name.get(name)
@@ -294,7 +294,7 @@ def test_menu_items_tasks_order_2_and_settings_order_65_before_servicedesk():
     admin = support.make_admin(full_name="Администратор Меню")
     menu = permissions.menu_for(admin)
     titles = [item["title"] for item in menu]
-    assert len(menu) == 32, f"пунктов меню у администратора: {len(menu)} — {titles}"
+    assert len(menu) == 34, f"пунктов меню у администратора: {len(menu)} — {titles}"
     assert titles[:4] == ["Лента", "Мессенджер", "Задачи", "Встречи"], titles[:4]
     assert "Группы" in titles and titles.index("Группы") > titles.index("Встречи")
     assert titles.index("Настройки задач") < titles.index("Настройки поручений") < titles.index("Безопасность и политика")

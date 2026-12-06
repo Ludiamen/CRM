@@ -103,8 +103,8 @@ def test_point_unit_form_parts_is_nineteenth_and_dataclass_fields():
     from apps.core import extensions
     from tests.support_messenger import POINTS_008
 
-    assert len(extensions.POINTS) == 33
-    assert extensions.POINTS[-1] == "custom_field_entities"
+    assert len(extensions.POINTS) == 34
+    assert extensions.POINTS[-1] == "group_delete_guards"
     assert tuple(extensions.POINTS[18:23]) == POINTS_008
     assert tuple(extensions.POINTS[:18]) == POINTS_18
     assert set(extensions._registry) == set(extensions.POINTS)
@@ -152,9 +152,10 @@ def test_purpose_messenger_choice_last_and_migration_0011_depends_on_0010():
     assert StoredFile.Purpose.choices == [
         ("photo", "фото"), ("attachment", "вложение"), ("knowledge", "файл статьи"),
         ("lists", "файл записи списка"), ("feed", "вложение ленты"), ("messenger", "вложение сообщения чата"),
-        ("task", "вложение задачи"), ("instruction", "вложение поручения")]
+        ("task", "вложение задачи"), ("instruction", "вложение поручения"),
+        ("disk", "файл диска"), ("doc_template", "шаблон документа"), ("doc_output", "созданный документ")]
     assert tuple(StoredFile.Purpose.values) == PURPOSES_008
-    assert StoredFile.Purpose.MESSENGER == "messenger" and list(StoredFile.Purpose.values)[-1] == "instruction"
+    assert StoredFile.Purpose.MESSENGER == "messenger" and "instruction" in StoredFile.Purpose.values
     field = StoredFile._meta.get_field("purpose")
     assert field.max_length == 16 and field.default == "photo"
     assert len(StoredFile.Purpose.MESSENGER) <= field.max_length

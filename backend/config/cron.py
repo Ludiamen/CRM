@@ -149,3 +149,10 @@ if apps.is_installed("apps.approvals"):
 # старые счётчики поиска — 04:05 UTC (07:05 МСК), после ночных очисток прошлых срезов.
 register(purge_ip_rules, queue_name="maintenance", cron="55 3 * * *", name="purge_ip_rules", job_timeout=300)
 register(purge_search_stats, queue_name="maintenance", cron="5 4 * * *", name="purge_search_stats", job_timeout=300)
+
+# Диск (срез 031, PLAN-031): корзина старше срока — 04:15 UTC (07:15 МСК).
+if apps.is_installed("apps.disk"):
+    from apps.disk.tasks import purge_trash as disk_purge_trash  # noqa: E402
+
+    register(disk_purge_trash, queue_name="maintenance", cron="15 4 * * *", name="disk_purge_trash",
+             job_timeout=600)

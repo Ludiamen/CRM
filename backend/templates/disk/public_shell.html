@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+{% load static %}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Публичная ссылка</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.8.min.css' %}">
+</head>
+<body class="bg-light">
+  <main class="container py-5" data-disk-public="open">
+    <h1 class="h4">Публичная ссылка</h1>
+    <p class="text-muted">Открываем документ…</p>
+    <form id="disk-link-open" method="post" action="/d/open/">
+      {% csrf_token %}
+      <input type="hidden" name="token" id="disk-link-token">
+      <noscript><p>Для открытия ссылки нужен JavaScript.</p></noscript>
+    </form>
+  </main>
+  <script src="{% static 'js/disk-link.js' %}" defer></script>
+</body>
+</html>

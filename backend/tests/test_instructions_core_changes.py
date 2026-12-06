@@ -91,7 +91,7 @@ def test_settings_tail_and_instructions_urls_are_guarded():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.calendar" and installed[-2] == "apps.automation" and installed[-3] == APP and installed[-4] == "apps.groups" and installed[-5] == "apps.tasks"
+    assert installed[-1] == "apps.documents" and installed[-2] == "apps.disk" and installed[-3] == "apps.calendar" and installed[-4] == "apps.automation" and installed[-5] == APP and installed[-6] == "apps.groups" and installed[-7] == "apps.tasks"
 
     path = support.BACKEND_DIR / "config" / "urls.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -117,7 +117,7 @@ def test_cron_has_27_registers_and_three_guarded_instructions_jobs():
     """FR-711, NFR-729: три задания поручений в cron с расписанием и очередью `maintenance`, под проверкой
     установки; всего 34 вызова."""
     calls = _cron_calls()
-    assert len(calls) == 43, f"вызовов register {len(calls)}"
+    assert len(calls) == 44, f"вызовов register {len(calls)}"
     expected = {
         "instructions_reminders": ("apps.instructions.tasks.instructions_reminders", "*/5 * * * *", 300),
         "instructions_digest": ("apps.instructions.tasks.instructions_digest", "*/15 * * * *", 300),
@@ -140,8 +140,8 @@ def test_points_stay_19_and_instructions_register_expected_points():
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts",
             "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities") and len(extensions.POINTS) == len(POINTS_19) + len(auto) + 2
-    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities"))
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards") and len(extensions.POINTS) == len(POINTS_19) + len(auto) + 3
+    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards"))
     for point, (module, name) in REGISTRATIONS.items():
         own = _own(point)
         assert [(func.__module__, func.__name__) for func in own] == [(module, name)], point

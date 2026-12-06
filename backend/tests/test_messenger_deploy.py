@@ -274,10 +274,10 @@ def test_messenger_is_in_installed_apps_tail():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert tuple(installed[-12:]) == tuple(APPS_TAIL) + ("apps.automation", "apps.calendar"), f"хвост INSTALLED_APPS: {installed[-12:]}"
-    assert (installed[-7] == "apps.feed" and installed[-6] == APP and installed[-5] == "apps.tasks"
-            and installed[-4] == "apps.groups" and installed[-3] == "apps.instructions" and installed[-2] == "apps.automation" and installed[-1] == "apps.calendar")
-    assert len(installed) == installed.index("apps.messenger") + 6, "после apps.messenger tasks, instructions, automation и calendar"
+    assert tuple(installed[-14:]) == tuple(APPS_TAIL) + ("apps.automation", "apps.calendar", "apps.disk", "apps.documents"), f"хвост INSTALLED_APPS: {installed[-12:]}"
+    assert (installed[-9] == "apps.feed" and installed[-8] == APP and installed[-7] == "apps.tasks"
+            and installed[-6] == "apps.groups" and installed[-5] == "apps.instructions" and installed[-4] == "apps.automation" and installed[-3] == "apps.calendar" and installed[-2] == "apps.disk" and installed[-1] == "apps.documents")
+    assert len(installed) == installed.index("apps.messenger") + 8, "после apps.messenger tasks, instructions, automation и calendar"
     config = apps.get_app_config("messenger")
     assert type(config).__name__ == "MessengerConfig"
     assert config.label == "messenger"
@@ -337,7 +337,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
     прежних записей, одна мессенджера и три задач среза 009 — те же имена и минуты (CONTRACT-008, 1.2, 1.4;
     CONTRACT-009, 1.2)."""
     entries = cron_registrations()
-    assert len(entries) == 43, (
+    assert len(entries) == 44, (
         f"вызовов register {len(entries)}, ожидается 29 (двадцать прежних, messenger_retention среза 008, три "
         "задания среза 009, три задания среза 010 и два задания среза 011)")
     function, queue, interval, cron, timeout = messenger.JOBS_008["messenger_retention"]
@@ -370,7 +370,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
         else:
             assert row["cron"] == expected and row["interval"] is None, f"{name}: cron {row['cron']!r}"
         assert not row["guarded"], f"прежняя запись {name} оказалась под проверкой apps.messenger"
-    assert len(entries) - len(PREVIOUS_CRON) == 23, (
+    assert len(entries) - len(PREVIOUS_CRON) == 24, (
         "кроме прежних: две записи мессенджера (срок хранения и напоминания), три задач среза 009, три поручений "
         "среза 010 и две сроков заявок")
 
@@ -479,7 +479,7 @@ def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61()
     from apps.core.models.files import StoredFile
     from apps.notify.services import kinds as notify_kinds
 
-    assert len(extensions.POINTS) == 33, f"точек расширения {len(extensions.POINTS)}"
+    assert len(extensions.POINTS) == 34, f"точек расширения {len(extensions.POINTS)}"
     assert tuple(extensions.POINTS[18:23]) == messenger.POINTS_008
     assert set(extensions._registry) == set(extensions.POINTS)
     purposes = tuple(StoredFile.Purpose.values)
@@ -506,7 +506,7 @@ def test_admin_menu_has_16_items_with_messenger_second_and_settings_order_64():
     admin, _chat = _messenger_session()
     items = permissions.menu_for(admin.user)
     titles = [item["title"] for item in items]
-    assert len(items) == 32, f"пунктов меню у администратора: {len(items)} — {titles}"
+    assert len(items) == 34, f"пунктов меню у администратора: {len(items)} — {titles}"
     assert titles[:3] == ["Лента", "Мессенджер", "Задачи"], f"первые пункты: {titles[:3]}"
     by_url = {item["url"]: item for item in items}
     assert by_url["/messenger/"]["order"] == 1

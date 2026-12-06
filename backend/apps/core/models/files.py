@@ -20,6 +20,9 @@ class StoredFile(models.Model):
         MESSENGER = "messenger", "вложение сообщения чата"
         TASK = "task", "вложение задачи"
         INSTRUCTION = "instruction", "вложение поручения"
+        DISK = "disk", "файл диска"
+        DOC_TEMPLATE = "doc_template", "шаблон документа"
+        DOC_OUTPUT = "doc_output", "созданный документ"
 
     class Status(models.TextChoices):
         PENDING = "pending", "проверяется"

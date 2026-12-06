@@ -1,0 +1,16 @@
+{% extends layout %}
+{% block title %}Диски групп{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-disk-page="groups">
+  <header class="page-head d-flex gap-2 align-items-center">
+    <h1 class="page-title">Диски групп</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:index' %}">Мой диск</a>
+  </header>
+  <ul class="list-group">
+    {% for row in rows %}
+    <li class="list-group-item"><a href="{% url 'disk:group' row.group_id %}">{{ row.group.title }}</a>
+      <span class="badge text-bg-light">{{ row.get_role_display }}</span></li>
+    {% empty %}<li class="list-group-item" data-empty-state="groups">Групп с диском нет</li>{% endfor %}
+  </ul>
+</main>
+{% endblock %}

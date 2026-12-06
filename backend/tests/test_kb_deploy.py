@@ -116,9 +116,9 @@ def test_knowledge_and_search_are_in_installed_apps_after_notify():
     from django.conf import settings
     from tests.support_feed import APPS_TAIL
 
-    assert list(settings.INSTALLED_APPS)[-12:] == APPS_TAIL + ["apps.automation", "apps.calendar"] == [
+    assert list(settings.INSTALLED_APPS)[-14:] == APPS_TAIL + ["apps.automation", "apps.calendar", "apps.disk", "apps.documents"] == [
         "apps.servicedesk", "apps.notify", "apps.knowledge", "apps.lists", "apps.search", "apps.feed", "apps.messenger", "apps.tasks",
-        "apps.groups", "apps.instructions", "apps.automation", "apps.calendar"]
+        "apps.groups", "apps.instructions", "apps.automation", "apps.calendar", "apps.disk", "apps.documents"]
     assert apps.get_app_config("knowledge").label == "knowledge"
     assert apps.get_app_config("search").label == "search"
     assert apps.get_app_config("knowledge").verbose_name == "База знаний"
@@ -131,7 +131,7 @@ def test_purge_trash_is_registered_in_cron_with_45_23_maintenance_timeout_600():
     двадцать первая — `messenger_retention` среза 008 (CONTRACT-008, раздел 1.2), двадцать вторая…двадцать
     четвёртая — задания задач среза 009, двадцать пятая…двадцать седьмая — задания поручений среза 010."""
     registrations = cron_registrations()
-    assert len(registrations) == 43, (
+    assert len(registrations) == 44, (
         f"вызовов register {len(registrations)}, ожидается 29 (16 прежних, purge_trash, lists_reminders, два задания "
         "среза 007, messenger_retention среза 008, три задания среза 009, три среза 010 и два среза 011)")
     by_name = {item["name"]: item for item in registrations}

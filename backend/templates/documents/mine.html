@@ -1,0 +1,29 @@
+{% extends layout %}
+{% block title %}Мои документы{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-documents-page="mine">
+  <header class="page-head d-flex gap-2 align-items-center">
+    <h1 class="page-title">Мои документы</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'documents:index' %}">Создать документ</a>
+  </header>
+  <table class="table" data-generated-documents>
+    <thead><tr><th>Документ</th><th>Шаблон</th><th>Сотрудник</th><th>Создан</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr data-document-id="{{ row.pk }}">
+        <td>{{ row.name }}</td>
+        <td>{{ row.template.title }}</td>
+        <td>{{ row.employee.full_name }}</td>
+        <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'documents:download' row.pk %}">Скачать</a>
+          <form method="post" action="{% url 'documents:to_disk' row.pk %}" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-primary">Сохранить на Диск</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="5" data-empty-state="documents">Документов нет</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</main>
+{% endblock %}

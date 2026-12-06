@@ -40,12 +40,14 @@ def test_three_builtin_roles_with_initial_permissions():
         + PERMISSIONS_007 + PERMISSIONS_009 + PERMISSIONS_010
         + tuple(code for code in PERMISSIONS_011 if code != "servicedesk.reports") + ("automation.manage", "meetings.manage",
                                                                                      "groups.use", "groups.create",
-                                                                                     "modules.manage", "fields.manage"))
+                                                                                     "modules.manage", "fields.manage",
+                                                                                     "disk.use", "disk.manage",
+                                                                                     "documents.use", "documents.manage"))
     assert set(builtin[support.MANAGER_ROLE].permissions.values_list("code", flat=True)) == {
         "staff.view", "feed.post_all", "servicedesk.reports"}
     assert set(builtin[support.STAFF_ROLE].permissions.values_list("code", flat=True)) == {
         "staff.view", "knowledge.edit", "feed.post_all", *PERMISSIONS_009, *PERMISSIONS_010,
-        "groups.use", "groups.create"}
+        "groups.use", "groups.create", "disk.use", "documents.use"}
     employee = support.logged_in(support.make_employee(roles=[builtin[support.STAFF_ROLE]]))
     assert employee.get("/me/").status_code == 200 and employee.get("/me/security/").status_code == 200
     assert employee.get("/staff/").status_code == 200, "сотрудник со `staff.view` открывает список"

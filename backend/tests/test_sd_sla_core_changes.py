@@ -32,7 +32,7 @@ def test_sla_permissions_and_initial_role_grants():
     assert dict(Permission.objects.filter(code__in=PERMISSIONS).values_list("code", "title")) == TITLES
     admin = Role.objects.get(name="Администратор портала", is_builtin=True)
     manager = Role.objects.get(name="Руководитель", is_builtin=True)
-    assert len(admin.permissions.all()) == 30
+    assert len(admin.permissions.all()) == 34
     assert "servicedesk.reports" not in admin.permissions.values_list("code", flat=True)
     assert "servicedesk.reports" in manager.permissions.values_list("code", flat=True)
 
@@ -161,10 +161,11 @@ def test_installed_apps_tail_keeps_calendar_last():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.calendar"
-    assert installed[-2] == "apps.automation"
-    assert installed[-3] == "apps.instructions"
-    assert installed[-5] == "apps.tasks" and installed[-4] == "apps.groups"
+    assert installed[-1] == "apps.documents" and installed[-2] == "apps.disk"
+    assert installed[-3] == "apps.calendar"
+    assert installed[-4] == "apps.automation"
+    assert installed[-5] == "apps.instructions"
+    assert installed[-7] == "apps.tasks" and installed[-6] == "apps.groups"
 
 
 def test_servicedesk_0004_depends_on_core_0016():

@@ -1,0 +1,24 @@
+{% extends layout %}
+{% block title %}Настройки диска{% endblock %}
+{% block content %}
+<main class="container py-3" data-disk-page="settings">
+  <header class="page-head"><h1 class="page-title">Настройки диска</h1></header>
+  {% if errors.form %}<div class="text-danger" role="alert">{{ errors.form }}</div>{% endif %}
+  <form method="post" class="vstack gap-3" style="max-width: 32rem">
+    {% csrf_token %}
+    <label class="form-check">
+      <input class="form-check-input" type="checkbox" name="public_links_enabled" value="1" {% if values.public_links_enabled %}checked{% endif %}>
+      <span class="form-check-label">Разрешить публичные ссылки</span>
+    </label>
+    <label class="form-label">Предел истории версий (1–1000)
+      <input class="form-control" type="number" min="1" max="1000" name="version_limit" value="{{ values.version_limit }}">
+      {% if errors.version_limit %}<span class="text-danger">{{ errors.version_limit }}</span>{% endif %}
+    </label>
+    <label class="form-label">Срок корзины, дней (1–365)
+      <input class="form-control" type="number" min="1" max="365" name="trash_days" value="{{ values.trash_days }}">
+      {% if errors.trash_days %}<span class="text-danger">{{ errors.trash_days }}</span>{% endif %}
+    </label>
+    <button class="btn btn-primary" type="submit">Сохранить</button>
+  </form>
+</main>
+{% endblock %}

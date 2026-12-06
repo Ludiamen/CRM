@@ -1,0 +1,97 @@
+{% extends layout %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-disk-page="index" data-storage="{{ storage_kind }}">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">{{ title }}</h1>
+    <nav class="d-flex gap-2" aria-label="Хранилища">
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:index' %}">Мой диск</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:common' %}">Общий диск</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:groups' %}">Диски групп</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:trash' %}{% if storage_kind != 'personal' %}?kind={{ storage_kind }}{% if group %}&group={{ group.pk }}{% endif %}{% endif %}">Корзина</a>
+      {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:settings' %}">Настройки</a>{% endif %}
+    </nav>
+  </header>
+
+  {% if breadcrumbs %}
+  <nav aria-label="Путь" class="mb-2">
+    <a href="{% if storage_kind == 'common' %}{% url 'disk:common' %}{% else %}{% url 'disk:index' %}{% endif %}">{{ disk.get_kind_display }}</a>
+    {% for item in breadcrumbs %}<span aria-hidden="true">/</span> <a href="{% url 'disk:folder' item.pk %}">{{ item.name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if can_write %}
+  <section class="d-flex flex-wrap gap-3 mb-3" aria-label="Добавить">
+    <form method="post" action="{% url 'disk:folder_create' %}" class="d-flex gap-2 align-items-end">
+      {% csrf_token %}
+      {% if folder %}<input type="hidden" name="parent" value="{{ folder.pk }}">{% else %}<input type="hidden" name="kind" value="{{ storage_kind }}">{% endif %}
+      <label class="form-label mb-0">Новая папка
+        <input class="form-control" name="name" maxlength="200" required>
+      </label>
+      <button class="btn btn-outline-secondary" type="submit">Создать</button>
+    </form>
+    <form method="post" action="{% if folder %}{% url 'disk:upload' folder.pk %}{% else %}{% url 'disk:upload_root' %}{% endif %}"
+          enctype="multipart/form-data" class="d-flex gap-2 align-items-end">
+      {% csrf_token %}
+      {% if folder %}<input type="hidden" name="folder" value="{{ folder.pk }}">{% else %}<input type="hidden" name="kind" value="{{ storage_kind }}">{% endif %}
+      <label class="form-label mb-0">Файл
+        <input class="form-control" type="file" name="file" required>
+      </label>
+      <button class="btn btn-primary" type="submit">Загрузить</button>
+    </form>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="disk-folders">
+    <h2 class="h5" id="disk-folders">Папки</h2>
+    <ul class="list-group mb-3" data-disk-folders>
+      {% for item in folders %}
+      <li class="list-group-item d-flex flex-wrap gap-2 align-items-center" data-folder-id="{{ item.pk }}">
+        <a href="{% url 'disk:folder' item.pk %}">{{ item.name }}</a>
+        <span class="text-muted small">{{ item.created_by.full_name }}</span>
+        {% if can_write %}
+        <form method="post" action="{% url 'disk:folder_link' item.pk %}" class="ms-auto">
+          {% csrf_token %}<input type="hidden" name="folder" value="{{ item.pk }}"><input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-sm btn-outline-secondary">Публичная ссылка</button>
+        </form>
+        <form method="post" action="{% url 'disk:folder_delete' item.pk %}">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-sm btn-outline-danger">В корзину</button>
+        </form>
+        {% endif %}
+      </li>
+      {% empty %}<li class="list-group-item" data-empty-state="folders">Папок нет</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section aria-labelledby="disk-files">
+    <h2 class="h5" id="disk-files">Файлы</h2>
+    <div class="table-responsive">
+      <table class="table align-middle" data-disk-files>
+        <thead><tr><th>Название</th><th>Размер</th><th>Кто изменил</th><th>Изменён</th><th></th></tr></thead>
+        <tbody>
+        {% for item in files %}
+          <tr data-file-id="{{ item.pk }}">
+            <td><a href="{% url 'disk:file' item.pk %}">{{ item.name }}</a>
+              {% if not item.current_version %}<span class="badge text-bg-secondary">проверяется</span>{% endif %}
+            </td>
+            <td>{{ item.size|filesizeformat }}</td>
+            <td>{{ item.created_by.full_name }}</td>
+            <td>{{ item.updated_at|date:"d.m.Y H:i" }}</td>
+            <td class="text-end">
+              {% if item.current_version %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:download' item.pk %}">Скачать</a>{% endif %}
+              {% if can_write %}
+              <form method="post" action="{% url 'disk:file_delete' item.pk %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+                <button class="btn btn-sm btn-outline-danger">В корзину</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}<tr><td colspan="5" data-empty-state="files">Файлов нет</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}

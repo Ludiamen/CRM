@@ -25,10 +25,12 @@ def test_purpose_task_is_last():
     assert StoredFile.Purpose.choices == [
         ("photo", "фото"), ("attachment", "вложение"), ("knowledge", "файл статьи"),
         ("lists", "файл записи списка"), ("feed", "вложение ленты"), ("messenger", "вложение сообщения чата"),
-        ("task", "вложение задачи"), ("instruction", "вложение поручения")]
+        ("task", "вложение задачи"), ("instruction", "вложение поручения"),
+        ("disk", "файл диска"), ("doc_template", "шаблон документа"), ("doc_output", "созданный документ")]
     assert tuple(StoredFile.Purpose.values) == (
-        "photo", "attachment", "knowledge", "lists", "feed", "messenger", "task", "instruction")
-    assert StoredFile.Purpose.TASK == "task" and list(StoredFile.Purpose.values)[-1] == "instruction"
+        "photo", "attachment", "knowledge", "lists", "feed", "messenger", "task", "instruction",
+        "disk", "doc_template", "doc_output")
+    assert StoredFile.Purpose.TASK == "task" and "instruction" in StoredFile.Purpose.values
     field = StoredFile._meta.get_field("purpose")
     assert field.max_length == 16 and field.default == "photo"
     assert len(StoredFile.Purpose.TASK) <= field.max_length

@@ -379,6 +379,15 @@ def test_nginx_body_size_6m_and_protected_location_internal_with_headers():
             assert re.findall(r"client_max_body_size\s+([^;]+);", found[0]) == ["25m"], (
                 f"{name}: в location загрузки файла нужен 25m")
             text = re.sub(pattern, "", text, count=1)
+        big_upload_patterns = (
+            r"location\s*~\s*\^/disk/\(folder/\[0-9\]\+/upload\|files/upload\|file/\[0-9\]\+/upload-version\)/\$\s*\{([^{}]*)\}",
+            r"location\s*=\s*/documents/templates/\s*\{([^{}]*)\}")
+        for pattern in big_upload_patterns:
+            found = re.findall(pattern, text)
+            assert len(found) == 1, f"{name}: нет ровно одного location {pattern}"
+            assert re.findall(r"client_max_body_size\s+([^;]+);", found[0]) == ["105m"], (
+                f"{name}: в location загрузки 100 МБ нужен 105m")
+            text = re.sub(pattern, "", text, count=1)
         sizes = re.findall(r"client_max_body_size\s+([^;]+);", text)
         assert sizes == ["6m"], f"{name}: вне location формы и ответа client_max_body_size один и равен 6m, найдено {sizes}"
         location = re.search(r"location\s+/protected/\s*\{(.*?)\n\s*\}", text, re.S)

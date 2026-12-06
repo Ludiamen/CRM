@@ -1,0 +1,30 @@
+{% extends layout %}
+{% block title %}Документы{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-documents-page="index">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">Документы</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'documents:mine' %}">Мои документы</a>
+    {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'documents:templates' %}">Шаблоны</a>{% endif %}
+  </header>
+  <section aria-labelledby="doc-templates">
+    <h2 class="h5" id="doc-templates">Шаблоны</h2>
+    <div class="row row-cols-1 row-cols-md-2 g-3">
+      {% for template in templates %}
+      <div class="col">
+        <form class="card h-100" method="post" action="{% url 'documents:generate' template.pk %}">
+          {% csrf_token %}
+          <div class="card-body">
+            <h3 class="h6">{{ template.title }}</h3>
+            <label class="form-label">Сотрудник
+              <input class="form-control" name="employee" value="{{ request.user.pk }}" {% if not can_manage %}readonly{% endif %}>
+            </label>
+          </div>
+          <div class="card-footer"><button class="btn btn-primary" type="submit">Создать документ</button></div>
+        </form>
+      </div>
+      {% empty %}<p data-empty-state="templates">Шаблонов пока нет</p>{% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

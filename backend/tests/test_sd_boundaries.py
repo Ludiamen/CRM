@@ -450,7 +450,7 @@ def test_extension_points_include_unit_usage_file_purposes_mail_renderers_login_
         "ticket_task_create", "ticket_task_list",
         "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
         "approval_subjects", "task_card_parts",
-            "task_source_seed", "task_source_brief", "favorite_targets", "custom_field_entities")
+            "task_source_seed", "task_source_brief", "favorite_targets", "custom_field_entities", "group_delete_guards")
 
     def owned(point, prefix):
         return [f for f in extensions.registered(point) if getattr(f, "__module__", "").startswith(prefix)]

@@ -20,7 +20,8 @@ def test_purpose_instruction_is_last():
     семь значений и подписи те же; миграция `core 0014` — один `AlterField`, зависит от `0013`."""
     StoredFile = support.model("core.StoredFile")
     assert tuple(StoredFile.Purpose.values) == (
-        "photo", "attachment", "knowledge", "lists", "feed", "messenger", "task", "instruction")
+        "photo", "attachment", "knowledge", "lists", "feed", "messenger", "task", "instruction",
+        "disk", "doc_template", "doc_output")
     assert StoredFile.Purpose.INSTRUCTION.label == "вложение поручения"
     field = StoredFile._meta.get_field("purpose")
     assert field.max_length == 16 and field.default == "photo"

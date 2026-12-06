@@ -2,6 +2,7 @@
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
+from apps.core import extensions
 from apps.core.models import User
 from apps.core.services import audit, permissions
 from apps.groups.models import Group, GroupMember
@@ -194,6 +195,10 @@ def delete(actor, group) -> Group:
             raise GroupError("group_not_archived", "group", "Сначала добавьте группу в архив")
         if locked.tasks.exists():
             raise GroupError("group_has_tasks", "group", "В группе есть задачи: перенесите или удалите их")
+        for guard in extensions.registered("group_delete_guards"):
+            reason = guard(locked)
+            if reason:
+                raise GroupError("group_has_disk", "group", reason)
         locked.deleted_at = timezone.now()
         locked.updated_at = locked.deleted_at
         locked.save(update_fields=["deleted_at", "updated_at"])

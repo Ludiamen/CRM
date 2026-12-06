@@ -1,0 +1,44 @@
+{% extends layout %}
+{% block title %}Корзина{% endblock %}
+{% block content %}
+<main class="container-fluid w-100 py-3" data-disk-page="trash" data-storage="{{ storage_kind }}">
+  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+    <h1 class="page-title">Корзина: {{ disk.get_kind_display }}</h1>
+    <a class="btn btn-outline-secondary" href="{% if storage_kind == 'common' %}{% url 'disk:common' %}{% else %}{% url 'disk:index' %}{% endif %}">К хранилищу</a>
+    <form method="post" action="{% url 'disk:trash_empty' %}" class="d-inline ms-auto">{% csrf_token %}
+      <input type="hidden" name="kind" value="{{ storage_kind }}">{% if group %}<input type="hidden" name="group" value="{{ group.pk }}">{% endif %}
+      <button class="btn btn-sm btn-outline-danger">Очистить корзину</button>
+    </form>
+  </header>
+
+  <section aria-labelledby="trash-folders">
+    <h2 class="h5" id="trash-folders">Папки</h2>
+    <ul class="list-group mb-3">
+      {% for item in folders %}
+      <li class="list-group-item d-flex gap-2 align-items-center" data-trash-folder="{{ item.pk }}">
+        <span>{{ item.name }}</span><span class="text-muted small">удалена {{ item.deleted_at|date:"d.m.Y H:i" }}</span>
+        <form method="post" action="{% url 'disk:folder_restore' item.pk %}" class="ms-auto">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-secondary">Восстановить</button></form>
+        <form method="post" action="{% url 'disk:folder_destroy' item.pk %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger">Удалить навсегда</button></form>
+      </li>
+      {% empty %}<li class="list-group-item" data-empty-state="trash-folders">Папок нет</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section aria-labelledby="trash-files">
+    <h2 class="h5" id="trash-files">Файлы</h2>
+    <ul class="list-group">
+      {% for item in files %}
+      <li class="list-group-item d-flex gap-2 align-items-center" data-trash-file="{{ item.pk }}">
+        <span>{{ item.name }}</span><span class="text-muted small">удалён {{ item.deleted_at|date:"d.m.Y H:i" }}</span>
+        <form method="post" action="{% url 'disk:file_restore' item.pk %}" class="ms-auto">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-secondary">Восстановить</button></form>
+        <form method="post" action="{% url 'disk:file_destroy' item.pk %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger">Удалить навсегда</button></form>
+      </li>
+      {% empty %}<li class="list-group-item" data-empty-state="trash-files">Файлов нет</li>{% endfor %}
+    </ul>
+  </section>
+</main>
+{% endblock %}

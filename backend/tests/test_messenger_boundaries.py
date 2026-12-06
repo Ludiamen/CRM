@@ -520,11 +520,11 @@ def test_points_are_19_and_unit_form_parts_last():
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts",
             "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities")
-    assert len(extensions.POINTS) == len(POINTS_19) + len(auto) + 2
-    assert extensions.POINTS[-1] == "custom_field_entities" and extensions.POINTS[-3] == "task_source_brief" and extensions.POINTS.index("unit_form_parts") == 18
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards")
+    assert len(extensions.POINTS) == len(POINTS_19) + len(auto) + 3
+    assert extensions.POINTS[-1] == "group_delete_guards" and extensions.POINTS[-4] == "task_source_brief" and extensions.POINTS.index("unit_form_parts") == 18
     assert tuple(extensions.POINTS[:18]) == POINTS_18, "прежние точки изменили порядок"
-    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities"))
+    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards"))
     assert dataclasses.is_dataclass(extensions.UnitFormPart)
     assert [field.name for field in dataclasses.fields(extensions.UnitFormPart)] == ["key", "order", "render", "on_saved"]
     sample = extensions.UnitFormPart(key="проба", order=5, render=lambda request, unit: "",
@@ -546,12 +546,13 @@ def test_purposes_are_8_and_instruction_last():
     purpose = stored.Purpose
 
     assert tuple(purpose.values) == sm.PURPOSES_008
-    assert len(purpose.values) == 8 and purpose.values[-1] == "instruction"
+    assert len(purpose.values) == 11 and "instruction" in purpose.values
     assert purpose.MESSENGER == "messenger" and purpose.MESSENGER.label == "вложение сообщения чата"
     assert purpose.TASK == "task" and purpose.TASK.label == "вложение задачи"
     assert purpose.INSTRUCTION == "instruction" and purpose.INSTRUCTION.label == "вложение поручения"
     assert tuple(purpose.labels) == ("фото", "вложение", "файл статьи", "файл записи списка", "вложение ленты",
-                                    "вложение сообщения чата", "вложение задачи", "вложение поручения")
+                                    "вложение сообщения чата", "вложение задачи", "вложение поручения",
+                                    "файл диска", "шаблон документа", "созданный документ")
     field = stored._meta.get_field("purpose")
     assert field.max_length == 16, "длина поля назначения изменилась"
     assert dict(field.choices)["messenger"] == "вложение сообщения чата"
