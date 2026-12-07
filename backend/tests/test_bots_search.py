@@ -135,3 +135,27 @@ def test_chat_search_finds_bot_message_with_bot_author():
     body = response.content.decode("utf-8")
     assert f"/messenger/chats/{chat.pk}/#m{message.pk}" in body, "страница поиска по беседе без якоря сообщения"
     assert "конвертер" in body, "страница поиска по беседе без подсветки слова"
+
+
+def test_search_query_count_does_not_grow_with_bot_messages():
+    """NFR-851: выдача поиска не делает запрос на каждое сообщение бота — число SQL одинаково
+    при одном и десяти найденных сообщениях (поиск и названия чатов читаются пакетно)."""
+    from apps.messenger.services import messages
+
+    author = messenger.make_user(full_name="Автор Запросов Поиска")
+    reader = messenger.make_user(full_name="Пётр Запросный")
+    chat = messenger.group(author, [reader], title="Запросы поиска ботов")
+    bot = _bot("Робот Запросный")
+    _add_bot(chat, bot)
+
+    messages.send_as_bot(chat, bot, "маркер-запрос один")
+    with messenger.capture_sql() as one:
+        assert len(_rows(reader, "маркер-запрос")) == 1
+
+    for index in range(2, 11):
+        messages.send_as_bot(chat, bot, f"маркер-запрос {index}")
+    with messenger.capture_sql() as many:
+        assert len(_rows(reader, "маркер-запрос")) == 10
+
+    assert len(many) == len(one), (
+        f"число запросов поиска растёт с сообщениями: {len(one)} → {len(many)}")

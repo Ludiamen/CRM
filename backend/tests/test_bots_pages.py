@@ -577,6 +577,43 @@ def test_group_creator_has_bots_panel_to_add_and_remove():
         "участник без роли создателя видит управление ботами"
 
 
+def test_bots_page_query_count_does_not_grow_with_bots(monkeypatch):
+    """NFR-851: страница `/settings/bots/` отдаёт данные постоянным числом запросов к
+    `messenger_bot` — от 1 до 12 ботов; команды и доставки вычитываются пакетно."""
+    from django.utils import timezone
+    from apps.messenger.models import BotCommand, BotDelivery
+    from apps.messenger.services import messages
+
+    admin = sm.as_admin()
+    first = _row("Робот Счёта 01")
+    now = timezone.now()
+    chat = sm.general()
+    message = messages.send_as_bot(chat, first, "Доставка для счёта")
+    for index in range(2, 13):
+        bot = _row(f"Робот Счёта {index:02d}")
+        BotCommand.objects.create(bot=bot, name=f"cmd{index}", created_at=now)
+        BotDelivery.objects.create(bot=bot, chat=chat, message=message,
+                                   trigger=BotDelivery.Trigger.PRIVATE, state=BotDelivery.State.SENT,
+                                   attempts=1, log=[], reason="", created_at=now)
+    BotCommand.objects.create(bot=first, name="first", created_at=now)
+
+    admin.client.get(LIST_URL)  # прогрев сессии и прав
+    with sm.capture_sql() as one:
+        assert admin.client.get(LIST_URL).status_code == 200
+
+    extra = [_row(f"Ещё робот {index:02d}") for index in range(13, 23)]
+    for index, bot in enumerate(extra):
+        BotCommand.objects.create(bot=bot, name=f"more{index}", created_at=now)
+    with sm.capture_sql() as many:
+        assert admin.client.get(LIST_URL).status_code == 200
+
+    bot_queries = [sql for sql in many if '"messenger_bot"' in sql]
+    one_bot_queries = [sql for sql in one if '"messenger_bot"' in sql]
+    assert len(bot_queries) == len(one_bot_queries), (
+        f"запросы к messenger_bot растут с числом ботов: {len(one_bot_queries)} → {len(bot_queries)}")
+    assert len(bot_queries) <= 4, f"страница ботов делает {len(bot_queries)} запросов к messenger_bot"
+
+
 def test_deleted_bot_keeps_dialog_title_and_hides_file_upload():
     """FR-1171, FR-1184: имя удалённого бота остаётся названием личного диалога; в диалоге с ботом
     нет кнопки прикрепления файла (файлы боту вне среза)."""
