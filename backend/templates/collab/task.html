@@ -1,0 +1,28 @@
+{% extends layout %}
+{% block title %}Задача #{{ task.pk }} — {{ collab.title }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">#{{ task.pk }} {{ task.title }}</h1>
+  <a class="btn btn-link" href="/collab/{{ collab.pk }}/">К коллабе</a>
+</div>
+<dl class="row" data-collab-task>
+  <dt class="col-sm-3">Статус</dt><dd class="col-sm-9">{{ task.get_status_display }}</dd>
+  <dt class="col-sm-3">Постановщик</dt><dd class="col-sm-9">{{ task.author.display_name }}</dd>
+  <dt class="col-sm-3">Исполнитель</dt><dd class="col-sm-9">{{ task.assignee.display_name }}</dd>
+  <dt class="col-sm-3">Срок</dt><dd class="col-sm-9">{{ task.deadline|date:"d.m.Y"|default:"—" }}</dd>
+  {% if task.description %}<dt class="col-sm-3">Описание</dt><dd class="col-sm-9">{{ task.description }}</dd>{% endif %}
+</dl>
+{% if can_status %}
+<form method="post" action="/collab/{{ collab.pk }}/tasks/{{ task.pk }}/status/" class="d-flex gap-2 align-items-end">
+  {% csrf_token %}
+  <label class="form-label mb-0">Новый статус
+    <select class="form-select" name="status">
+      {% for value, label in task.Status.choices %}
+      <option value="{{ value }}"{% if value == task.status %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="btn btn-primary" type="submit">Сменить статус</button>
+</form>
+{% endif %}
+{% endblock %}

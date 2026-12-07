@@ -39,6 +39,22 @@ def group_for(group) -> Disk:
     return disk
 
 
+def collab_for(collab) -> Disk:
+    """Диск коллабы; один на коллабу, создаётся при первом открытии (FR-1195)."""
+    disk, _ = Disk.objects.get_or_create(kind=Disk.Kind.COLLAB, collab=collab)
+    return disk
+
+
+def collab_role(user, collab):
+    """Роль участника коллабы или `None` (членство, без права `collabs.use`)."""
+    CollabMember = django_apps.get_model("collabs", "CollabMember")
+    return CollabMember.objects.filter(collab=collab, user=user).values_list("role", flat=True).first()
+
+
+def _collab_alive(collab) -> bool:
+    return collab is not None and collab.deleted_at is None
+
+
 def group_role(user, group):
     """Роль сотрудника в группе или `None` по членству, без права `groups.use`."""
     GroupMember = django_apps.get_model("groups", "GroupMember")
@@ -55,6 +71,8 @@ def can_read(user, disk: Disk) -> bool:
     if disk.kind == Disk.Kind.GROUP:
         group = disk.group
         return group is not None and group.deleted_at is None and group_role(user, group) is not None
+    if disk.kind == Disk.Kind.COLLAB:
+        return _collab_alive(disk.collab) and collab_role(user, disk.collab) is not None
     return False
 
 
@@ -65,6 +83,8 @@ def can_write(user, disk: Disk) -> bool:
         return True
     if disk.kind == Disk.Kind.COMMON:
         return perms.has_permission(user, "disk.manage")
+    if disk.kind == Disk.Kind.COLLAB:
+        return True
     group = disk.group
     return bool(group and group.archived_at is None and group_role(user, group) is not None)
 
@@ -77,6 +97,8 @@ def can_manage(user, disk: Disk) -> bool:
         return True
     if disk.kind == Disk.Kind.COMMON:
         return perms.has_permission(user, "disk.manage")
+    if disk.kind == Disk.Kind.COLLAB:
+        return collab_role(user, disk.collab) in ("owner", "moderator")
     group = disk.group
     if group is None or group.archived_at is not None:
         return False
@@ -87,14 +109,14 @@ def can_manage_item(user, disk: Disk, created_by_id=None) -> bool:
     """Может ли сотрудник удалять/менять конкретный файл или папку."""
     if not can_write(user, disk):
         return False
-    if disk.kind == Disk.Kind.GROUP:
+    if disk.kind in (Disk.Kind.GROUP, Disk.Kind.COLLAB):
         if can_manage(user, disk):
             return True
         return created_by_id == user.pk
     return True
 
 
-def visible_disk(user, kind: str, group_id=None) -> Disk | None:
+def visible_disk(user, kind: str, group_id=None, collab_id=None) -> Disk | None:
     """Хранилище по виду для смотрящего или `None` (чужие — 404)."""
     if kind == Disk.Kind.PERSONAL:
         return personal_for(user)
@@ -106,4 +128,10 @@ def visible_disk(user, kind: str, group_id=None) -> Disk | None:
         if group is None:
             return None
         return group_for(group)
+    if kind == Disk.Kind.COLLAB:
+        Collab = django_apps.get_model("collabs", "Collab")
+        collab = Collab.objects.filter(pk=collab_id, deleted_at__isnull=True).first()
+        if collab is None:
+            return None
+        return collab_for(collab)
     return None

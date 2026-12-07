@@ -3,16 +3,16 @@
 {% block content %}
 <div class="d-flex align-items-center justify-content-between mb-3">
   <h1 class="h4 mb-0">Коллабы</h1>
-  <form action="{% if request.user.is_guest %}/collab/logout/{% else %}/logout/{% endif %}" method="post">{% csrf_token %}
-    <button class="btn btn-link btn-sm">Выйти</button>
-  </form>
+  {% if can_create %}<a class="btn btn-primary" href="/collab/new/">Создать коллабу</a>{% endif %}
 </div>
 {% if collabs %}
-<ul class="list-group">
+<ul class="list-group" data-collab-list>
   {% for collab in collabs %}
-  <li class="list-group-item">
-    <div class="fw-semibold">{{ collab.title }}</div>
-    {% if collab.description %}<div class="text-muted small">{{ collab.description }}</div>{% endif %}
+  <li class="list-group-item d-flex flex-wrap gap-2 align-items-center" data-collab-id="{{ collab.pk }}">
+    <a class="fw-semibold" href="/collab/{{ collab.pk }}/">{{ collab.title }}</a>
+    {% if collab.unread %}<span class="badge text-bg-primary" data-collab-unread>{{ collab.unread }}</span>{% endif %}
+    {% if collab.description %}<span class="text-muted small">{{ collab.description }}</span>{% endif %}
+    <span class="text-muted small ms-auto">{{ collab.owner.display_name }}</span>
   </li>
   {% endfor %}
 </ul>

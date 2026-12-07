@@ -21,7 +21,7 @@ MESSAGES = {
 
 
 def file_or_none(user, file_id) -> DiskFile | None:
-    row = (DiskFile.objects.select_related("disk", "disk__group", "folder", "current_version")
+    row = (DiskFile.objects.select_related("disk", "disk__group", "disk__collab", "folder", "current_version")
            .filter(pk=file_id).first())
     if row is None or row.deleted_at is not None or hidden(row.folder):
         return None

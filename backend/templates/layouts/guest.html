@@ -1,0 +1,28 @@
+<!doctype html>
+{% load portal %}
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
+  <title>{% block title %}Коллабы{% endblock %} — {{ portal.name }}</title>
+  {% include "_assets.html" %}
+</head>
+<body class="app-body guest-body">
+  <div class="app-shell guest-shell">
+    <header id="top-bar" class="app-top-bar">
+      <a class="brand" href="/collab/">{% include "_brand.html" %}</a>
+      <span class="top-label">Коллабы</span>
+      <div class="top-actions">
+        <form action="/collab/logout/" method="post">{% csrf_token %}
+          <button class="top-link top-button" title="Выйти">Выйти</button>
+        </form>
+      </div>
+    </header>
+    <main id="content" class="app-main container-fluid">
+      {% include "_flashes.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

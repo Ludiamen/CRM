@@ -20,6 +20,8 @@ def layout_for(request) -> str:
         return "layouts/fragment.html"
     user = request.user
     if user.is_authenticated and not sessions.is_limited(request):
+        if getattr(user, "kind", None) == "guest":
+            return "layouts/guest.html"
         return "base.html"
     return "base_public.html"
 

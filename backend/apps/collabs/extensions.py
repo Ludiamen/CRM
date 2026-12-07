@@ -13,8 +13,9 @@ def menu_items() -> list[dict]:
 
 
 def register_all() -> None:
-    from apps.collabs import mail_renderers
+    from apps.collabs import audit_labels, mail_renderers
     from apps.core import extensions
 
     extensions.register("menu_items", menu_items)
     extensions.register("mail_renderers", mail_renderers.renderers)
+    extensions.register("audit_labels", audit_labels.audit_labels)

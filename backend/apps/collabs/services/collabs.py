@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.collabs.models import Collab, CollabInvite, CollabMember
 from apps.core.models import User, UserKind, UserState
-from apps.core.services import sessions
+from apps.core.services import audit, sessions
 from apps.disk.models import Disk
 from apps.messenger.models import Chat, ChatMember
 
@@ -52,7 +52,9 @@ def create(owner, *, title, description="", now=None) -> Collab:
             CollabMember.objects.create(collab=collab, user=owner, role=CollabMember.Role.OWNER,
                                         created_at=moment)
             ChatMember.objects.create(chat=chat, user=owner, is_creator=True, joined_at=moment)
-            Disk.objects.create(kind=Disk.Kind.COLLAB, collab=collab, created_at=moment)
+            disk = Disk.objects.create(kind=Disk.Kind.COLLAB, collab=collab, created_at=moment)
+            audit.record("collab.created", actor=owner, object_type="collab", object_id=collab.pk,
+                         after={"title": title, "chat": chat.pk, "disk": disk.pk, "owner": owner.pk})
     except IntegrityError:
         raise CollabError("Коллаба с таким названием уже есть.") from None
     return collab
@@ -63,7 +65,7 @@ def sync_chat_title(collab) -> None:
     Chat.objects.filter(pk=collab.chat_id).update(title=collab.title)
 
 
-def rename(collab, *, title, now=None) -> Collab:
+def rename(collab, *, title, actor=None, now=None) -> Collab:
     """Переименовать коллабу и её чат в одной транзакции (FR-1187, FR-1193)."""
     title = _clean_title(title)
     moment = now or timezone.now()
@@ -71,10 +73,13 @@ def rename(collab, *, title, now=None) -> Collab:
         locked = Collab.objects.select_for_update().get(pk=collab.pk)
         if locked.deleted_at is not None:
             raise CollabError("Коллаба удалена.")
+        previous = locked.title
         locked.title = title
         locked.updated_at = moment
         locked.save(update_fields=["title", "updated_at"])
         sync_chat_title(locked)
+        audit.record("collab.renamed", actor=actor, object_type="collab", object_id=locked.pk,
+                     before={"title": previous}, after={"title": title})
     collab.refresh_from_db()
     return collab
 
@@ -108,22 +113,27 @@ def anonymize_guest(user, *, now=None) -> User:
         locked.roles.clear()
         CollabInvite.objects.filter(user=locked).delete()
         sessions.close_all(locked)
+        audit.record("collab.guest_anonymized", object_type="user", object_id=locked.pk,
+                     after={"guest": locked.pk})
         user.refresh_from_db()
     return user
 
 
-def delete(collab, *, now=None) -> Collab:
+def delete(collab, *, actor=None, now=None) -> Collab:
     """Мягко удалить коллабу: состав чата закрыт, приглашения погашены, гости обезличены (FR-1197, FR-1199)."""
     moment = now or timezone.now()
     with transaction.atomic():
         locked = Collab.objects.select_for_update().get(pk=collab.pk)
         if locked.deleted_at is not None:
             return locked
+        title = locked.title
         locked.deleted_at = moment
         locked.updated_at = moment
         locked.save(update_fields=["deleted_at", "updated_at"])
         ChatMember.objects.filter(chat_id=locked.chat_id, left_at__isnull=True).update(left_at=moment)
         CollabInvite.objects.filter(collab=locked).update(revoked_at=moment, code_encrypted="")
+        audit.record("collab.deleted", actor=actor, object_type="collab", object_id=locked.pk,
+                     after={"title": title, "chat": locked.chat_id, "members": "закрыт"})
         guests = list(CollabMember.objects.filter(collab=locked, user__kind=UserKind.GUEST)
                       .values_list("user_id", flat=True))
         for user_id in guests:

@@ -1,0 +1,135 @@
+{% extends layout %}
+{% block title %}{{ collab.title }}{% endblock %}
+{% block content %}
+<main class="collab-page" data-collab-id="{{ collab.pk }}">
+  <header class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <h1 class="h4 mb-0">{{ collab.title }}</h1>
+    <a class="btn btn-link btn-sm" href="/collab/">К списку</a>
+    {% if collab.description %}<p class="text-muted small w-100 mb-0">{{ collab.description }}</p>{% endif %}
+  </header>
+
+  {% if can_edit %}
+  <section class="mb-3" aria-labelledby="collab-rename">
+    <h2 class="h6" id="collab-rename">Название</h2>
+    <form method="post" action="/collab/{{ collab.pk }}/rename/" class="d-flex gap-2 align-items-end">
+      {% csrf_token %}
+      <label class="form-label mb-0 visually-hidden" for="id_collab_title">Название</label>
+      <input id="id_collab_title" class="form-control" name="title" maxlength="200" value="{{ collab.title }}" required>
+      <button class="btn btn-outline-secondary" type="submit">Переименовать</button>
+    </form>
+    <form method="post" action="/collab/{{ collab.pk }}/delete/" class="mt-2"
+          onsubmit="return confirm('Удалить коллабу?')">
+      {% csrf_token %}
+      <button class="btn btn-outline-danger btn-sm" type="submit">Удалить коллабу</button>
+    </form>
+  </section>
+  {% endif %}
+
+  <div class="row g-3">
+    <section class="col-12 col-lg-7" aria-labelledby="collab-chat">
+      <h2 class="h6" id="collab-chat">Чат коллабы</h2>
+      <div class="border rounded p-2 mb-2" data-collab-messages>
+        {% for message in messages %}
+        <div class="mb-2" data-message-id="{{ message.pk }}" data-own="{% if message.author_id == request.user.pk %}1{% else %}0{% endif %}">
+          {% if message.deleted_at %}
+          <p class="text-muted small mb-0" data-message-deleted>Сообщение удалено</p>
+          {% else %}
+          <div class="small text-muted">
+            {% if message.is_system %}Системная запись{% else %}{{ message.author.display_name }}{% endif %}
+            <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:'d.m.Y H:i' }}</time>
+          </div>
+          <div>{{ message.text }}</div>
+          {% if message.author_id == request.user.pk %}
+          <form method="post" action="/collab/{{ collab.pk }}/messages/{{ message.pk }}/delete/">
+            {% csrf_token %}
+            <button class="btn btn-link btn-sm" type="submit">Удалить</button>
+          </form>
+          {% endif %}
+          {% endif %}
+        </div>
+        {% empty %}
+        <p class="text-muted small mb-0" data-empty-state="messages">Сообщений пока нет.</p>
+        {% endfor %}
+      </div>
+      <form method="post" action="/collab/{{ collab.pk }}/messages/" class="d-flex gap-2">
+        {% csrf_token %}
+        <label class="visually-hidden" for="id_collab_text">Сообщение</label>
+        <input id="id_collab_text" class="form-control" name="text" maxlength="4000" required>
+        <button class="btn btn-primary" type="submit">Отправить</button>
+      </form>
+      <p class="mt-2"><a href="/collab/{{ collab.pk }}/chat/">Вся история чата</a></p>
+    </section>
+
+    <section class="col-12 col-lg-5" aria-labelledby="collab-members">
+      <h2 class="h6" id="collab-members">Участники</h2>
+      <ul class="list-group mb-2" data-collab-members>
+        {% for member in members %}
+        <li class="list-group-item d-flex gap-2 align-items-center" data-member-id="{{ member.user_id }}">
+          <span>{{ member.user.display_name }}</span>
+          <span class="badge text-bg-light">{{ member.get_role_display }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if can_manage %}
+      <a class="btn btn-outline-secondary btn-sm" href="/collab/{{ collab.pk }}/members/">Управление участниками</a>
+      <a class="btn btn-outline-secondary btn-sm" href="/collab/{{ collab.pk }}/invites/">Приглашения</a>
+      {% endif %}
+      {% if can_leave %}
+      <form method="post" action="/collab/{{ collab.pk }}/leave/" class="d-inline">
+        {% csrf_token %}
+        <button class="btn btn-link btn-sm" type="submit">Выйти из коллабы</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="col-12 col-lg-6" aria-labelledby="collab-tasks">
+      <h2 class="h6" id="collab-tasks">Задачи</h2>
+      <ul class="list-group mb-2" data-collab-tasks>
+        {% for task in tasks %}
+        <li class="list-group-item d-flex gap-2 align-items-center" data-task-id="{{ task.pk }}">
+          <a href="/collab/{{ collab.pk }}/tasks/{{ task.pk }}/">#{{ task.pk }} {{ task.title }}</a>
+          <span class="badge text-bg-light ms-auto">{{ task.get_status_display }}</span>
+          <span class="text-muted small">{{ task.assignee.display_name }}</span>
+        </li>
+        {% empty %}
+        <li class="list-group-item" data-empty-state="tasks">Задач пока нет.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="/collab/{{ collab.pk }}/tasks/" class="vstack gap-2" data-collab-task-form>
+        {% csrf_token %}
+        <input class="form-control" name="title" maxlength="300" placeholder="Название задачи" required>
+        <input class="form-control" name="deadline" type="date">
+        <select class="form-select" name="assignee" required>
+          {% for member in members %}<option value="{{ member.user_id }}">{{ member.user.display_name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary align-self-start" type="submit">Создать задачу</button>
+      </form>
+    </section>
+
+    <section class="col-12 col-lg-6" aria-labelledby="collab-disk">
+      <h2 class="h6" id="collab-disk">Диск коллабы</h2>
+      <ul class="list-group mb-2" data-collab-files>
+        {% for file in files %}
+        <li class="list-group-item d-flex gap-2 align-items-center" data-file-id="{{ file.pk }}">
+          <a href="/collab/{{ collab.pk }}/disk/file/{{ file.pk }}/download/">{{ file.name }}</a>
+          <span class="text-muted small ms-auto">{{ file.size|filesizeformat }}</span>
+        </li>
+        {% empty %}
+        <li class="list-group-item" data-empty-state="files">Файлов пока нет.</li>
+        {% endfor %}
+      </ul>
+      {% if can_write %}
+      <form method="post" action="/collab/{{ collab.pk }}/disk/upload/" enctype="multipart/form-data"
+            class="d-flex gap-2 align-items-end">
+        {% csrf_token %}
+        <label class="form-label mb-0">Файл
+          <input class="form-control" type="file" name="file" required>
+        </label>
+        <button class="btn btn-primary" type="submit">Загрузить</button>
+      </form>
+      {% endif %}
+      <p class="mt-2"><a href="/collab/{{ collab.pk }}/disk/">Открыть диск</a></p>
+    </section>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends layout %}
+{% block title %}Диск — {{ collab.title }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Диск «{{ collab.title }}»</h1>
+  <a class="btn btn-link" href="/collab/{{ collab.pk }}/">К коллабе</a>
+</div>
+{% if can_write %}
+<form method="post" action="/collab/{{ collab.pk }}/disk/upload/" enctype="multipart/form-data"
+      class="d-flex gap-2 align-items-end mb-3" data-collab-disk-upload>
+  {% csrf_token %}
+  <label class="form-label mb-0">Файл до 100 МБ
+    <input class="form-control" type="file" name="file" required>
+  </label>
+  <button class="btn btn-primary" type="submit">Загрузить</button>
+</form>
+{% endif %}
+<section aria-labelledby="collab-disk-files">
+  <h2 class="h6" id="collab-disk-files">Файлы</h2>
+  <div class="table-responsive">
+    <table class="table align-middle" data-collab-disk-files>
+      <thead><tr><th>Название</th><th>Размер</th><th>Кто загрузил</th><th></th></tr></thead>
+      <tbody>
+      {% for file in files %}
+      <tr data-file-id="{{ file.pk }}">
+        <td><a href="/collab/{{ collab.pk }}/disk/file/{{ file.pk }}/download/">{{ file.name }}</a>
+          {% if not file.current_version %}<span class="badge text-bg-secondary">проверяется</span>{% endif %}
+        </td>
+        <td>{{ file.size|filesizeformat }}</td>
+        <td>{{ file.created_by.display_name }}</td>
+        <td><a class="btn btn-sm btn-outline-secondary" href="/collab/{{ collab.pk }}/disk/file/{{ file.pk }}/download/">Скачать</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" data-empty-state="files">Файлов пока нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

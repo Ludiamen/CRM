@@ -381,6 +381,7 @@ def test_nginx_body_size_6m_and_protected_location_internal_with_headers():
             text = re.sub(pattern, "", text, count=1)
         big_upload_patterns = (
             r"location\s*~\s*\^/disk/\(folder/\[0-9\]\+/upload\|files/upload\|file/\[0-9\]\+/upload-version\)/\$\s*\{([^{}]*)\}",
+            r"location\s*~\s*\^/collab/\[0-9\]\+/disk/upload/\$\s*\{([^{}]*)\}",
             r"location\s*=\s*/documents/templates/\s*\{([^{}]*)\}")
         for pattern in big_upload_patterns:
             found = re.findall(pattern, text)

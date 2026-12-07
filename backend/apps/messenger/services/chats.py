@@ -221,6 +221,8 @@ def remove_bots(chat, actor, bot_ids) -> None:
 
 def leave(chat, user) -> None:
     """Участник выходит: `left_at`, состав считается без него (FR-647)."""
+    if _collab_chat(chat):
+        raise PermissionDenied
     row = ChatMember.objects.filter(chat=chat, user=user, left_at__isnull=True).first()
     if row is None:
         raise Http404
@@ -236,6 +238,8 @@ def delete(chat, actor, *, audit_code: str = "messenger.chat_deleted", snapshot:
     фиксации, отсутствующий файл — не ошибка.
     """
     if chat.kind == Chat.Kind.GENERAL:  # «Общий чат» не удаляется: его выключают настройкой (T-8206)
+        raise PermissionDenied
+    if _collab_chat(chat):  # чат коллабы живёт вместе с коллабой (SPEC-033, T-33012)
         raise PermissionDenied
     with transaction.atomic():
         chat_id = chat.pk
@@ -266,8 +270,20 @@ def delete(chat, actor, *, audit_code: str = "messenger.chat_deleted", snapshot:
             transaction.on_commit(lambda: core_files.remove_paths(paths))
 
 
+def _collab_chat(chat) -> bool:
+    """Чат коллабы удаляется только вместе с коллабой, из мессенджера — нельзя (FR-1193, T-33012)."""
+    from django.apps import apps as django_apps
+
+    if not django_apps.is_installed("apps.collabs"):
+        return False
+    return django_apps.get_model("collabs", "Collab").objects.filter(chat=chat).exists()
+
+
 def _require_creator(chat, actor) -> None:
     """Состав ведёт только создатель и только группового чата, пока сам в нём (FR-646)."""
+    if _collab_chat(chat):
+        # Состав чата коллабы меняется только вместе с составом коллабы (SPEC-033, FR-1193).
+        raise PermissionDenied
     if chat.kind != Chat.Kind.GROUP or not is_creator_in_chat(chat, actor):
         raise PermissionDenied
 

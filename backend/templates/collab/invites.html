@@ -1,0 +1,39 @@
+{% extends layout %}
+{% block title %}Приглашения — {{ collab.title }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Приглашения «{{ collab.title }}»</h1>
+  <a class="btn btn-link" href="/collab/{{ collab.pk }}/">К коллабе</a>
+</div>
+<ul class="list-group mb-3" data-collab-invites>
+  {% for invite in invites %}
+  <li class="list-group-item d-flex flex-wrap gap-2 align-items-center" data-invite-id="{{ invite.pk }}">
+    <span>{{ invite.user.display_name }}</span>
+    <span class="text-muted small">до {{ invite.expires_at|date:"d.m.Y H:i" }}</span>
+    <form method="post" action="/collab/{{ collab.pk }}/invites/{{ invite.pk }}/reissue/" class="ms-auto d-inline">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-outline-secondary" type="submit">Отправить заново</button>
+    </form>
+    <form method="post" action="/collab/{{ collab.pk }}/invites/{{ invite.pk }}/revoke/" class="d-inline">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-outline-danger" type="submit">Отозвать</button>
+    </form>
+  </li>
+  {% empty %}
+  <li class="list-group-item" data-empty-state="invites">Живых приглашений нет.</li>
+  {% endfor %}
+</ul>
+<section aria-labelledby="collab-invite-new">
+  <h2 class="h6" id="collab-invite-new">Пригласить гостя</h2>
+  <form method="post" action="/collab/{{ collab.pk }}/invites/" class="vstack gap-2" data-collab-invite-form>
+    {% csrf_token %}
+    <label class="form-label">Имя гостя
+      <input class="form-control" name="full_name" maxlength="255" required>
+    </label>
+    <label class="form-label">Почта гостя
+      <input class="form-control" type="email" name="email" maxlength="254" required>
+    </label>
+    <button class="btn btn-primary align-self-start" type="submit">Отправить приглашение</button>
+  </form>
+</section>
+{% endblock %}

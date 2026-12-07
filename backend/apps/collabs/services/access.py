@@ -68,6 +68,13 @@ def can_use_list(user) -> bool:
     return CollabMember.objects.filter(user=user, collab__deleted_at__isnull=True).exists()
 
 
+def can_create(user) -> bool:
+    """Создавать коллабу может сотрудник с правом `collabs.use` (FR-1187)."""
+    return bool(user is not None and getattr(user, "is_authenticated", False)
+                and getattr(user, "kind", None) == UserKind.EMPLOYEE
+                and permissions.has_permission(user, "collabs.use"))
+
+
 def require_member(user, collab):
     """Не-член, гость вне своей коллабы и удалённая коллаба — один и тот же 404."""
     if not can_view(user, collab):

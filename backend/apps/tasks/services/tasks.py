@@ -91,6 +91,26 @@ def _allowed_assignee(actor, assignee, *, ticket_number=None, assignee_authorize
         raise TasksError("assignee_forbidden", "assignee")
 
 
+def _collab_for(actor, collab, assignee=None):
+    """Живая коллаба, участником которой является автор; гость без коллабы не создаёт задач (FR-1194)."""
+    if collab in (None, ""):
+        if getattr(actor, "kind", None) == UserKind.GUEST:
+            raise TasksError("tasks_forbidden")
+        return None
+    from apps.collabs.models import Collab, CollabMember
+
+    try:
+        collab_pk = collab.pk if getattr(collab, "pk", None) else int(collab)
+    except (TypeError, ValueError):
+        raise TasksError("collab_missing", "collab") from None
+    row = Collab.objects.filter(pk=collab_pk, deleted_at__isnull=True).first()
+    if row is None or not CollabMember.objects.filter(collab=row, user=actor).exists():
+        raise TasksError("collab_missing", "collab")
+    if assignee is not None and not CollabMember.objects.filter(collab=row, user=assignee).exists():
+        raise TasksError("assignee_forbidden", "assignee")
+    return row
+
+
 def _group_for(actor, group, *, lock=False):
     """Группа для задачи: активная, не архивная, actor — участник с `groups.use`."""
     if group in (None, ""):
@@ -116,14 +136,21 @@ def _group_for(actor, group, *, lock=False):
 
 @transaction.atomic
 def create(actor, *, title, description="", deadline=None, assignee, members=(), category=None,
-           plan_column=None, assignee_authorized=False, ticket_number=None, group=None,
+           plan_column=None, assignee_authorized=False, ticket_number=None, group=None, collab=None,
            suppress_notification=False, past_deadline_ok=False, flow_authorized=False,
            observers=(), source_type="", source_id=None) -> Task:
     """Создать задачу; проверки текста, срока, исполнителя, состава и прав.
 
     `suppress_notification` и `past_deadline_ok` — только для планового создания
     по шаблону: форма и HTTP их не передают; уведомление ставит планировщик.
+    `collab` — задача коллабы: исполнителем может быть любой её участник,
+    включая гостя, а группа туда не входит (FR-1194).
     """
+    collab = _collab_for(actor, collab)
+    if collab is not None:
+        if group not in (None, ""):
+            raise TasksError("collab_group_conflict", "group")
+        group = None
     if group not in (None, ""):
         access.lock_groups_read()
     group = _group_for(actor, group, lock=True)
@@ -147,17 +174,20 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
             flow_authorized = True
             members = [user for user in members or () if user.pk != assignee.pk]
             observers = [user for user in observers or () if user.pk != assignee.pk]
-    if not flow_authorized:
+    if collab is None and not flow_authorized:
         _allowed_assignee(actor, assignee, ticket_number=ticket_number,
                           assignee_authorized=assignee_authorized)
         _active(assignee, "assignee_dismissed", "assignee")
         if getattr(assignee, "kind", None) != UserKind.EMPLOYEE:
             raise TasksError("assignee_guest", "assignee")
+    elif collab is not None:
+        _active(assignee, "assignee_dismissed", "assignee")
+        _collab_for(actor, collab, assignee)
     now = timezone.now()
     task = Task.objects.create(
         title=_clean_title(title), description=_clean_description(description),
         deadline=_clean_deadline(deadline, allow_past=past_deadline_ok), author=actor, assignee=assignee,
-        status=Task.Status.NEW, category=category, plan_column=plan_column, group=group,
+        status=Task.Status.NEW, category=category, plan_column=plan_column, group=group, collab=collab,
         source_type=source_type or "", source_id=source_id if source_type else None,
         created_at=now, updated_at=now)
     task.ticket_number = ticket_number
@@ -167,7 +197,8 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
     # Для уведомления этапа 5; это результат создания, а не новое поле БД.
     task.flow_fallback = fallback
     audit.record("tasks.created", actor=actor, object_type="tasks.task", object_id=task.pk,
-                 after={"title": task.title, "assignee": assignee.full_name, "deadline": _iso(task.deadline)})
+                 after={"title": task.title, "assignee": assignee.display_name,
+                        "deadline": _iso(task.deadline)})
     if flow_authorized:
         audit.record("tasks.flow_distributed", actor=actor, object_type="tasks.task", object_id=task.pk,
                      after={"group": group.pk, "mode": settings.mode,
@@ -250,11 +281,17 @@ def update(actor, task, **fields) -> Task:
     if "assignee" in changes:
         assignee = changes["assignee"]
         _active(assignee, "assignee_dismissed", "assignee")
-        if getattr(assignee, "kind", None) != UserKind.EMPLOYEE:
+        if task.collab_id is not None:
+            from apps.collabs.models import CollabMember
+
+            if not CollabMember.objects.filter(collab_id=task.collab_id, user=assignee).exists():
+                raise TasksError("assignee_forbidden", "assignee")
+        elif getattr(assignee, "kind", None) != UserKind.EMPLOYEE:
             raise TasksError("assignee_guest", "assignee")
         if assignee.pk != task.assignee_id:
-            _allowed_assignee(actor, assignee)
-            before["assignee"], after["assignee"] = task.assignee.full_name, assignee.full_name
+            if task.collab_id is None:
+                _allowed_assignee(actor, assignee)
+            before["assignee"], after["assignee"] = task.assignee.display_name, assignee.display_name
             removed_assignee = task.assignee_id
             task.assignee = assignee
     group_changed = False
@@ -385,8 +422,8 @@ def soft_delete(actor, task) -> Task:
     time_service.close_task_timers(locked, force=True)
     reminders.cancel_all(task, reason="deleted")
     audit.record("tasks.deleted", actor=actor, object_type="tasks.task", object_id=task.pk,
-                 after={"number": task.pk, "author": locked.author.full_name,
-                        "assignee": locked.assignee.full_name, "status": locked.status})
+                 after={"number": task.pk, "author": locked.author.display_name,
+                        "assignee": locked.assignee.display_name, "status": locked.status})
     return task
 
 

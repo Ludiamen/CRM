@@ -42,7 +42,9 @@ def _visible(viewer) -> Q:
 
 
 def _base(viewer):
-    return Task.objects.filter(_visible(viewer)).filter(deleted_at__isnull=True).distinct()
+    return (Task.objects.filter(_visible(viewer))
+            .filter(Q(collab__isnull=True) | Q(collab__deleted_at__isnull=True))
+            .filter(deleted_at__isnull=True).distinct())
 
 
 def _deadline_condition(value: str) -> Q | None:

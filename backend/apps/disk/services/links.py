@@ -22,6 +22,8 @@ SESSION_SECONDS = 3600
 def _target_alive(link: ExternalLink) -> bool:
     if link.revoked_at is not None:
         return False
+    if link.disk is not None and link.disk.kind == Disk.Kind.COLLAB:
+        return False
     if link.file_id:
         row = DiskFile.objects.select_related("folder", "disk").filter(pk=link.file_id).first()
         return bool(row and row.deleted_at is None and not folder_service.hidden(row.folder))
@@ -35,6 +37,8 @@ def enabled() -> bool:
 
 
 def create(user, disk: Disk, *, file=None, folder=None, ip=None) -> tuple[ExternalLink, str]:
+    if disk.kind == Disk.Kind.COLLAB:
+        raise DiskError("links_forbidden", "Публичные ссылки для диска коллабы недоступны.")
     if not enabled():
         raise DiskError("links_disabled", "Публичные ссылки выключены.")
     target = file or folder

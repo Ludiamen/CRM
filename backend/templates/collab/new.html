@@ -1,0 +1,21 @@
+{% extends layout %}
+{% block title %}Новая коллаба{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Новая коллаба</h1>
+  <a class="btn btn-link" href="/collab/">Назад</a>
+</div>
+{% if errors %}
+<div class="alert alert-danger" role="alert">{% for error in errors %}<div>{{ error }}</div>{% endfor %}</div>
+{% endif %}
+<form method="post" action="/collab/new/" class="vstack gap-2" data-collab-new>
+  {% csrf_token %}
+  <label class="form-label">Название
+    <input class="form-control" name="title" maxlength="200" required value="{{ form.title }}">
+  </label>
+  <label class="form-label">Описание
+    <textarea class="form-control" name="description" maxlength="5000" rows="4">{{ form.description }}</textarea>
+  </label>
+  <button class="btn btn-primary align-self-start" type="submit">Создать</button>
+</form>
+{% endblock %}

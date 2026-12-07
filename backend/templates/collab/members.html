@@ -1,0 +1,62 @@
+{% extends layout %}
+{% block title %}Участники — {{ collab.title }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Участники «{{ collab.title }}»</h1>
+  <a class="btn btn-link" href="/collab/{{ collab.pk }}/">К коллабе</a>
+</div>
+<ul class="list-group mb-3" data-collab-members>
+  {% for member in members %}
+  <li class="list-group-item d-flex flex-wrap gap-2 align-items-center" data-member-id="{{ member.user_id }}">
+    <span>{{ member.user.display_name }}</span>
+    <span class="badge text-bg-light">{{ member.get_role_display }}</span>
+    {% if can_edit and member.role != "owner" and member.user.kind != "guest" %}
+    <form method="post" action="/collab/{{ collab.pk }}/members/{{ member.user_id }}/role/" class="d-flex gap-1 ms-auto">
+      {% csrf_token %}
+      <select class="form-select form-select-sm" name="role">
+        <option value="moderator"{% if member.role == "moderator" %} selected{% endif %}>Модератор</option>
+        <option value="member"{% if member.role == "member" %} selected{% endif %}>Участник</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" type="submit">Сменить роль</button>
+    </form>
+    {% endif %}
+    {% if can_manage and member.role != "owner" and member.user_id != request.user.pk %}
+    <form method="post" action="/collab/{{ collab.pk }}/members/{{ member.user_id }}/remove/"
+          class="{% if not can_edit %}ms-auto{% endif %}">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-outline-danger" type="submit">Исключить</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+
+{% if can_manage %}
+<section aria-labelledby="collab-add-member">
+  <h2 class="h6" id="collab-add-member">Добавить сотрудника</h2>
+  <form method="post" action="/collab/{{ collab.pk }}/members/" class="d-flex flex-wrap gap-2 align-items-end"
+        data-collab-add-member>
+    {% csrf_token %}
+    <label class="form-label mb-0">Сотрудник
+      <select class="form-select" name="user" required>
+        {% for person in employees %}<option value="{{ person.pk }}">{{ person.full_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="form-label mb-0">Роль
+      <select class="form-select" name="role">
+        <option value="member">Участник</option>
+        <option value="moderator">Модератор</option>
+      </select>
+    </label>
+    <button class="btn btn-primary" type="submit">Добавить</button>
+  </form>
+</section>
+{% endif %}
+
+{% if can_leave %}
+<form method="post" action="/collab/{{ collab.pk }}/leave/" class="mt-3">
+  {% csrf_token %}
+  <button class="btn btn-link" type="submit">Выйти из коллабы</button>
+</form>
+{% endif %}
+{% endblock %}
