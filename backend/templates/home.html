@@ -1,7 +1,7 @@
 {% extends layout %}
 {% block title %}Главная{% endblock %}
 {% block content %}
-<h1 class="page-title">Здравствуйте, {{ request.user.full_name }}!</h1>
+<h1 class="page-title">Здравствуйте, {{ request.user.display_name }}!</h1>
 <p class="text-muted">Добро пожаловать в портал «{{ portal.name }}». Здесь собраны разделы, которые вам доступны.</p>
 {% include "_home_notices.html" %}
 <div class="row g-3">

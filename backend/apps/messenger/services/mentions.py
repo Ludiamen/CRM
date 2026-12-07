@@ -12,7 +12,7 @@ from django.apps import apps
 from django.db.models import CharField, Value
 from django.db.models.functions import Lower, Replace
 
-from apps.core.models import User
+from apps.core.models import User, UserKind, UserState
 from apps.messenger.models import Chat
 from apps.messenger.services import members
 
@@ -71,7 +71,7 @@ def _people_rows(chat, fold: str) -> list[dict]:
     ids = members.members(chat)
     if not ids:
         return []
-    found = (User.objects.filter(pk__in=ids)
+    found = (User.objects.filter(pk__in=ids, kind=UserKind.EMPLOYEE)
              .exclude(state__in=HIDDEN_STATES)
              .annotate(_folded_name=_folded("full_name"))
              .filter(_folded_name__contains=fold)

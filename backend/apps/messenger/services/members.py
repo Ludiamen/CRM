@@ -14,7 +14,7 @@ from django.apps import apps
 from django.db.models import Q
 from django.http import Http404
 
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.messenger.models import Chat, ChatMember
 
 # «Действующий» в плане — состояние не `dismissed` и не `invited`; заблокированный в состав входит (FR-660).
@@ -68,8 +68,9 @@ def members(chat) -> frozenset[int]:
         # `subtree_member_ids` отсеивает уволенных сам (CONTRACT-008, 4.1).
         return frozenset(structure.subtree_member_ids([chat.unit_id]))
     if kind == Chat.Kind.GENERAL:
-        # Один запрос: заблокированные входят, приглашённые и уволенные — нет.
-        return frozenset(User.objects.filter(state__in=MEMBER_STATES).values_list("pk", flat=True))
+        # Один запрос: заблокированные входят, приглашённые, уволенные и гости — нет.
+        return frozenset(User.objects.filter(state__in=MEMBER_STATES, kind=UserKind.EMPLOYEE)
+                         .values_list("pk", flat=True))
     return frozenset()
 
 
@@ -100,7 +101,7 @@ def is_member(user, chat) -> bool:
         # в поддерево. Сотрудник родительского узла в поддерево не входит и в цепочке этого узла не имеет.
         return chat.unit_id is not None and chat.unit_id in _unit_chain(user)
     if kind == Chat.Kind.GENERAL:
-        return getattr(user, "state", None) in MEMBER_STATES
+        return getattr(user, "state", None) in MEMBER_STATES and getattr(user, "kind", None) == UserKind.EMPLOYEE
     return False
 
 
@@ -141,6 +142,9 @@ def visible_chats(user):
     """
     user_id = _user_id(user)
     if user_id is None or getattr(user, "state", None) in HIDDEN_STATES:
+        return Chat.objects.none()
+    if getattr(user, "kind", None) == UserKind.GUEST:
+        # Гость видит только страницы своей коллабы, не мессенджер (FR-1192).
         return Chat.objects.none()
 
     condition = Q(kind__in=_ACTIVE_KINDS, members__user_id=user_id, members__left_at__isnull=True)

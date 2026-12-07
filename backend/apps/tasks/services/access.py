@@ -4,6 +4,7 @@
 вложенные, без обычных членств. `manages` — пересечение управляемых узлов с узлами человека на момент просмотра.
 Права полей считаются по узлу **исполнителя** (ADR-0018 п. 10), личная колонка плана — только владельцу.
 """
+from apps.core.models import UserKind
 from apps.org.services import structure
 from apps.tasks.models import TaskMember
 
@@ -81,13 +82,28 @@ def _is_member(viewer, task) -> bool:
     return TaskMember.objects.filter(task=task, user=viewer).exists()
 
 
+def collab_visible(viewer, task) -> bool:
+    """Задача коллабы видна участнику живой коллабы (FR-1194)."""
+    if task.collab_id is None:
+        return False
+    from apps.collabs.models import CollabMember
+
+    return CollabMember.objects.filter(collab_id=task.collab_id, user=viewer,
+                                       collab__deleted_at__isnull=True).exists()
+
+
 def visible(viewer, task) -> bool:
     """Видимость: автор, участник, либо руководитель/заместитель автора или исполнителя по цепочке.
 
     Удалённая задача (`deleted_at IS NOT NULL`) не видна никому; администратор портала чужих не видит.
+    Задача коллабы видна только участникам живой коллабы; гостю — только они (FR-1189, FR-1192, FR-1194).
     """
     if task.deleted_at is not None:
         return False
+    if getattr(viewer, "kind", None) == UserKind.GUEST:
+        return collab_visible(viewer, task)
+    if task.collab_id is not None:
+        return collab_visible(viewer, task)
     if viewer.pk in (task.author_id, task.assignee_id):
         return True
     if _is_member(viewer, task):

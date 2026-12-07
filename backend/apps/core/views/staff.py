@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET
 
 from apps.core import extensions
-from apps.core.models import Role, User, UserState
+from apps.core.models import Role, User, UserKind, UserState
 from apps.core.services import accounts, devices, files, links, lockout, permissions
 from apps.core.services.permissions import require_any_permission, require_permission
 from apps.integrations.mail import services as mail
@@ -222,7 +222,7 @@ def card_context(request, target, custom_errors: dict | None = None) -> dict:
 @require_GET
 def staff_card(request, user_id: int):
     """Карточка `/staff/<id>/`: по `staff.view` или `accounts.manage`; своя — по тем же правам (CONTRACT-002, доп. 67)."""
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     return slider_page(request, "staff/_card.html", target.full_name, card_context(request, target))
 
 
@@ -230,7 +230,7 @@ def staff_card(request, user_id: int):
 @require_GET
 def staff_logins(request, user_id: int):
     """Устройства и история входов сотрудника: только с правом `accounts.view_logins` (FR-042)."""
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     page = Paginator(devices.history(target), HISTORY_PAGE_SIZE).get_page(request.GET.get("page"))
     for row in page:
         row.result_title = RESULT_TITLES.get(row.result, row.result)

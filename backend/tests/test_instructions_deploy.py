@@ -136,7 +136,7 @@ def test_instructions_precedes_automation_and_calendar_in_installed_apps():
     from django.apps import apps as registry
 
     installed = list(django_settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.documents" and installed[-2] == "apps.disk" and installed[-3] == "apps.calendar" and installed[-4] == "apps.automation" and installed[-5] == APP
+    assert installed[-1] == "apps.collabs" and installed[-2] == "apps.documents" and installed[-3] == "apps.disk" and installed[-4] == "apps.calendar" and installed[-5] == "apps.automation" and installed[-6] == APP
     config = registry.get_app_config("instructions")
     assert type(config).__name__ == "InstructionsConfig"
     assert (config.label, config.verbose_name) == ("instructions", "Поручения")
@@ -211,7 +211,7 @@ def test_menu_has_two_items_with_orders_three_and_sixty_six():
         ("/instructions/", "Поручения", 3, ("instructions.use",)),
         ("/settings/instructions/", "Настройки поручений", 66, ("settings.portal",)),
     ]
-    assert len(permissions.menu_for(admin)) == 35
+    assert len(permissions.menu_for(admin)) == 36
 
 
 # --- статика, CSP, nginx -------------------------------------------------------------------------
@@ -260,7 +260,7 @@ def test_permissions_and_purpose_are_installed():
     Permission = support.model("core.Permission")
     assert set(Permission.objects.filter(code__in=("instructions.use", "instructions.assign"))
                .values_list("code", flat=True)) == {"instructions.use", "instructions.assign"}
-    assert Permission.objects.count() == 36
+    assert Permission.objects.count() == 37
     assert "instruction" in StoredFile.Purpose.values
 
 

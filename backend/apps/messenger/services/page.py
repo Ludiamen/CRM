@@ -59,7 +59,7 @@ def _peer_name(chat, viewer=None) -> str:
         if bot is not None:
             return bot.name
         row = rows.first()
-    return row.user.full_name if row is not None else ""
+    return row.user.display_name if row is not None else ""
 
 
 def _dialog_bot(chat):

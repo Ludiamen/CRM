@@ -8,6 +8,7 @@ from django.db.models import F, Q, Value
 from django.db.models.functions import Concat, Substr
 
 from apps.core import events, extensions
+from apps.core.models import UserKind
 from apps.core.services import audit
 from apps.core.services.permissions import forget_users
 from apps.org.models import Membership, Unit
@@ -204,14 +205,14 @@ def subtree_member_ids(unit_ids) -> frozenset[int]:
     condition = Q()
     for path in paths:
         condition |= Q(unit__path__startswith=path)
-    found = Membership.objects.filter(condition).exclude(user__state="dismissed").values_list(
-        "user_id", flat=True).distinct()
+    found = Membership.objects.filter(condition).exclude(user__state="dismissed").filter(
+        user__kind=UserKind.EMPLOYEE).values_list("user_id", flat=True).distinct()
     return frozenset(found)
 
 
 def units_of(user) -> list[UnitRef]:
-    """Узлы, где `user` состоит, по возрастанию `path`; уволенный и не участник — `[]`."""
-    if getattr(user, "state", None) == "dismissed":
+    """Узлы, где `user` состоит, по возрастанию `path`; уволенный, гость и не участник — `[]`."""
+    if getattr(user, "state", None) == "dismissed" or getattr(user, "kind", None) == UserKind.GUEST:
         return []
     units = Unit.objects.filter(memberships__user=user).order_by("path")
     return [UnitRef(id=u.pk, name=u.name, kind=u.kind, path=u.path) for u in units]
@@ -431,6 +432,6 @@ def direct_members(unit_id: int) -> list[PersonRef]:
     """
     found = Membership.objects.filter(unit_id=unit_id).exclude(
         user__state__in=["dismissed", "invited"]
-    ).select_related("user")
+    ).filter(user__kind=UserKind.EMPLOYEE).select_related("user")
     people = {m.user_id: m.user for m in found}
     return [_person_ref(p) for p in sorted(people.values(), key=lambda p: (p.full_name, p.pk))]

@@ -15,7 +15,7 @@ import re
 
 from django.db.models import Q
 
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 
 REF = re.compile(r"messenger\.chat:([1-9]\d{0,18})")
 RECIPIENT_STATES = (UserState.ACTIVE,)
@@ -40,14 +40,16 @@ def decide(message) -> dict[int, tuple[str, str]]:
         author_id = None
     elif author_id is not None:
         author = User.objects.filter(pk=author_id).first()
-        author_name = author.full_name if author is not None else ""
+        author_name = author.display_name if author is not None else ""
     else:
         return {}
     audience = {user_id for user_id in members.members(chat) if user_id != author_id}
     if not audience:
         return {}
     states = dict(User.objects.filter(pk__in=audience).values_list("pk", "state"))
-    audience = {user_id for user_id in audience if states.get(user_id) in RECIPIENT_STATES}
+    kinds = dict(User.objects.filter(pk__in=audience).values_list("pk", "kind"))
+    audience = {user_id for user_id in audience
+                if states.get(user_id) in RECIPIENT_STATES and kinds.get(user_id) == UserKind.EMPLOYEE}
     people, _chats, _bots = mentions.extract(message.text)
     mentioned = audience & set(people)
     result = {}

@@ -10,7 +10,7 @@ pytestmark = pytest.mark.django_db
 MODULE_CODES = {
     "core", "org", "notify", "search", "feed", "messenger", "tasks", "calendar", "instructions",
     "approvals", "groups", "knowledge", "lists", "servicedesk", "automation", "announcements", "integrations",
-    "disk", "documents",
+    "disk", "documents", "collabs",
 }
 SYSTEM = {"core", "org", "notify", "search"}
 

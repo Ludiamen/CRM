@@ -16,7 +16,7 @@
         {% for item in top_bar %}{% top_bar_item item %}{% endfor %}
         <a class="top-link" href="/me/" title="Мой профиль">
           <span class="profile-initial" aria-hidden="true">{{ request.user.full_name|slice:":1"|upper }}</span>
-          <span class="top-label profile-name">{{ request.user.full_name }}</span>
+          <span class="top-label profile-name">{{ request.user.display_name }}</span>
         </a>
         <a class="top-link" href="/me/security/" title="Безопасность">
           <span class="menu-icon" aria-hidden="true">{% include "icons/shield.html" %}</span>

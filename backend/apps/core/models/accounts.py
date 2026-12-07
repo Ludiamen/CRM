@@ -17,6 +17,12 @@ class UserState(models.TextChoices):
     DISMISSED = "dismissed", "уволен"
 
 
+class UserKind(models.TextChoices):
+    """Вид записи: сотрудник портала или внешний гость коллабы (SPEC-033, FR-1189)."""
+    EMPLOYEE = "employee", "сотрудник"
+    GUEST = "guest", "гость"
+
+
 class UserManager(BaseUserManager):
     use_in_migrations = False
 
@@ -32,6 +38,7 @@ class User(AbstractBaseUser):
     phone = models.CharField("телефон", max_length=64, blank=True)
     contacts = models.JSONField("контакты", default=list, blank=True)
     state = models.CharField("состояние", max_length=16, choices=UserState.choices, default=UserState.INVITED)
+    kind = models.CharField("вид", max_length=8, choices=UserKind.choices, default=UserKind.EMPLOYEE)
     # состояние, из которого запись заблокировали: разблокировка возвращает его
     blocked_from = models.CharField(max_length=16, blank=True)
     blocked_reason = models.TextField("причина блокировки", blank=True)
@@ -59,7 +66,10 @@ class User(AbstractBaseUser):
         constraints = [
             # почта уникальна без учёта регистра (FR-002)
             models.UniqueConstraint(Lower("email"), name="core_user_email_lower_uniq"),
+            models.CheckConstraint(condition=models.Q(kind__in=["employee", "guest"]),
+                                   name="core_user_kind_chk"),
         ]
+        indexes = [models.Index(fields=["kind"], name="core_user_kind_idx")]
 
     def __str__(self):
         return self.email
@@ -68,6 +78,15 @@ class User(AbstractBaseUser):
     def is_active(self):
         """Заблокированная и уволенная записи не проходят проверку сессии Django."""
         return self.state not in (UserState.BLOCKED, UserState.DISMISSED)
+
+    @property
+    def is_guest(self) -> bool:
+        return self.kind == UserKind.GUEST
+
+    @property
+    def display_name(self) -> str:
+        """Подпись для чата, задач, диска и журнала: гость всегда «Гость» (FR-1199)."""
+        return "Гость" if self.is_guest else self.full_name
 
 
 class Permission(models.Model):

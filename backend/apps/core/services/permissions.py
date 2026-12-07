@@ -14,7 +14,7 @@ from django.db.models.signals import m2m_changed
 from django.dispatch import receiver
 
 from apps.core import events, extensions
-from apps.core.models import Permission, Role, User, UserState
+from apps.core.models import Permission, Role, User, UserKind, UserState
 
 CACHE_SECONDS = 12 * 3600
 
@@ -54,7 +54,7 @@ def _role_ids(user) -> set[int]:
 
 def role_ids(user) -> frozenset[int]:
     """Номера ролей записи: личные и из точки `role_sources` (роли узлов от `org`); без ролей — пустое множество."""
-    if not getattr(user, "is_authenticated", False):
+    if not getattr(user, "is_authenticated", False) or getattr(user, "kind", None) == UserKind.GUEST:
         return frozenset()
     return frozenset(_role_ids(user))
 
@@ -64,7 +64,7 @@ def permissions_of(user, *, fresh: bool = False) -> frozenset[str]:
 
     При `fresh=True` кэш не читается и не пишется.
     """
-    if not getattr(user, "is_authenticated", False):
+    if not getattr(user, "is_authenticated", False) or getattr(user, "kind", None) == UserKind.GUEST:
         return frozenset()
     if not fresh:
         cached = cache.get(_key(user.pk))
@@ -78,7 +78,8 @@ def permissions_of(user, *, fresh: bool = False) -> frozenset[str]:
 
 def users_with(code: str) -> list[User]:
     """Неуволенные записи (заблокированные входят), у которых есть право `code`; по имени, затем по id."""
-    candidates = User.objects.exclude(state=UserState.DISMISSED).order_by("full_name", "pk")
+    candidates = User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state=UserState.DISMISSED).order_by(
+        "full_name", "pk")
     return [user for user in candidates if code in permissions_of(user)]
 
 

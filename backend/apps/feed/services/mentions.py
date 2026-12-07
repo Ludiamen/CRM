@@ -2,7 +2,7 @@
 
 import re
 
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.feed.models import Post, Recipient
 from apps.feed.services.errors import FeedError
 
@@ -27,6 +27,7 @@ def sync(post: Post, text: str, old_text: str = "") -> set[int]:
         active_ids = set(User.objects.filter(
             pk__in=ids,
             state=UserState.ACTIVE,
+            kind=UserKind.EMPLOYEE,
         ).values_list("pk", flat=True))
         if active_ids:
             existing_ids = set(Recipient.objects.filter(

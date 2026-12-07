@@ -5,6 +5,7 @@
 (включая наблюдателей) и автор задачи; `reminder` — поставивший. `recipients` отдаёт `{номер: код вида}`,
 `targets` — объекты пользователей для рассылки.
 """
+from apps.core.models import UserKind
 from apps.tasks.models import TaskMember
 
 KIND_OF_EVENT = {
@@ -44,19 +45,24 @@ def managers(task) -> list:
     return structure.managers_of(task.assignee)
 
 
+def _employees(people) -> list:
+    """Уведомления адресуются только сотрудникам: гость их не получает (FR-1192, NFR-862)."""
+    return [person for person in people if getattr(person, "kind", None) == UserKind.EMPLOYEE]
+
+
 def targets(task, event) -> list:
     """Сотрудники-получатели события (объекты `User`)."""
     if event == "comment":
         people = _users(task, observers=True) + [task.author]
-        return list({user.pk: user for user in people}.values())
+        return _employees(list({user.pk: user for user in people}.values()))
     if event == "reminder":
-        return [task.assignee]
+        return _employees([task.assignee])
     if event in ("subordinate_overdue", "digest"):
-        return managers(task)
+        return _employees(managers(task))
     people = _users(task)
     if event == "overdue":
         people.append(task.author)
-    return list({user.pk: user for user in people}.values())
+    return _employees(list({user.pk: user for user in people}.values()))
 
 
 def recipients(task, event) -> dict[int, str]:

@@ -205,7 +205,7 @@ def test_settings_tail_and_tasks_urls_are_guarded():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.documents" and installed[-2] == "apps.disk" and installed[-3] == "apps.calendar" and installed[-4] == "apps.automation" and installed[-5] == "apps.instructions" and installed[-7] == "apps.tasks" and installed[-6] == "apps.groups"
+    assert installed[-1] == "apps.collabs" and installed[-2] == "apps.documents" and installed[-3] == "apps.disk" and installed[-4] == "apps.calendar" and installed[-5] == "apps.automation" and installed[-6] == "apps.instructions" and installed[-8] == "apps.tasks" and installed[-7] == "apps.groups"
 
     path = support.BACKEND_DIR / "config" / "urls.py"
     source = path.read_text(encoding="utf-8")
@@ -298,7 +298,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
     support_tasks.make_task("Задача прежнего поведения", author=person, assignee=person)
 
     full_menu = permissions.menu_for(admin)
-    assert len(full_menu) == 35, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
+    assert len(full_menu) == 36, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
     assert "tasks" in [provider.key for func in extensions.registered("search_providers") for provider in func()]
 
     with _without_tasks():
@@ -307,7 +307,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
         purposes = [purpose.purpose for func in _own("file_purposes") for purpose in func()]
         sections = [section for func in _own("card_sections") for section in func(person, person)]
 
-    assert len(menu) == 31, f"пунктов меню без задач: {len(menu)}"
+    assert len(menu) == 32, f"пунктов меню без задач: {len(menu)}"
     assert [item for item in full_menu
             if item["url"] not in ("/tasks/", "/settings/tasks/", "/instructions/",
                                     "/settings/instructions/")] == menu

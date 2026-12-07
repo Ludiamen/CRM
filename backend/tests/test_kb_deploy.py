@@ -116,9 +116,9 @@ def test_knowledge_and_search_are_in_installed_apps_after_notify():
     from django.conf import settings
     from tests.support_feed import APPS_TAIL
 
-    assert list(settings.INSTALLED_APPS)[-14:] == APPS_TAIL + ["apps.automation", "apps.calendar", "apps.disk", "apps.documents"] == [
+    assert list(settings.INSTALLED_APPS)[-15:] == APPS_TAIL + ["apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs"] == [
         "apps.servicedesk", "apps.notify", "apps.knowledge", "apps.lists", "apps.search", "apps.feed", "apps.messenger", "apps.tasks",
-        "apps.groups", "apps.instructions", "apps.automation", "apps.calendar", "apps.disk", "apps.documents"]
+        "apps.groups", "apps.instructions", "apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs"]
     assert apps.get_app_config("knowledge").label == "knowledge"
     assert apps.get_app_config("search").label == "search"
     assert apps.get_app_config("knowledge").verbose_name == "База знаний"

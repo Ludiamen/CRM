@@ -45,7 +45,7 @@
       {% for entry in time_entries %}
         <tr data-time-entry="{{ entry.pk }}" data-source="{{ entry.source }}" data-time-minutes="{{ entry.minutes }}">
           <td>{{ entry.work_date|date:"d.m.Y" }}</td>
-          <td data-time-author>{{ entry.user.full_name }}</td>
+          <td data-time-author>{{ entry.user.display_name }}</td>
           <td>
             {% if entry.user_id == time_viewer_id %}
               <form method="post" action="{% url 'tasks:time_entry' entry.pk %}" class="d-flex gap-1" data-form="time-edit">

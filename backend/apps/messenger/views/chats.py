@@ -26,7 +26,7 @@ from django.http import Http404
 from django.shortcuts import redirect
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.core.services import permissions
 from apps.core.views.common import is_fragment, render_page
 from apps.messenger.models import Bot, Chat
@@ -298,7 +298,7 @@ def people(request):
 def _people_rows(query: str) -> list[dict]:
     """До 20 сотрудников по ФИО одним запросом и активные боты по имени; подразделения — `org.services.structure`."""
     folded = query.lower().replace("ё", "е")
-    found = (User.objects.exclude(state__in=HIDDEN_STATES)
+    found = (User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state__in=HIDDEN_STATES)
              .annotate(_folded_name=_fold("full_name"))
              .filter(_folded_name__contains=folded)
              .order_by("_folded_name", "pk")[:PEOPLE_LIMIT])

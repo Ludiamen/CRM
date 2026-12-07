@@ -10,7 +10,7 @@ from django.db import connection
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core.models import Comment, User
+from apps.core.models import Comment, User, UserKind
 from apps.feed.models import EventAnswer, FeedFile, Post, ReadMark, Recipient
 from apps.feed.services import recipients, visibility
 
@@ -226,7 +226,8 @@ def _audiences(posts, recipient_rows):
     to_all_posts = [post for post in posts if post.to_all]
     eligible_all = set()
     if to_all_posts:
-        eligible_all = set(User.objects.filter(state__in=("active", "invited")).values_list("pk", flat=True))
+        eligible_all = set(User.objects.filter(state__in=("active", "invited"), kind=UserKind.EMPLOYEE)
+                           .values_list("pk", flat=True))
 
     non_to_all_user_ids = set()
     non_to_all_unit_ids = set()

@@ -186,8 +186,8 @@ def test_tasks_imports_only_public_core_org_and_notify_services():
 
 
 def test_models_link_only_to_core_and_tasks():
-    """FR-643: у моделей `tasks` есть все восемь моделей плана; каждая связь ведёт только в `core` или `tasks` —
-    моделей `org`/`notify` в связях нет (подразделения и уведомления — через публичные службы)."""
+    """FR-643: у моделей `tasks` есть все восемь моделей плана; каждая связь ведёт только в `core`, `tasks`, `groups`
+    или `collabs` — моделей `org`/`notify` в связях нет (подразделения и уведомления — через публичные службы)."""
     from django.apps import apps as registry
 
     models = {model.__name__: model for model in registry.get_app_config("tasks").get_models()}
@@ -198,7 +198,7 @@ def test_models_link_only_to_core_and_tasks():
             if field.is_relation and not field.auto_created:
                 seen += 1
                 label = field.related_model._meta.app_label
-                assert label in ("core", "tasks", "groups"), f"{name}.{field.name} ведёт в приложение {label}"
+                assert label in ("core", "tasks", "groups", "collabs"), f"{name}.{field.name} ведёт в приложение {label}"
     assert seen > 0, "у моделей tasks нет ни одной связи"
 
 

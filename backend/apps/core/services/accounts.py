@@ -14,7 +14,7 @@ from django.db.models.functions import Lower, Replace
 from django.utils import timezone
 
 from apps.core import events
-from apps.core.models import BackupCodeDevice, EncryptedTOTPDevice, KnownDevice, Role, User, UserState
+from apps.core.models import BackupCodeDevice, EncryptedTOTPDevice, KnownDevice, Role, User, UserKind, UserState
 from apps.integrations.mail import services as mail
 
 from . import audit, backup_codes, links, lockout, permissions, roles, sessions, totp
@@ -67,8 +67,8 @@ def _refuse_dismissed(user: User) -> None:
 
 
 def pickable(query: str = ""):
-    """Записи для выбора людей: приглашённые, активные, заблокированные; уволенных нет (FR-127)."""
-    qs = User.objects.exclude(state=UserState.DISMISSED)
+    """Записи для выбора людей: приглашённые, активные, заблокированные; уволенных и гостей нет (FR-127, FR-1189)."""
+    qs = User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state=UserState.DISMISSED)
     needle = (query or "").strip()
     if needle:
         needle = needle.replace("ё", "е").replace("Ё", "Е")
@@ -96,7 +96,7 @@ def directory_staff(*, apply_preset=None, role_id=None, query: str | None = None
     `extra_search` — условие `Q` расширения, которое соединяется ИЛИ с шестью полями ядра. Каждое поле сравнивается
     как `translate(lower(поле), 'ё', 'е')` с приведённой строкой; значение передаётся параметром запроса.
     """
-    qs = User.objects.select_related("photo")
+    qs = User.objects.filter(kind=UserKind.EMPLOYEE).select_related("photo")
     if apply_preset is not None:
         qs = apply_preset(qs)
     if role_id not in (None, ""):

@@ -22,7 +22,7 @@ from django.db import IntegrityError, connection, transaction
 from django.http import Http404
 from django.utils import timezone
 
-from apps.core.models import StoredFile, User, UserState
+from apps.core.models import StoredFile, User, UserKind, UserState
 from apps.core.services import audit
 from apps.core.services import files as core_files
 from apps.core.services import text as core_text
@@ -57,6 +57,8 @@ def personal(user, peer) -> Chat:
     уникальности при гонке перехватывается, и строка читается заново. С уволенным диалог не создаётся.
     """
     if getattr(peer, "state", None) == UserState.DISMISSED:
+        raise MessengerError("dismissed", field="user")
+    if getattr(peer, "kind", None) != UserKind.EMPLOYEE or getattr(user, "kind", None) != UserKind.EMPLOYEE:
         raise MessengerError("dismissed", field="user")
 
     low, high = sorted((user.pk, peer.pk))
@@ -97,7 +99,7 @@ def create_group(creator, title: str, members=()) -> Chat:
     people = list(User.objects.filter(pk__in=wanted))
     if len(people) != len(wanted):
         raise MessengerError("no_members", field="members")
-    if any(person.state in NON_PARTICIPANT_STATES for person in people):
+    if any(person.state in NON_PARTICIPANT_STATES or person.kind != UserKind.EMPLOYEE for person in people):
         raise MessengerError("dismissed", field="members")
     others = [person for person in people if person.pk != creator.pk]
     if not others:
@@ -170,7 +172,7 @@ def add_members(chat, actor, member_ids) -> None:
     people = list(User.objects.filter(pk__in=wanted))
     if len(people) != len(wanted):
         raise MessengerError("no_members", field="members")
-    if any(person.state in NON_PARTICIPANT_STATES for person in people):
+    if any(person.state in NON_PARTICIPANT_STATES or person.kind != UserKind.EMPLOYEE for person in people):
         raise MessengerError("dismissed", field="members")
     now = timezone.now()
     for person in people:
@@ -280,6 +282,9 @@ def rows(user, q: str = "") -> list[Row]:
     """
     user_id = getattr(user, "pk", None)
     if user_id is None or getattr(user, "state", None) in HIDDEN_STATES:
+        return []
+    if getattr(user, "kind", None) == UserKind.GUEST:
+        # Гость работает только на странице своей коллабы, список чатов ему не нужен (FR-1192).
         return []
 
     query = (q or "").strip()

@@ -7,7 +7,7 @@ from django.db.models.functions import Lower, Replace
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.core.models.accounts import UserState
 
 
@@ -30,7 +30,7 @@ def pick(request):
             from apps.org.services import structure as org_structure
 
             units_by_id = {unit.id: unit for unit in org_structure.all_units()}
-        employees = User.objects.annotate(_folded_name=_fold_name("full_name"))
+        employees = User.objects.filter(kind=UserKind.EMPLOYEE).annotate(_folded_name=_fold_name("full_name"))
         if scope in {"to", "mention"}:
             employees = employees.exclude(state__in=[UserState.BLOCKED, UserState.DISMISSED])
         employees = employees.filter(_folded_name__contains=folded_query).order_by("_folded_name", "pk")

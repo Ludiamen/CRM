@@ -22,7 +22,7 @@
 
   <dl class="row">
     <dt class="col-sm-3">Размер</dt><dd class="col-sm-9">{{ file.size|filesizeformat }}</dd>
-    <dt class="col-sm-3">Автор</dt><dd class="col-sm-9">{{ file.created_by.full_name }}</dd>
+    <dt class="col-sm-3">Автор</dt><dd class="col-sm-9">{{ file.created_by.display_name }}</dd>
     <dt class="col-sm-3">Изменён</dt><dd class="col-sm-9">{{ file.updated_at|date:"d.m.Y H:i" }}</dd>
     <dt class="col-sm-3">Состояние</dt>
     <dd class="col-sm-9">{% if file.current_version %}Готов{% else %}Проверяется антивирусом{% endif %}</dd>
@@ -47,7 +47,7 @@
         <tr data-version="{{ version.number }}" data-state="{{ version.state }}">
           <td>{{ version.number }}{% if version.pk == file.current_version_id %} <span class="badge text-bg-success">текущая</span>{% endif %}</td>
           <td>{{ version.created_at|date:"d.m.Y H:i" }}</td>
-          <td>{{ version.uploaded_by.full_name }}</td>
+          <td>{{ version.uploaded_by.display_name }}</td>
           <td>{{ version.get_state_display }}</td>
           <td class="text-end">
             {% if version.state == "active" %}

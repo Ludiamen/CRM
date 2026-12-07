@@ -9,6 +9,7 @@ import datetime
 from django.db.models import BooleanField, Case, F, IntegerField, OuterRef, Q, Subquery, Sum, Value, When
 from django.db.models.functions import Coalesce
 
+from apps.core.models import UserKind
 from apps.core.widgets import moscow_today
 from apps.org.services import structure
 from apps.tasks.models import Task, TimeEntry
@@ -22,8 +23,11 @@ PER_PAGE = (20, 50)
 
 def _visible(viewer) -> Q:
     """Условие видимости задач зрителем (без удалённых — отдельно)."""
+    if getattr(viewer, "kind", None) == UserKind.GUEST:
+        return Q(collab__members__user=viewer, collab__deleted_at__isnull=True)
     managed = structure.subtree_member_ids(access.managed_units(viewer))
     condition = Q(author=viewer) | Q(assignee=viewer) | Q(members__user=viewer)
+    condition |= Q(collab__members__user=viewer, collab__deleted_at__isnull=True)
     if managed:
         ids = sorted(managed)
         condition |= Q(author_id__in=ids) | Q(assignee_id__in=ids)

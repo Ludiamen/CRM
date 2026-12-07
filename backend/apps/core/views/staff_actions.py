@@ -8,7 +8,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.core.models import Role, User, UserState
+from apps.core.models import Role, User, UserKind, UserState
 from apps.core.services import accounts, roles
 from apps.core.services.permissions import require_permission
 
@@ -72,7 +72,7 @@ def staff_new(request):
 @require_permission("accounts.manage")
 @require_POST
 def staff_edit(request, user_id: int):
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if (refused := _read_only(request, target)) is not None:
         return refused
     from apps.core.services import custom_fields
@@ -98,7 +98,7 @@ def staff_edit(request, user_id: int):
 @require_permission("accounts.manage")
 @require_POST
 def staff_roles(request, user_id: int):
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if (refused := _read_only(request, target)) is not None:
         return refused
     try:
@@ -113,7 +113,7 @@ def staff_roles(request, user_id: int):
 @require_permission("accounts.manage")
 @require_POST
 def staff_block(request, user_id: int):
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if (refused := _read_only(request, target)) is not None:
         return refused
     try:
@@ -128,7 +128,7 @@ def staff_block(request, user_id: int):
 @require_permission("accounts.manage")
 @require_POST
 def staff_unblock(request, user_id: int):
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if (refused := _read_only(request, target)) is not None:
         return refused
     accounts.unblock(target, actor=request.user, ip=request.client_ip)
@@ -139,7 +139,7 @@ def staff_unblock(request, user_id: int):
 @require_permission("accounts.manage")
 @require_POST
 def staff_invite(request, user_id: int):
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if (refused := _read_only(request, target)) is not None:
         return refused
     try:
@@ -154,7 +154,7 @@ def staff_invite(request, user_id: int):
 @require_permission("accounts.manage")
 @require_POST
 def staff_unlock(request, user_id: int):
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if accounts.unlock_login(target, actor=request.user, ip=request.client_ip):
         flash(request, "Блокировка входа снята.")
     else:
@@ -165,7 +165,7 @@ def staff_unlock(request, user_id: int):
 @require_permission("accounts.reset_2fa")
 @require_POST
 def staff_reset_2fa(request, user_id: int):
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if (refused := _read_only(request, target)) is not None:
         return refused
     try:

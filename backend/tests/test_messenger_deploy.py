@@ -274,10 +274,10 @@ def test_messenger_is_in_installed_apps_tail():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert tuple(installed[-14:]) == tuple(APPS_TAIL) + ("apps.automation", "apps.calendar", "apps.disk", "apps.documents"), f"хвост INSTALLED_APPS: {installed[-12:]}"
-    assert (installed[-9] == "apps.feed" and installed[-8] == APP and installed[-7] == "apps.tasks"
-            and installed[-6] == "apps.groups" and installed[-5] == "apps.instructions" and installed[-4] == "apps.automation" and installed[-3] == "apps.calendar" and installed[-2] == "apps.disk" and installed[-1] == "apps.documents")
-    assert len(installed) == installed.index("apps.messenger") + 8, "после apps.messenger tasks, instructions, automation и calendar"
+    assert tuple(installed[-15:]) == tuple(APPS_TAIL) + ("apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs"), f"хвост INSTALLED_APPS: {installed[-13:]}"
+    assert (installed[-10] == "apps.feed" and installed[-9] == APP and installed[-8] == "apps.tasks"
+            and installed[-7] == "apps.groups" and installed[-6] == "apps.instructions" and installed[-5] == "apps.automation" and installed[-4] == "apps.calendar" and installed[-3] == "apps.disk" and installed[-2] == "apps.documents" and installed[-1] == "apps.collabs")
+    assert len(installed) == installed.index("apps.messenger") + 9, "после apps.messenger tasks, instructions, automation, calendar, disk, documents, collabs"
     config = apps.get_app_config("messenger")
     assert type(config).__name__ == "MessengerConfig"
     assert config.label == "messenger"
@@ -505,7 +505,7 @@ def test_admin_menu_has_16_items_with_messenger_second_and_settings_order_64():
     admin, _chat = _messenger_session()
     items = permissions.menu_for(admin.user)
     titles = [item["title"] for item in items]
-    assert len(items) == 35, f"пунктов меню у администратора: {len(items)} — {titles}"
+    assert len(items) == 36, f"пунктов меню у администратора: {len(items)} — {titles}"
     assert titles[:3] == ["Лента", "Мессенджер", "Задачи"], f"первые пункты: {titles[:3]}"
     by_url = {item["url"]: item for item in items}
     assert by_url["/messenger/"]["order"] == 1

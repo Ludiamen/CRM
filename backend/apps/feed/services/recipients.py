@@ -2,7 +2,7 @@
 from typing import NamedTuple
 
 from django.apps import apps
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.feed.models import Recipient
 from apps.feed.services.errors import FeedError
 
@@ -82,7 +82,7 @@ def parse(viewer, values, *, saved=None) -> Targets:
             raise FeedError("recipient_invalid", "to")
 
     if new_users:
-        found = set(User.objects.exclude(state__in=("blocked", "dismissed"))
+        found = set(User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state__in=("blocked", "dismissed"))
                     .filter(pk__in=new_users).values_list("pk", flat=True))
         if found != new_users:
             raise FeedError("recipient_invalid", "to")

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q, Sum
 from django.utils import timezone
 
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.core.services import roles
 from apps.core.services.audit_search import FORMULA_START
 from apps.core.widgets import MOSCOW, moscow_today, parse_date
@@ -93,7 +93,7 @@ def period_from_params(params, now=None) -> ReportPeriod:
 
 def scope_users(viewer):
     """Действующие сотрудники области отчёта: сам, управляемые узлы или все для администратора."""
-    active = User.objects.filter(state=UserState.ACTIVE)
+    active = User.objects.filter(state=UserState.ACTIVE, kind=UserKind.EMPLOYEE)
     if roles.is_active_admin(viewer):
         return active
     managed = structure.managed_units(viewer)

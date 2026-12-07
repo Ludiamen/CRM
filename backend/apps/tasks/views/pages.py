@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.core.services import permissions
 from apps.core.views.common import is_fragment, render_page
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.core.widgets import moscow_today
 from apps.tasks.models import Task, TaskCategory
 from apps.tasks.services import access, boards, list as task_list, plan
@@ -100,7 +100,7 @@ def card_context(request, task, custom_errors: dict | None = None):
         "comments": task.comments.select_related("author").order_by("created_at", "pk"),
         "reminders": reminders_of(task),
         "can_edit": can_edit,
-        "people": User.objects.exclude(state="dismissed").order_by("full_name", "pk"),
+        "people": User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state="dismissed").order_by("full_name", "pk"),
         "can_mark_checklist": can_edit or viewer.pk == task.assignee_id,
         "checklists": task.checklists.order_by("pk").prefetch_related("items"),
         "parent_task": parent,
@@ -189,7 +189,7 @@ def new_page(request):
     posted = seed or {"group": request.GET.get("group", "")}
     context = {
         "assignee": posted.get("assignee") or request.user,
-        "people": User.objects.exclude(state="dismissed").order_by("full_name", "pk"),
+        "people": User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": TaskCategory.objects.order_by("position", "pk"),
         "today": moscow_today().isoformat(),
         "workgroups": _workgroups(request.user),

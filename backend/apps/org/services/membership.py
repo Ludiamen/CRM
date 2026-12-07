@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from django.db import transaction
 
 from apps.core import events
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.core.services import audit
 from apps.core.services.permissions import forget_users
 from apps.org.models import Membership, Unit
@@ -46,6 +46,11 @@ def _dismissed(users) -> bool:
     return User.objects.filter(pk__in=[u.pk for u in users], state="dismissed").exists()
 
 
+def _guests(users) -> bool:
+    """Есть ли среди выбранных внешний гость: в структуру и отметки узлов он не входит (FR-1189)."""
+    return User.objects.filter(pk__in=[u.pk for u in users]).exclude(kind=UserKind.EMPLOYEE).exists()
+
+
 def _record_removed(user, member: Membership, reason: str, actor, ip) -> None:
     audit.record(
         "membership.removed", actor=actor, object_type="user", object_id=user.pk, ip=ip,
@@ -78,6 +83,8 @@ def add_members(unit, users, *, mode=None, actor, ip=None) -> AddResult:
             raise OrgError("bad_mode", "Для отдела нужно выбрать режим: перевести или добавить как совместителя.")
         if _dismissed(users):
             raise OrgError("dismissed_user", "Уволенного сотрудника нельзя добавить в узел: никто из набора не добавлен.")
+        if _guests(users):
+            raise OrgError("guest_forbidden", "Гостя коллабы нельзя добавить в структуру: никто из набора не добавлен.")
         result = AddResult()
         for user in users:
             if Membership.objects.filter(user=user, unit=unit).exists():
@@ -167,6 +174,8 @@ def set_marks(unit, *, heads=None, deputies=None, actor, ip=None) -> None:
         asked = [*(new[head] or []), *(new[deputy] or [])]
         if _dismissed(asked):
             raise OrgError("dismissed_user", "Уволенному сотруднику нельзя поставить отметку.")
+        if _guests(asked):
+            raise OrgError("guest_forbidden", "Гостю коллабы нельзя поставить отметку узла.")
         member_ids = set(Membership.objects.filter(unit=unit, user__in=[u.pk for u in asked]).values_list("user_id", flat=True))
         if any(u.pk not in member_ids for u in asked):
             raise OrgError("not_member", "Руководителем и заместителем может быть только участник узла.")

@@ -187,10 +187,10 @@ def group_edit(request, group_id):
 
 
 def _target(request):
-    from apps.core.models import User
+    from apps.core.models import User, UserKind
 
     try:
-        return User.objects.filter(pk=int(request.POST.get("user", ""))).first()
+        return User.objects.filter(pk=int(request.POST.get("user", "")), kind=UserKind.EMPLOYEE).first()
     except (TypeError, ValueError):
         return None
 

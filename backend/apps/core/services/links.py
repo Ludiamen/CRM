@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core.models import LinkPurpose, OneTimeLink, UserState
+from apps.core.models import LinkPurpose, OneTimeLink, UserKind, UserState
 from apps.integrations.mail import services as mail
 
 from . import audit, crypto, valkey
@@ -64,6 +64,8 @@ def exchange(code: str, purpose: str) -> OneTimeLink | None:
         return None
     wanted = UserState.INVITED if purpose == LinkPurpose.ACTIVATION else UserState.ACTIVE
     if link.user.state != wanted:
+        return None
+    if purpose == LinkPurpose.RESET and link.user.kind != UserKind.EMPLOYEE:
         return None
     return link
 
@@ -133,7 +135,7 @@ def request_password_reset(email: str, *, ip: str) -> None:
         return
     user = User.objects.filter(email__iexact=email).first()
     audit.record("password.reset_requested", object_type="user", object_id=user.pk if user else "", ip=ip)
-    if user is None or user.state != UserState.ACTIVE:
+    if user is None or user.kind != UserKind.EMPLOYEE or user.state != UserState.ACTIVE:
         return
     link, code = issue(user, LinkPurpose.RESET)
     mail.send("password_reset", user.email, {"link": url_for(LinkPurpose.RESET, code), "full_name": user.full_name,

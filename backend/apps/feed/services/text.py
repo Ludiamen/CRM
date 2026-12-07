@@ -57,9 +57,10 @@ def snippet(text: str, limit: int, people: dict[int, str] | None = None) -> str:
             ids = list(dict.fromkeys(int(match.group(1)) for match in _MARKER.finditer(cleaned)))
             known = {}
             if ids:
-                from apps.core.models import User, UserState
+                from apps.core.models import User, UserKind, UserState
 
-                known = dict(User.objects.filter(pk__in=ids, state=UserState.ACTIVE).values_list("pk", "full_name"))
+                known = dict(User.objects.filter(pk__in=ids, state=UserState.ACTIVE, kind=UserKind.EMPLOYEE)
+                             .values_list("pk", "full_name"))
 
         def replace(match):
             name = _mention_name(int(match.group(1)), known)

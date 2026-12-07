@@ -3,7 +3,7 @@
 from typing import NamedTuple
 
 from apps.core.extensions import Draft
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.feed.models import Post
 
 # Приоритет плана (FR-630): «Нравится» — отдельное действие без конкуренции, в порядок не входит.
@@ -35,7 +35,7 @@ def _active_ids(ids: frozenset[int]) -> frozenset[int]:
     if not ids:
         return frozenset()
     return frozenset(
-        User.objects.filter(pk__in=ids, state=UserState.ACTIVE)
+        User.objects.filter(pk__in=ids, state=UserState.ACTIVE, kind=UserKind.EMPLOYEE)
         .values_list("pk", flat=True)
     )
 

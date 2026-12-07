@@ -21,9 +21,9 @@ BOT = re.compile(r"@\[b([1-9]\d{0,8})\]")
 
 def _name(marker_number: int) -> str | None:
     """ФИО действующего сотрудника для маркера; нет строки — `None` (маркер останется текстом)."""
-    from apps.core.models import User, UserState
+    from apps.core.models import User, UserKind, UserState
 
-    name = (User.objects.filter(pk=marker_number, state=UserState.ACTIVE)
+    name = (User.objects.filter(pk=marker_number, state=UserState.ACTIVE, kind=UserKind.EMPLOYEE)
             .values_list("full_name", flat=True).first())
     return core_text.clean(str(name)) if name else None
 

@@ -7,7 +7,7 @@ from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.core.services import permissions
 from apps.core.views.common import render_page
 from apps.core.widgets import parse_date
@@ -44,7 +44,7 @@ def _context(request, template, error=None, posted=None):
         "runs": runs,
         "error": error,
         "posted": posted if posted is not None else {},
-        "people": User.objects.exclude(state="dismissed").order_by("full_name", "pk"),
+        "people": User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": TaskCategory.objects.order_by("position", "pk"),
         "groups": group_access.visible_groups(request.user).filter(
             members__user=request.user, archived_at__isnull=True).order_by("title", "pk"),

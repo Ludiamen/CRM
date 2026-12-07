@@ -45,6 +45,8 @@ class Task(models.Model):
     source_id = models.PositiveIntegerField("номер источника", null=True, blank=True)
     group = models.ForeignKey("groups.Group", on_delete=models.SET_NULL, null=True, blank=True,
                               related_name="tasks")
+    collab = models.ForeignKey("collabs.Collab", on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="tasks")
     planned_minutes = models.PositiveIntegerField("плановые трудозатраты, минут", null=True, blank=True)
     tracking_enabled = models.BooleanField("учитывать время", default=True)
     parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True,
@@ -61,6 +63,7 @@ class Task(models.Model):
             models.Index(fields=["deleted_at"], name="tasks_task_deleted_at"),
             models.Index(fields=["ticket_number", "deleted_at"], name="tasks_task_ticket_number"),
             models.Index(fields=["group", "status"], name="tasks_task_group_status"),
+            models.Index(fields=["collab", "status"], name="tasks_task_collab_status"),
         ]
         constraints = [
             models.CheckConstraint(condition=Q(ticket_number__isnull=True) | Q(ticket_number__gt=0),
@@ -73,6 +76,9 @@ class Task(models.Model):
                 condition=Q(source_type="", source_id__isnull=True)
                 | (Q(source_type__in=TASK_SOURCE_TYPES) & Q(source_id__isnull=False) & Q(source_id__gt=0)),
                 name="tasks_source_pair_chk"),
+            models.CheckConstraint(
+                condition=Q(group__isnull=True) | Q(collab__isnull=True),
+                name="tasks_task_scope_chk"),
         ]
 
     def __str__(self):

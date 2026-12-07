@@ -10,6 +10,7 @@ import datetime
 
 from django.utils import timezone
 
+from apps.core.models import UserKind
 from apps.core.services import audit
 from apps.notify.services import dispatch, quiet
 from apps.org.services import calendar
@@ -69,7 +70,7 @@ def _recipients(task) -> list:
     people = {task.assignee_id: task.assignee}
     for row in task.members.filter(role=TaskMember.Role.COEXECUTOR).select_related("user"):
         people[row.user_id] = row.user
-    return list(people.values())
+    return [person for person in people.values() if getattr(person, "kind", None) == UserKind.EMPLOYEE]
 
 
 def _shift(user, moment: datetime.datetime) -> datetime.datetime | None:
@@ -102,6 +103,8 @@ def plan(task) -> list[TaskReminder]:
 
 def set_manual(actor, task, *, days=None, on=None) -> TaskReminder:
     """Поставить ручное напоминание себе: «за N рабочих дней» или «на дату»."""
+    if getattr(actor, "kind", None) != UserKind.EMPLOYEE:
+        raise TasksError("reminder_forbidden_other", "reminder")
     if actor.pk != task.assignee_id and not TaskMember.objects.filter(task=task, user=actor).exists():
         raise TasksError("reminder_forbidden_other", "reminder")
     if days not in (None, ""):
@@ -158,7 +161,7 @@ def due(now=None) -> list[TaskReminder]:
     now = now or timezone.now()
     from django.db.models import Q
 
-    return list(TaskReminder.objects.filter(state=TaskReminder.State.PENDING)
+    return list(TaskReminder.objects.filter(state=TaskReminder.State.PENDING, user__kind=UserKind.EMPLOYEE)
                 .filter(Q(postponed_to__lte=now) | Q(postponed_to__isnull=True, moment__lte=now))
                 .select_related("task", "user").order_by("moment", "pk")[:1000])
 

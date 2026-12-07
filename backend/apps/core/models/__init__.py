@@ -1,5 +1,5 @@
 """Модели ядра (PLAN-001, «Модель данных»)."""
-from .accounts import Permission, Role, User, UserState
+from .accounts import Permission, Role, User, UserKind, UserState
 from .audit import AuditEvent, LoginAttempt, LoginResult, UserSession
 from .comment import Comment
 from .files import StoredFile
@@ -12,5 +12,5 @@ __all__ = [
     "AuditEvent", "BackupCode", "BackupCodeDevice", "Comment", "CustomField", "CustomFieldValue",
     "EncryptedTOTPDevice", "Favorite", "IPRule", "KnownDevice", "LinkPurpose", "LoginAttempt", "LoginResult",
     "MenuSetting", "OneTimeLink", "PasswordHistory", "Permission", "PortalModule", "PortalSettings", "QueryStat",
-    "Role", "SecuritySettings", "StoredFile", "User", "UserSession", "UserState",
+    "Role", "SecuritySettings", "StoredFile", "User", "UserKind", "UserSession", "UserState",
 ]

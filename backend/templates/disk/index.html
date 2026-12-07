@@ -48,7 +48,7 @@
       {% for item in folders %}
       <li class="list-group-item d-flex flex-wrap gap-2 align-items-center" data-folder-id="{{ item.pk }}">
         <a href="{% url 'disk:folder' item.pk %}">{{ item.name }}</a>
-        <span class="text-muted small">{{ item.created_by.full_name }}</span>
+        <span class="text-muted small">{{ item.created_by.display_name }}</span>
         {% if can_write %}
         <form method="post" action="{% url 'disk:folder_link' item.pk %}" class="ms-auto">
           {% csrf_token %}<input type="hidden" name="folder" value="{{ item.pk }}"><input type="hidden" name="next" value="{{ request.path }}">
@@ -76,7 +76,7 @@
               {% if not item.current_version %}<span class="badge text-bg-secondary">проверяется</span>{% endif %}
             </td>
             <td>{{ item.size|filesizeformat }}</td>
-            <td>{{ item.created_by.full_name }}</td>
+            <td>{{ item.created_by.display_name }}</td>
             <td>{{ item.updated_at|date:"d.m.Y H:i" }}</td>
             <td class="text-end">
               {% if item.current_version %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'disk:download' item.pk %}">Скачать</a>{% endif %}

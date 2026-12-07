@@ -11,7 +11,7 @@
       <button type="submit" class="btn btn-sm btn-link" data-task-favorite>В избранное</button>
     </form>
   </header>
-  <p class="text-muted mt-2 mb-2">Постановщик: {{ task.author.full_name }} · Исполнитель: <span data-task-assignee>{{ task.assignee.full_name }}</span> · Срок: <span data-deadline="{{ task.deadline|date:'Y-m-d' }}">{{ task.deadline|date:"d.m.Y"|default:"без срока" }}</span></p>
+  <p class="text-muted mt-2 mb-2">Постановщик: {{ task.author.display_name }} · Исполнитель: <span data-task-assignee>{{ task.assignee.display_name }}</span> · Срок: <span data-deadline="{{ task.deadline|date:'Y-m-d' }}">{{ task.deadline|date:"d.m.Y"|default:"без срока" }}</span></p>
   {% if ticket %}<section data-task-ticket><h2 class="h6">Заявка</h2><a data-task-link href="{{ ticket.url }}">№{{ ticket.number }} — {{ ticket.subject }}</a> <span>{{ ticket.status }}</span></section>{% endif %}
   {% include "tasks/_source.html" %}
   {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
@@ -136,7 +136,7 @@
       <li{% if item.kind == "comment" %} data-comment-id="{{ item.comment.pk }}"{% endif %}>
         {% if item.kind == "event" %}<span class="text-muted">{% if item.event.action == "tasks.created" %}Создал задачу{% else %}{{ item.event.action }}{% endif %}: {{ item.event.at|date:"d.m.Y H:i" }}</span>
         {% else %}{% if item.comment.deleted_at %}<span class="text-muted">Комментарий удалён</span>
-        {% else %}<strong>{{ item.comment.author.full_name }}</strong> {{ item.comment.text }}{% if item.comment.edited_at %} <span data-comment-edited>изменено</span>{% endif %}
+        {% else %}<strong>{{ item.comment.author.display_name }}</strong> {{ item.comment.text }}{% if item.comment.edited_at %} <span data-comment-edited>изменено</span>{% endif %}
         {% for entry in item.comment.files.all %}<a href="/tasks/files/{{ entry.pk }}/">{{ entry.name }}</a> {% endfor %}{% endif %}{% endif %}
       </li>
       {% endfor %}

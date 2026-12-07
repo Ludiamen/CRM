@@ -8,7 +8,7 @@
 from django.db import transaction
 
 from apps.core import extensions
-from apps.core.models import Permission, Role, User, UserState
+from apps.core.models import Permission, Role, User, UserKind, UserState
 
 from . import audit
 
@@ -121,6 +121,8 @@ def delete_role(role: Role, *, actor, ip=None) -> None:
 
 def set_user_roles(user: User, roles, *, actor, ip=None) -> None:
     """Заменяет роли сотрудника; снять роль администратора с последнего администратора нельзя."""
+    if user.kind != UserKind.EMPLOYEE:
+        raise RoleError("Гостю коллабы роли портала не назначаются.")
     if user.state == UserState.DISMISSED:
         raise RoleError("Запись уволена: роли не меняются.")
     new_ids = {role.pk if isinstance(role, Role) else int(role) for role in roles}

@@ -91,7 +91,7 @@ def test_settings_tail_and_instructions_urls_are_guarded():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.documents" and installed[-2] == "apps.disk" and installed[-3] == "apps.calendar" and installed[-4] == "apps.automation" and installed[-5] == APP and installed[-6] == "apps.groups" and installed[-7] == "apps.tasks"
+    assert installed[-1] == "apps.collabs" and installed[-2] == "apps.documents" and installed[-3] == "apps.disk" and installed[-4] == "apps.calendar" and installed[-5] == "apps.automation" and installed[-6] == APP and installed[-7] == "apps.groups" and installed[-8] == "apps.tasks"
 
     path = support.BACKEND_DIR / "config" / "urls.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))

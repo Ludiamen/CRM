@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "apps.calendar",
     "apps.disk",
     "apps.documents",
+    "apps.collabs",
 ]
 # Встроенной админки Django нет: администрирование — свой раздел с проверкой
 # прав и журналом (PLAN-001, «Решения плана»).

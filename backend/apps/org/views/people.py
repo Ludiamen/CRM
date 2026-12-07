@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.core.services import accounts, roles
 from apps.core.services.permissions import require_permission
 from apps.core.views.common import flash, is_fragment, render_page
@@ -78,7 +78,7 @@ def _respond(request, context: dict, *, status: int = 200):
 @require_http_methods(["GET", "POST"])
 def dismiss(request, user_id: int):
     """`/structure/people/<user_id>/dismiss/` — диалог и увольнение; `next` — куда вернуться."""
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if request.method == "GET":
         if target.state == UserState.DISMISSED:
             return _respond(request, _dialog_context(target, rehire=False, next_url="", blocked=True,
@@ -97,7 +97,7 @@ def dismiss(request, user_id: int):
 @require_http_methods(["GET", "POST"])
 def rehire(request, user_id: int):
     """`/structure/people/<user_id>/rehire/` — диалог и возврат на работу."""
-    target = get_object_or_404(User, pk=user_id)
+    target = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     if request.method == "GET":
         if target.state != UserState.DISMISSED:
             return _respond(request, _dialog_context(target, rehire=True, next_url="", blocked=True,

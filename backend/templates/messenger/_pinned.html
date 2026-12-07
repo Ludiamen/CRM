@@ -2,7 +2,7 @@
 <div class="messenger-pinned alert alert-secondary" data-pinned-message>
   <a href="#m{{ pinned.message_id }}" class="messenger-pinned-link">
     <span class="messenger-pinned-label">Закреплено:</span>
-    <span class="messenger-pinned-author">{{ pinned.message.author.full_name }}</span>
+    <span class="messenger-pinned-author">{{ pinned.message.author.display_name }}</span>
     <span class="messenger-pinned-text">{{ pinned_text }}</span>
   </a>
   {% if chat %}<form method="post" action="/messenger/chats/{{ chat.pk }}/unpin-message/" class="d-inline">

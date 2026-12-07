@@ -2,7 +2,7 @@
 from django.db import transaction
 
 from apps.core.extensions import Draft
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.core.services import audit
 from apps.groups.models import Group, GroupInvite, GroupMember, GroupRequest
 from apps.groups.services import access
@@ -21,8 +21,8 @@ def _notify(code: str, user_id: int, text: str, group: Group) -> None:
 
 
 def _active(user) -> None:
-    state = User.objects.filter(pk=user.pk).values_list("state", flat=True).first() if user else None
-    if state != UserState.ACTIVE:
+    row = User.objects.filter(pk=user.pk).values_list("state", "kind").first() if user else None
+    if row != (UserState.ACTIVE, UserKind.EMPLOYEE):
         raise GroupError("group_user_inactive", "user", "Сотрудник неактивен")
 
 

@@ -9,6 +9,7 @@ import datetime
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core.models import UserKind
 from apps.core.services import audit
 from apps.core.widgets import moscow_today
 from apps.tasks.models import Task, TaskComment, TaskMember
@@ -66,6 +67,8 @@ def _members(task, users, *, assignee, observers=()) -> list[TaskMember]:
     result = []
     for user in list(users or ()) + list(observers or ()):
         _active(user, "member_dismissed", "members")
+        if getattr(user, "kind", None) != UserKind.EMPLOYEE:
+            raise TasksError("member_guest", "members")
         if user.pk == assignee.pk:
             raise TasksError("member_is_assignee", "members")
         if user.pk in seen:
@@ -148,6 +151,8 @@ def create(actor, *, title, description="", deadline=None, assignee, members=(),
         _allowed_assignee(actor, assignee, ticket_number=ticket_number,
                           assignee_authorized=assignee_authorized)
         _active(assignee, "assignee_dismissed", "assignee")
+        if getattr(assignee, "kind", None) != UserKind.EMPLOYEE:
+            raise TasksError("assignee_guest", "assignee")
     now = timezone.now()
     task = Task.objects.create(
         title=_clean_title(title), description=_clean_description(description),
@@ -245,6 +250,8 @@ def update(actor, task, **fields) -> Task:
     if "assignee" in changes:
         assignee = changes["assignee"]
         _active(assignee, "assignee_dismissed", "assignee")
+        if getattr(assignee, "kind", None) != UserKind.EMPLOYEE:
+            raise TasksError("assignee_guest", "assignee")
         if assignee.pk != task.assignee_id:
             _allowed_assignee(actor, assignee)
             before["assignee"], after["assignee"] = task.assignee.full_name, assignee.full_name

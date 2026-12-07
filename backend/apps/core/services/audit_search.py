@@ -12,7 +12,7 @@ from datetime import date, datetime, time, timedelta
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core.models import AuditEvent, User
+from apps.core.models import AuditEvent, User, UserKind
 from apps.core.services import audit_labels
 from apps.core.widgets import parse_date
 
@@ -166,7 +166,7 @@ def count(filters: Filters) -> int:
 
 def actors():
     """Кто может быть действующим лицом: для выпадающего списка фильтра."""
-    return User.objects.order_by("full_name", "pk").only("id", "full_name", "email")
+    return User.objects.filter(kind=UserKind.EMPLOYEE).order_by("full_name", "pk").only("id", "full_name", "email")
 
 
 def known_actions() -> list[tuple[str, str]]:
@@ -181,6 +181,8 @@ def _safe(value) -> str:
 def actor_text(event) -> str:
     if event.actor_id is None:
         return "система"
+    if getattr(event.actor, "kind", None) == "guest":
+        return "Гость"
     dismissed = " (уволен)" if event.actor.state == "dismissed" else ""
     return f"{event.actor.full_name}{dismissed} <{event.actor.email}>"
 

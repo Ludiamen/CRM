@@ -10,7 +10,7 @@ from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.core.services import accounts
 from apps.core.services.permissions import require_permission
 from apps.core.views.common import flash
@@ -92,7 +92,7 @@ def members_add(request, unit_id: int):
 def member_transfer(request, unit_id: int, user_id: int):
     """`/structure/<id>/members/<user_id>/transfer/` — перевести в другой узел того же вида."""
     unit = _unit(unit_id)
-    user = get_object_or_404(User, pk=user_id)
+    user = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     try:
         (target_id,) = _ids([request.POST.get("target")])
         target = Unit.objects.filter(pk=target_id).first()
@@ -115,7 +115,7 @@ def member_transfer(request, unit_id: int, user_id: int):
 def member_remove(request, unit_id: int, user_id: int):
     """`/structure/<id>/members/<user_id>/remove/` — удалить из узла."""
     unit = _unit(unit_id)
-    user = get_object_or_404(User, pk=user_id)
+    user = get_object_or_404(User, pk=user_id, kind=UserKind.EMPLOYEE)
     try:
         membership.remove_member(user, unit, actor=request.user, ip=request.client_ip)
     except OrgError as error:

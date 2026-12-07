@@ -197,7 +197,7 @@ def _week_start_value(value) -> date:
 
 def is_due(user, week_start, now=None) -> bool:
     """Обязан ли сотрудник сдать отчёт за неделю по FR-1066/FR-1067."""
-    from apps.core.models import User
+    from apps.core.models import User, UserKind
     from apps.org.models import Membership
 
     if not isinstance(user, User):
@@ -219,12 +219,12 @@ def is_due(user, week_start, now=None) -> bool:
 
 def due_user_ids(now=None) -> list[int]:
     """Номера сотрудников, которым нужно напомнить о последней завершённой неделе (без N+1)."""
-    from apps.core.models import User
+    from apps.core.models import User, UserKind
     from apps.org.models import Membership
 
     start = last_completed_week(now)
     cutoff = datetime.combine(start + timedelta(days=7), time(0), tzinfo=MOSCOW)
-    candidates = set(User.objects.filter(state="active", activated_at__lt=cutoff)
+    candidates = set(User.objects.filter(state="active", kind=UserKind.EMPLOYEE, activated_at__lt=cutoff)
                      .values_list("pk", flat=True))
     candidates &= set(Membership.objects.filter(user_id__in=candidates, created_at__lt=cutoff)
                       .values_list("user_id", flat=True).distinct())
@@ -299,11 +299,12 @@ def reopen(report, *, actor, version, now=None) -> WorkReport:
     return row
 
 def _active_candidates(week_start):
-    from apps.core.models import User
+    from apps.core.models import User, UserKind
     from apps.org.models import Membership
 
     cutoff = datetime.combine(week_start + timedelta(days=7), time(0), tzinfo=MOSCOW)
-    ids = set(User.objects.filter(state="active", activated_at__lt=cutoff).values_list("pk", flat=True))
+    ids = set(User.objects.filter(state="active", kind=UserKind.EMPLOYEE, activated_at__lt=cutoff)
+              .values_list("pk", flat=True))
     ids &= set(Membership.objects.filter(user_id__in=ids, created_at__lt=cutoff)
                .values_list("user_id", flat=True).distinct())
     return ids, cutoff
@@ -323,7 +324,7 @@ def subordinate_ids(actor) -> set[int]:
 
 def missing_for_week(actor, week_start=None):
     """Действующие сотрудники без отчёта за последнюю завершённую неделю (FR-1066)."""
-    from apps.core.models import User
+    from apps.core.models import User, UserKind
 
     week_start = week_start or last_completed_week()
     if week_start != last_completed_week() or not _current(actor):

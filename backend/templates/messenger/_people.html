@@ -4,7 +4,7 @@
   {% for row in rows %}
     {% if row.person %}
       <li data-person-id="{{ row.person.pk }}">
-        <span class="messenger-person-name">{{ row.person.full_name }}</span>
+        <span class="messenger-person-name">{{ row.person.display_name }}</span>
         {% if row.unit %}<span class="messenger-person-unit">{{ row.unit }}</span>{% endif %}
         <a href="/messenger/?to={{ row.person.pk }}">Написать</a>
       </li>

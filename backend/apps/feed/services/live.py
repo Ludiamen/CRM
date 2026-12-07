@@ -10,7 +10,7 @@ from django.apps import apps
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.core.services import files, permissions
 from apps.feed.services import mentions, text, unread, visibility
 
@@ -251,14 +251,14 @@ def _people_for_post(post, card) -> dict[int, str]:
         ids.update(mentions.extract(comment.text))
     if not ids:
         return {}
-    return dict(User.objects.filter(pk__in=ids, state="active").values_list("pk", "full_name"))
+    return dict(User.objects.filter(pk__in=ids, state="active", kind=UserKind.EMPLOYEE).values_list("pk", "full_name"))
 
 
 def _people_for_comment(comment) -> dict[int, str]:
     ids = set(mentions.extract(comment.text))
     if not ids:
         return {}
-    return dict(User.objects.filter(pk__in=ids, state="active").values_list("pk", "full_name"))
+    return dict(User.objects.filter(pk__in=ids, state="active", kind=UserKind.EMPLOYEE).values_list("pk", "full_name"))
 
 
 def _render_variant(post, action: str, comment_id: int | None, card, people: dict[int, str],

@@ -13,32 +13,38 @@ from apps.core.models._util import now
 
 
 class Disk(models.Model):
-    """Хранилище: личное, общее или группы."""
+    """Хранилище: личное, общее, группы или коллабы."""
 
     class Kind(models.TextChoices):
         PERSONAL = "personal", "Личный"
         COMMON = "common", "Общий"
         GROUP = "group", "Группы"
+        COLLAB = "collab", "Коллабы"
 
     kind = models.CharField("вид", max_length=8, choices=Kind.choices)
     owner = models.ForeignKey("core.User", null=True, blank=True, on_delete=models.PROTECT,
                               related_name="personal_disks")
     group = models.ForeignKey("groups.Group", null=True, blank=True, on_delete=models.CASCADE,
                               related_name="disks")
+    collab = models.ForeignKey("collabs.Collab", null=True, blank=True, on_delete=models.CASCADE,
+                               related_name="disks")
     created_at = models.DateTimeField(default=now)
 
     class Meta:
         default_permissions = ()
         constraints = [
             models.CheckConstraint(
-                condition=(Q(kind="personal", owner__isnull=False, group__isnull=True)
-                           | Q(kind="common", owner__isnull=True, group__isnull=True)
-                           | Q(kind="group", owner__isnull=True, group__isnull=False)),
+                condition=(Q(kind="personal", owner__isnull=False, group__isnull=True, collab__isnull=True)
+                           | Q(kind="common", owner__isnull=True, group__isnull=True, collab__isnull=True)
+                           | Q(kind="group", owner__isnull=True, group__isnull=False, collab__isnull=True)
+                           | Q(kind="collab", owner__isnull=True, group__isnull=True, collab__isnull=False)),
                 name="disk_kind_owner"),
             models.UniqueConstraint(fields=["owner"], condition=Q(kind="personal"),
                                     name="disk_personal_uniq"),
             models.UniqueConstraint(fields=["group"], condition=Q(kind="group"),
                                     name="disk_group_uniq"),
+            models.UniqueConstraint(fields=["collab"], condition=Q(kind="collab"),
+                                    name="disk_collab_uniq"),
             models.UniqueConstraint(fields=["kind"], condition=Q(kind="common"),
                                     name="disk_common_uniq"),
         ]

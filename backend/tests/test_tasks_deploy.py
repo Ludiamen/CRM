@@ -199,8 +199,8 @@ def test_tasks_is_in_installed_apps_tail_with_config_label_and_name():
     from django.apps import apps as registry
 
     installed = list(django_settings.INSTALLED_APPS)
-    assert installed[-9:] == ["apps.feed", "apps.messenger", "apps.tasks", "apps.groups", "apps.instructions", "apps.automation", "apps.calendar", "apps.disk", "apps.documents"], f"хвост INSTALLED_APPS: {installed[-9:]}"
-    assert installed.count("apps.tasks") == 1 and installed.index("apps.tasks") == len(installed) - 7
+    assert installed[-10:] == ["apps.feed", "apps.messenger", "apps.tasks", "apps.groups", "apps.instructions", "apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs"], f"хвост INSTALLED_APPS: {installed[-10:]}"
+    assert installed.count("apps.tasks") == 1 and installed.index("apps.tasks") == len(installed) - 8
     config = registry.get_app_config("tasks")
     assert type(config).__name__ == "TasksConfig"
     assert (config.label, config.verbose_name) == ("tasks", "Задачи")
@@ -294,7 +294,7 @@ def test_menu_items_tasks_order_2_and_settings_order_65_before_servicedesk():
     admin = support.make_admin(full_name="Администратор Меню")
     menu = permissions.menu_for(admin)
     titles = [item["title"] for item in menu]
-    assert len(menu) == 35, f"пунктов меню у администратора: {len(menu)} — {titles}"
+    assert len(menu) == 36, f"пунктов меню у администратора: {len(menu)} — {titles}"
     assert titles[:4] == ["Лента", "Мессенджер", "Задачи", "Встречи"], titles[:4]
     assert "Группы" in titles and titles.index("Группы") > titles.index("Встречи")
     assert titles.index("Настройки задач") < titles.index("Настройки поручений") < titles.index("Безопасность и политика")

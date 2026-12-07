@@ -355,7 +355,7 @@ def test_notify_is_in_installed_apps_tail():
     from tests.support_feed import APPS_TAIL
 
     apps = list(settings.INSTALLED_APPS)
-    assert apps[-14:] == APPS_TAIL + ["apps.automation", "apps.calendar", "apps.disk", "apps.documents"]
+    assert apps[-15:] == APPS_TAIL + ["apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs"]
 
 
 def test_asgi_has_protocol_type_router_origin_validator_and_session_auth():

@@ -10,7 +10,7 @@ from django.db.models import F, Func, Q, Value
 from django.template.loader import render_to_string
 
 from apps.core import extensions
-from apps.core.models import User, UserState
+from apps.core.models import User, UserKind, UserState
 from apps.core.services import files, permissions
 from apps.core.services.accounts import fold
 
@@ -53,7 +53,7 @@ def _directory(user):
 
 def _queryset(user, parsed):
     """Активные сотрудники, подошедшие под все слова запроса; порядок `full_name`, `pk`."""
-    qs = User.objects.filter(state=UserState.ACTIVE)
+    qs = User.objects.filter(state=UserState.ACTIVE, kind=UserKind.EMPLOYEE)
     if parsed.hint:
         return qs.none()
     words = _useful_words(parsed.words)

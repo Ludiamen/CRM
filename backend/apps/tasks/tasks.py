@@ -94,7 +94,7 @@ def tasks_digest(now=None) -> int:
     """Ежедневная сводка руководителям и заместителям (атомарный `cache.add`)."""
     from django.utils import timezone
 
-    from apps.core.models import User
+    from apps.core.models import User, UserKind
     from apps.org.services import calendar
     from apps.tasks.models import Task
     from apps.tasks.services import notify_rules
@@ -105,7 +105,7 @@ def tasks_digest(now=None) -> int:
         return 0
     today = moscow_today()
     sent = 0
-    people = User.objects.filter(state="active")
+    people = User.objects.filter(state="active", kind=UserKind.EMPLOYEE)
     for person in people:
         key = f"tasks:digest:{today.isoformat()}:{person.pk}"
         if not cache.add(key, 1, timeout=24 * 3600):
