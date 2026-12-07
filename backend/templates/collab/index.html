@@ -1,0 +1,22 @@
+{% extends layout %}
+{% block title %}Коллабы{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Коллабы</h1>
+  <form action="{% if request.user.is_guest %}/collab/logout/{% else %}/logout/{% endif %}" method="post">{% csrf_token %}
+    <button class="btn btn-link btn-sm">Выйти</button>
+  </form>
+</div>
+{% if collabs %}
+<ul class="list-group">
+  {% for collab in collabs %}
+  <li class="list-group-item">
+    <div class="fw-semibold">{{ collab.title }}</div>
+    {% if collab.description %}<div class="text-muted small">{{ collab.description }}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-muted mb-0">Пока нет ни одной коллабы.</p>
+{% endif %}
+{% endblock %}

@@ -6,10 +6,11 @@ from django.core.handlers.exception import response_for_exception
 from django.http import HttpResponse, HttpResponseRedirect
 from django.urls import Resolver404, resolve
 
-from apps.core.models import UserSession
+from apps.core.models import UserKind, UserSession
 from apps.core.services import clientip, passwords, security_settings, sessions
 
 LOGIN_URL = "/login/"
+GUEST_LOGIN_URL = "/collab/login/"
 TOTP_URL = "/me/security/totp/"
 PASSWORD_URL = "/me/security/password/"
 # Ограниченная сессия (нет второго фактора) видит только эти страницы (FR-021, NFR-004)
@@ -149,6 +150,34 @@ class ModuleAccessMiddleware:
         return self.get_response(request)
 
 
+class GuestIsolationMiddleware:
+    """Гость коллабы видит только `/collab/…`, статику, медиа и проверку здоровья (FR-1192, NFR-857).
+
+    Стоит после аутентификации и до `SessionGuardMiddleware`: закрытый раздел
+    отвечает 404, а не 403 и не перечнем разделов. Сотрудники не затрагиваются.
+    """
+
+    GUEST_PREFIXES = ("/collab/",)
+    GUEST_EXACT = ("/collab",)
+    PUBLIC_PREFIXES = ("/static/", "/media/", "/health/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = request.user
+        if not (user.is_authenticated and getattr(user, "kind", None) == UserKind.GUEST):
+            return self.get_response(request)
+        path = request.path_info
+        if path.startswith(self.PUBLIC_PREFIXES):
+            return self.get_response(request)
+        if path in self.GUEST_EXACT or path.startswith(self.GUEST_PREFIXES):
+            return self.get_response(request)
+        from apps.core.views import pages
+
+        return pages.not_found(request)
+
+
 class SessionGuardMiddleware:
     """Следит за сессией вошедшего: запись `UserSession`, бездействие, ограничения доступа."""
 
@@ -159,6 +188,7 @@ class SessionGuardMiddleware:
         user = request.user
         if not user.is_authenticated:
             return self.get_response(request)
+        guest = getattr(user, "kind", None) == UserKind.GUEST
         key = request.session.session_key
         row = UserSession.objects.filter(session_key=key).first() if key else None
         if row is None or row.user_id != user.pk:
@@ -166,12 +196,19 @@ class SessionGuardMiddleware:
             return self.get_response(request)
         if sessions.idle_expired(row, request):
             sessions.end(request)
+            login_url = GUEST_LOGIN_URL if guest else LOGIN_URL
             query = {"idle": "1"}
-            if request.method == "GET" and request.path != LOGIN_URL:
+            if request.method == "GET" and request.path != login_url:
                 query["next"] = request.get_full_path()
-            return _redirect(request, f"{LOGIN_URL}?{urlencode(query)}")
+            return _redirect(request, f"{login_url}?{urlencode(query)}")
+        if guest and sessions.guest_expired(request):
+            sessions.end(request)
+            return _redirect(request, f"{GUEST_LOGIN_URL}?expired=1")
         sessions.touch(row)
         path = request.path
+        if guest:
+            # Гостю не нужны ограниченная сессия и срок пароля сотрудника; бездействие уже проверено.
+            return self.get_response(request)
         if not path.startswith(PUBLIC_PREFIXES):
             if sessions.is_limited(request):
                 if path not in LIMITED_ALLOWED:

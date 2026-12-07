@@ -1,0 +1,17 @@
+{% extends layout %}
+{% load static %}
+{% block title %}Приглашение в коллабу{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Приглашение в коллабу</h1>
+{% if error %}
+<div class="alert alert-danger" role="alert">{{ error }}</div>
+<p class="mb-0"><a href="/collab/login/">Перейти ко входу гостя</a></p>
+{% else %}
+<p id="exchange-hint" class="text-muted">Откройте ссылку из письма целиком: код в ней проверяется автоматически. Если письма нет или ссылка не работает, попросите владельца коллабы отправить приглашение заново.</p>
+<form id="exchange-form" method="post" action="/collab/join/exchange/">
+  {% csrf_token %}
+  <input type="hidden" name="code" value="">
+</form>
+<script src="{% static 'js/exchange.js' %}" defer></script>
+{% endif %}
+{% endblock %}

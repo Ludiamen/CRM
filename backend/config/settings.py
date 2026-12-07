@@ -91,6 +91,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.core.middleware.GuestIsolationMiddleware",
     "apps.core.middleware.SessionGuardMiddleware",
     "apps.core.middleware.ModuleAccessMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

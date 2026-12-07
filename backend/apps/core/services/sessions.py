@@ -18,6 +18,26 @@ from . import audit, security_settings
 BACKEND = "django.contrib.auth.backends.ModelBackend"
 IDLE_KEY = "idle_timeout_minutes"
 LIMITED_KEY = "limited"
+# Гостевая сессия: 8 часов от входа (SPEC-033, FR-1191, NFR-859)
+GUEST_EXPIRES_KEY = "guest_expires_at"
+GUEST_SESSION = timedelta(hours=8)
+
+
+def start_guest(request, user, *, ip=None) -> UserSession:
+    """Гостевая сессия: без ограниченного режима, с абсолютным сроком 8 часов."""
+    row = start(request, user, ip=ip, limited=False)
+    request.session[GUEST_EXPIRES_KEY] = (timezone.now() + GUEST_SESSION).isoformat()
+    request.session.save()
+    return row
+
+
+def guest_expired(request) -> bool:
+    """Истёк ли абсолютный срок гостевой сессии; пропуск отметки считается истечением."""
+    from django.utils.dateparse import parse_datetime
+
+    raw = request.session.get(GUEST_EXPIRES_KEY)
+    expires = parse_datetime(raw) if isinstance(raw, str) else None
+    return expires is None or timezone.now() >= expires
 
 
 def start(request, user, *, device=None, ip=None, limited: bool = False) -> UserSession:

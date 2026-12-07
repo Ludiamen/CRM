@@ -181,6 +181,25 @@ def _mail_new_device(user, ip, user_agent) -> None:
                                          "platform": platform, "ip": ip}, related_user=user)
 
 
+def refuse_wrong_kind(user, *, ip: str, user_agent: str = "", form: str = "") -> None:
+    """Верный пароль, но не тот вид записи: общий отказ, история и журнал, без счётчика блокировки."""
+    with transaction.atomic():
+        _attempt(user, ip, user_agent, LoginResult.BAD_PASSWORD)
+        audit.record("login.failed", object_type="user", object_id=user.pk,
+                     after={"result": "wrong_kind", "form": form}, ip=ip)
+
+
+def complete_guest(request, user, *, ip: str, user_agent: str = "") -> Completed:
+    """Вход гостя коллабы: без устройства и письма о новом устройстве, сессия 8 часов (FR-1191)."""
+    with transaction.atomic():
+        _attempt(user, ip, user_agent, LoginResult.SUCCESS)
+        lockout.register_success(str(user.pk))
+        sessions.start_guest(request, user, ip=ip)
+        audit.record("collab.guest_login", actor=user, object_type="user", object_id=user.pk,
+                     after={"via": "password"}, ip=ip)
+    return Completed("", False)
+
+
 def finish_limited(request, user, *, ip: str, user_agent: str = "", device_key: str | None = None) -> Completed:
     """Второй фактор подключён, коды подтверждены: ограничение снимается, устройство запоминается."""
     with transaction.atomic():

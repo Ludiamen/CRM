@@ -11,7 +11,7 @@ from django.http import HttpResponseRedirect
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core import extensions
-from apps.core.models import User
+from apps.core.models import User, UserKind
 from apps.core.services import backup_codes, devices, links, login, passwords, sessions
 
 from .common import flash, render_page, safe_next, user_agent
@@ -82,6 +82,11 @@ def login_view(request):
         step = login.check_password(request.POST.get("email", ""), request.POST.get("password", ""),
                                     ip=request.client_ip, user_agent=user_agent(request))
         if not step.ok:
+            context["error"] = LOGIN_FAILED
+            return render_page(request, "auth/login.html", context)
+        if step.user.kind == UserKind.GUEST:
+            # Гость входит только на своей форме; здесь — тот же общий отказ (FR-1191).
+            login.refuse_wrong_kind(step.user, ip=request.client_ip, user_agent=user_agent(request), form="employee")
             context["error"] = LOGIN_FAILED
             return render_page(request, "auth/login.html", context)
         if step.limited:  # второго фактора нет: ограниченная сессия до его подключения
