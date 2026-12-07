@@ -15,7 +15,7 @@ from tests.support import model
 
 pytestmark = pytest.mark.django_db
 
-JOIN_PASSWORD = "/collab/join/password/"
+JOIN_FORM_URL = "/collab/join/password/"
 
 
 def _owner():
@@ -41,9 +41,9 @@ def test_join_page_and_exchange_keep_code_out_of_url():
     assert code not in html
 
     done = client.post("/collab/join/exchange/", {"code": code})
-    assert done.status_code == 302 and done["Location"].endswith(JOIN_PASSWORD)
+    assert done.status_code == 302 and done["Location"].endswith(JOIN_FORM_URL)
     assert client.session[INVITE_SESSION] == invite.pk
-    assert client.get(JOIN_PASSWORD).status_code == 200
+    assert client.get(JOIN_FORM_URL).status_code == 200
 
 
 def test_password_sets_guest_active_and_joins_collab_and_chat():
@@ -55,17 +55,17 @@ def test_password_sets_guest_active_and_joins_collab_and_chat():
     guest = invite.user
 
     short = "Aa1-" + "x" * 7
-    bad = client.post(JOIN_PASSWORD, {"password1": short, "password2": short})
+    bad = client.post(JOIN_FORM_URL, {"password1": short, "password2": short})
     assert bad.status_code == 200 and "12" in bad.content.decode() and "символ" in bad.content.decode()
     guest.refresh_from_db()
     assert guest.state == UserState.INVITED and not guest.has_usable_password()
 
-    mismatch = client.post(JOIN_PASSWORD, {"password1": factories.new_password(),
+    mismatch = client.post(JOIN_FORM_URL, {"password1": factories.new_password(),
                                            "password2": factories.new_password()})
     assert mismatch.status_code == 200 and "не совпадают" in mismatch.content.decode()
 
     password = factories.new_password()
-    done = client.post(JOIN_PASSWORD, {"password1": password, "password2": password})
+    done = client.post(JOIN_FORM_URL, {"password1": password, "password2": password})
     assert done.status_code == 302 and done["Location"].endswith("/collab/")
     guest.refresh_from_db()
     invite.refresh_from_db()
@@ -113,8 +113,8 @@ def test_access_denied_for_employee_invitation_and_bad_links_are_indistinguishab
 def test_password_page_without_live_invite_returns_landing():
     """FR-1190: без живого приглашения страница пароля возвращает к ссылке."""
     client = support.make_client(ip="198.51.100.214")
-    assert client.get(JOIN_PASSWORD).status_code == 200
-    assert "Откройте ссылку" in client.get(JOIN_PASSWORD).content.decode()
+    assert client.get(JOIN_FORM_URL).status_code == 200
+    assert "Откройте ссылку" in client.get(JOIN_FORM_URL).content.decode()
 
 
 def test_accept_rolls_back_on_membership_failure(monkeypatch):
@@ -130,7 +130,7 @@ def test_accept_rolls_back_on_membership_failure(monkeypatch):
     monkeypatch.setattr("apps.collabs.services.invites._attach", boom)
     password = factories.new_password()
     with pytest.raises(RuntimeError):
-        client.post(JOIN_PASSWORD, {"password1": password, "password2": password})
+        client.post(JOIN_FORM_URL, {"password1": password, "password2": password})
     invite.user.refresh_from_db()
     invite.refresh_from_db()
     assert invite.user.state == UserState.INVITED
