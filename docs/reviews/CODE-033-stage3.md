@@ -2,7 +2,7 @@
 id: REV-CODE-033-stage3
 вид: отчёт
 статус: черновик
-версия: 1
+версия: 2
 проверяет: CODE-033-stage3
 исполнитель: alibaba-token-plan/qwen3.7-plus
 дата: 2026-12-07
@@ -65,8 +65,8 @@ NFR-860, NFR-861, NFR-862, NFR-863 реализованы полно. Тесты
 | 38 | ок | `disk/services/storages.py:42–136` | Диск коллабы: `collab_for(collab)`, `collab_role(user, collab)`, `_collab_alive(collab)`. `can_read` и `can_write` проверяют членство и живость коллабы. `visible_disk` для `kind=collab` проверяет `deleted_at__isnull=True`. | — |
 | 39 | ок | `disk/services/links.py:25–26, 40–41` | Публичные ссылки для диска коллабы запрещены: `_target_alive` возвращает `False` для `disk.kind == COLLAB`, `create` выбрасывает `DiskError("links_forbidden")`. | — |
 | 40 | ок | `deploy/nginx.conf:239–245`, `deploy/nginx.prod.conf:235–241` | Nginx: `location ~ ^/collab/[0-9]+/disk/upload/$` с `client_max_body_size 105m` и `proxy_read_timeout 300s`. Лимит 100 МБ + запас. | — |
-| 41 | ок | `templates/layouts/guest.html` | Гостевая оболочка: нет меню портала, только кнопка «Выйти». Бренд «Коллабы». | — |
-| 42 | ок | `templates/collab/*.html` | 12 шаблонов: `index.html`, `new.html`, `page.html`, `members.html`, `invites.html`, `chat.html`, `task.html`, `disk.html`, `join.html`, `join_password.html`, `login.html`, `mail/invitation.{txt,html}`. | — |
+| 41 | ок | `backend/templates/layouts/guest.html` | Гостевая оболочка: нет меню портала, только кнопка «Выйти». Бренд «Коллабы». | — |
+| 42 | ок | `backend/templates/collab/*.html` | 12 шаблонов: `index.html`, `new.html`, `page.html`, `members.html`, `invites.html`, `chat.html`, `task.html`, `disk.html`, `join.html`, `join_password.html`, `login.html`, `mail/invitation.{txt,html}`. | — |
 | 43 | ок | Тесты | 78 тестов пройдены: `test_collabs_lifecycle`, `test_collabs_members`, `test_collabs_chat`, `test_collabs_tasks`, `test_collabs_disk`, `test_collabs_audit`, `test_collabs_access`, `test_messenger_chats`, `test_tasks_access`, `test_disk_access`, `test_deploy_files`. Покрывают жизненный цикл, участников, чат, задачи, диск, журнал, доступ, nginx. | — |
 | 44 | ок | Нет новых миграций | Этап 3 не добавляет миграций. | — |
 | 45 | ок | Нет секретов | Проверено поиском — находок нет. | — |
@@ -82,7 +82,7 @@ NFR-860, NFR-861, NFR-862, NFR-863 реализованы полно. Тесты
 
 ## Что не проверялось и почему
 
-- **Точный текст шаблонов писем.** Код описывает рендерер `collab.invitation`, но точный текст письма определяется в шаблонах `templates/collab/mail/invitation.txt` и `.html`. Оркестратор может проверить текст на этапе приёмки.
+- **Точный текст шаблонов писем.** Код описывает рендерер `collab.invitation`, но точный текст письма определяется в шаблонах `backend/templates/collab/mail/invitation.txt` и `.html`. Оркестратор может проверить текст на этапе приёмки.
 - **Точная реализация `task_access.visible` для задач коллабы.** Код вызывает `task_access.visible`, но точная реализация (видимость по членству в коллабе) определяется в `tasks/services/access.py`. Оркестратор может проверить на этапе приёмки.
 - **Точная реализация `disk_storages.can_write` для диска коллабы.** Код вызывает `disk_storages.can_write`, но точная реализация (проверка членства и живости коллабы) определяется в `disk/services/storages.py`. Оркестратор может проверить на этапе приёмки.
 - **Playwright-сценарий приёмки.** Код не проверяется Playwright-сценарием. Это правильно для ревью кода — сценарий определяется при приёмке (этап 4).

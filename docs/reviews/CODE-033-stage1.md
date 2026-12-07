@@ -2,7 +2,7 @@
 id: REV-CODE-033-stage1
 вид: отчёт
 статус: черновик
-версия: 1
+версия: 2
 проверяет: CODE-033-stage1
 исполнитель: alibaba-token-plan/qwen3.7-plus
 дата: 2026-12-07
@@ -58,15 +58,15 @@ FR-1199, FR-1200 реализованы полно. Конституция со�
 | 28 | ок | `collabs/services/collabs.py` | Жизненный цикл коллабы: `create` (коллаба + чат + диск в одной транзакции), `sync_chat_title`, `rename` (синхронно с чатом), `disk_for`, `anonymize_guest` (обезличивание: email/имя/state, приглашения удалены), `delete` (мягкое удаление, гости без других коллаб обезличиваются). | — |
 | 29 | ок | `collabs/services/pages.py` | Данные страниц коллаб: `list_context` и `page_context` — не более 10 запросов к базе (NFR-860). | — |
 | 30 | ок | `core/models/accounts.py:87–89` | `display_name` возвращает «Гость» для гостя, `full_name` для сотрудника. Шаблоны используют `display_name` вместо `full_name`. | — |
-| 31 | ок | `templates/messenger/_message.html:8` | Сообщение автора использует `display_name`. | — |
-| 32 | ок | `templates/messenger/_frame_message.html:4` | Живой кадр использует `display_name`. | — |
-| 33 | ок | `templates/messenger/_people.html:7` | Список людей использует `display_name`. | — |
-| 34 | ок | `templates/messenger/_pinned.html:5` | Закреплённое сообщение использует `display_name`. | — |
-| 35 | ок | `templates/tasks/_board.html:13` | Доска задач использует `display_name`. | — |
-| 36 | ок | `templates/tasks/_card.html:14,139` | Карточка задачи использует `display_name`. | — |
-| 37 | ок | `templates/tasks/_time.html:48` | Учёт времени использует `display_name`. | — |
-| 38 | ок | `templates/tasks/_list.html:6` | Список задач использует `display_name`. | — |
-| 39 | ок | `templates/audit/_results.html:29` | Журнал использует `display_name`. | — |
+| 31 | ок | `backend/templates/messenger/_message.html:8` | Сообщение автора использует `display_name`. | — |
+| 32 | ок | `backend/templates/messenger/_frame_message.html:4` | Живой кадр использует `display_name`. | — |
+| 33 | ок | `backend/templates/messenger/_people.html:7` | Список людей использует `display_name`. | — |
+| 34 | ок | `backend/templates/messenger/_pinned.html:5` | Закреплённое сообщение использует `display_name`. | — |
+| 35 | ок | `backend/templates/tasks/_board.html:13` | Доска задач использует `display_name`. | — |
+| 36 | ок | `backend/templates/tasks/_card.html:14,139` | Карточка задачи использует `display_name`. | — |
+| 37 | ок | `backend/templates/tasks/_time.html:48` | Учёт времени использует `display_name`. | — |
+| 38 | ок | `backend/templates/tasks/_list.html:6` | Список задач использует `display_name`. | — |
+| 39 | ок | `backend/templates/audit/_results.html:29` | Журнал использует `display_name`. | — |
 | 40 | ок | `tests/test_collabs_models.py` | 128 строк. Проверяют модели, ограничения, уникальности, каскады. | — |
 | 41 | ок | `tests/test_collabs_core_changes.py` | 80 строк. Проверяют `User.kind`, право `collabs.use`, модуль `collabs`. | — |
 | 42 | ок | `tests/test_collabs_cross_apps.py` | 55 строк. Проверяют `Task.collab`, `Disk.kind=collab`. | — |
