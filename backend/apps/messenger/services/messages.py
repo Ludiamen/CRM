@@ -9,7 +9,9 @@ PLAN-008 «Отправка, правка, удаление, цитата». Т�
 PLAN-032 «Службы мессенджера»: общий путь создания записи — `send` (сотрудник), `send_as_bot` (бот,
 SPEC-032, FR-1170, FR-1177) и `send_system` (системная запись); одна проверка текста, цитаты и вектора.
 Сообщение бота — обычное сообщение с автором-ботом: без вложений, считается непрочитанным, даёт живой кадр
-и уведомления сотрудникам; правка и удаление чужим автором закрыта проверкой `author_id`.
+и уведомления сотрудникам; правка и удаление чужим автором закрыта проверкой `author_id`. `send` после
+фиксации зовёт `bot_messages.on_message` (T-32011, FR-1172, NFR-846) — события ботам ставятся вне
+транзакции записи; `send_as_bot` и `send_system` событий ботам не создают.
 """
 import pathlib
 
@@ -51,7 +53,11 @@ def check_text(text: str) -> str:
 
 
 def send(chat, author, text, quote=None, files=()) -> Message:
-    """Отправить сообщение: проверить текст, цитату и вложения, записать в одной транзакции (FR-652–654)."""
+    """Отправить сообщение: проверить текст, цитату и вложения, записать в одной транзакции (FR-652–654).
+
+    После фиксации зовёт `bot_messages.on_message` — события ботам ставятся вне транзакции записи
+    (SPEC-032, T-32011; NFR-846).
+    """
     clean = check_text(clean_text(text))
     quoted = _quote(chat, quote)
     attachment_ids = _file_ids(files)
@@ -63,7 +69,16 @@ def send(chat, author, text, quote=None, files=()) -> Message:
             file_service.bind(author, attachment_ids, message)
         _notify(message)
         _finish(chat, message, clean, now, owner_id=author.pk)
+        transaction.on_commit(lambda: _bot_event(message))
     return message
+
+
+def _bot_event(message) -> None:
+    """События ботам — после фиксации сообщения сотрудника (SPEC-032, T-32011; NFR-846): постановка
+    доставок не задерживает ответ сотруднику и не роняет его при сбое."""
+    from apps.messenger.services import bot_messages
+
+    bot_messages.on_message(message)
 
 
 def send_as_bot(chat, bot, text, quote=None) -> Message:

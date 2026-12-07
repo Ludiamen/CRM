@@ -87,7 +87,11 @@ if apps.is_installed("apps.feed"):
     register(retention_night, queue_name="maintenance", cron="35 23 * * *", name="feed_retention", job_timeout=600)
 
 # Мессенджер (срез 008): срок хранения сообщений — ночью в `maintenance`, 23:55 (T-8220, CONTRACT-008 1.2).
+# Чат-боты (срез 032, T-32013): обход доставок — каждые 30 секунд в `notify`, как `notify_tick`;
+# очистка журнала доставок — 04:25 UTC (07:25 МСК), после `purge_search_stats` (04:05). Модуль
+# отключаемый: обе записи живут под общей проверкой `apps.is_installed`.
 if apps.is_installed("apps.messenger"):
+    from apps.messenger.tasks import bots_retention, bots_tick  # noqa: E402
     from apps.messenger.tasks import reminders_tick as messenger_reminders  # noqa: E402
     from apps.messenger.tasks import retention_night as messenger_retention_night  # noqa: E402
 
@@ -95,6 +99,9 @@ if apps.is_installed("apps.messenger"):
              name="messenger_retention", job_timeout=600)
     register(messenger_reminders, queue_name="notify", cron="* * * * *",
              name="messenger_reminders", job_timeout=120)
+    register(bots_tick, queue_name="notify", interval=30, name="bots_tick", job_timeout=120)
+    register(bots_retention, queue_name="maintenance", cron="25 4 * * *", name="bots_retention",
+             job_timeout=600)
 
 # Задачи (срез 009): напоминания и сводка — в `maintenance` по расписанию, ночная уборка — 23:42 по UTC
 # (02:42 по Москве), между `notify_retention` (23:40) и `purge_trash` (23:45). Модуль отключаемый: импорт

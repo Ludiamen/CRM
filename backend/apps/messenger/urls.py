@@ -7,7 +7,7 @@ T-8203: страница «Написать» (`/messenger/?to=`), поиск л
 """
 from django.urls import path
 
-from apps.messenger.views import (bots, chats, files, mentions, messages, notifications, pages, pins, reactions,
+from apps.messenger.views import (bots, bot_api, chats, files, mentions, messages, notifications, pages, pins, reactions,
                                   reminders, settings)
 
 app_name = "messenger"
@@ -48,4 +48,9 @@ urlpatterns = [
     path("settings/bots/<int:bot_id>/token/", bots.rotate, name="bot_token"),
     path("settings/bots/<int:bot_id>/delete/", bots.delete, name="bot_delete"),
     path("settings/bots/<int:bot_id>/general/", bots.general, name="bot_general"),
+    # API бота (срез 032, T-32014/T-32015): `/api/bots/…` входит в префиксы модуля мессенджера,
+    # авторизация — Bearer-токен бота, CSRF для этих адресов отключён (план 032, «API бота»)
+    path("api/bots/messages/", bot_api.send_message, name="bot_api_message"),
+    path("api/bots/commands/", bot_api.register_command, name="bot_api_commands"),
+    path("api/bots/commands/<str:name>/", bot_api.remove_command, name="bot_api_command"),
 ]

@@ -62,20 +62,23 @@ def _lower(headers) -> dict:
     return {str(name).lower(): value for name, value in headers.items()}
 
 
-def send(request: urllib.request.Request, timeout: float, context: ssl.SSLContext | None = None) -> Response:
+def send(request: urllib.request.Request, timeout: float, context: ssl.SSLContext | None = None,
+         limit: int | None = None) -> Response:
     """Настоящая отправка: ответ любого кода — `Response`; таймаут — `TimeoutError`, прочие сбои сети — `OSError`.
 
-    `context` (проверка TLS) применяется к адресам `https`; для `http` его передавать не нужно."""
+    `context` (проверка TLS) применяется к адресам `https`; для `http` его передавать не нужно.
+    `limit` — сколько байт тела ответа прочитать (срез 032, FR-1176: тело вебхука бота не более
+    64 КБ и не хранится); `None` — всё, как прежде."""
     handlers: list = [_NoRedirect()]
     if context is not None:
         handlers.append(urllib.request.HTTPSHandler(context=context))
     opener = urllib.request.build_opener(*handlers)
     try:
         with opener.open(request, timeout=timeout) as answer:
-            return Response(answer.status, _lower(answer.headers), answer.read())
+            return Response(answer.status, _lower(answer.headers), answer.read(limit))
     except urllib.error.HTTPError as exc:
         try:
-            body = exc.read()
+            body = exc.read(limit)
         except (OSError, http.client.HTTPException):
             body = b""
         return Response(exc.code, _lower(exc.headers), body)

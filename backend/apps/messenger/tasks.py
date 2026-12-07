@@ -23,3 +23,25 @@ def reminders_tick(now=None) -> int:
     from apps.messenger.services import reminders
 
     return reminders.run(now).reminded
+
+
+def bots_send(delivery_id) -> str:
+    """Отправка одной доставки события боту (SPEC-032, FR-1174); итог: `noop` или состояние строки."""
+    from apps.messenger.services import bot_messages
+
+    return bot_messages.send(delivery_id)
+
+
+def bots_tick() -> dict:
+    """Обход доставок ботов каждые 30 секунд (SPEC-032, FR-1174, NFR-856): просроченные `waiting`
+    возвращаются в очередь, зависшие `sending` снимаются арендой."""
+    from apps.messenger.services import bot_messages
+
+    return bot_messages.tick()
+
+
+def bots_retention(now=None) -> int:
+    """Ночная очистка журнала доставок ботов старше 30 дней (SPEC-032, FR-1186); число удалённых."""
+    from apps.messenger.services import bot_messages
+
+    return bot_messages.retention(now)
