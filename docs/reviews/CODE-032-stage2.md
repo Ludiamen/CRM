@@ -2,7 +2,7 @@
 id: REV-CODE-032-stage2
 вид: отчёт
 статус: черновик
-версия: 1
+версия: 2
 проверяет: CODE-032-stage2
 исполнитель: alibaba-token-plan/qwen3.7-plus
 дата: 2026-12-07
@@ -48,13 +48,13 @@ id: REV-CODE-032-stage2
 | 28 | ок | `views/pages.py:155–191` | `message_items` — сообщение бота — чужое (`own` ложен), карточки сотрудника у его автора нет. | — |
 | 29 | ок | `views/pages.py:210–222` | `_member_names` — боты отдельной строкой «<имя> (бот)» после сотрудников. | — |
 | 30 | ок | `texts.py:22` | `bot_missing` — отказ добавления недоступного бота в групповой чат. | — |
-| 31 | ок | `templates/_message.html:8` | Сообщение бота показывает имя и пометку «бот» с `data-bot-author`. | — |
-| 32 | ок | `templates/_frame_message.html:4` | Живой кадр сообщения бота — имя и пометка «бот» с `data-bot-author`. | — |
-| 33 | ок | `templates/_people.html:12–16` | Строка бота — `[data-bot-id]` с пометкой «бот» и ссылкой `/messenger/?bot=<id>`. | — |
-| 34 | ок | `templates/_chat.html:21–46` | Блок «Боты чата» только создателю группы (`can_manage_bots`). Добавление и удаление ботов. | — |
-| 35 | ок | `templates/_chat.html:51–56` | `send_blocked` — диалог с выключенным или удалённым ботом читается, поле ввода скрыто. | — |
-| 36 | ок | `templates/_form.html:10–16` | Скрытие файлов в диалоге с ботом (`is_bot_chat` или `chat.bots.exists`). | — |
-| 37 | ок | `templates/_form.html:29–31` | Форма «Написать» с ботом — скрытое поле `bot`, адресат «<имя> (бот)». | — |
+| 31 | ок | `backend/templates/messenger/_message.html:8` | Сообщение бота показывает имя и пометку «бот» с `data-bot-author`. | — |
+| 32 | ок | `backend/templates/messenger/_frame_message.html:4` | Живой кадр сообщения бота — имя и пометка «бот» с `data-bot-author`. | — |
+| 33 | ок | `backend/templates/messenger/_people.html:12–16` | Строка бота — `[data-bot-id]` с пометкой «бот» и ссылкой `/messenger/?bot=<id>`. | — |
+| 34 | ок | `backend/templates/messenger/_chat.html:21–46` | Блок «Боты чата» только создателю группы (`can_manage_bots`). Добавление и удаление ботов. | — |
+| 35 | ок | `backend/templates/messenger/_chat.html:51–56` | `send_blocked` — диалог с выключенным или удалённым ботом читается, поле ввода скрыто. | — |
+| 36 | ок | `backend/templates/messenger/_form.html:10–16` | Скрытие файлов в диалоге с ботом (`is_bot_chat` или `chat.bots.exists`). | — |
+| 37 | ок | `backend/templates/messenger/_form.html:29–31` | Форма «Написать» с ботом — скрытое поле `bot`, адресат «<имя> (бот)». | — |
 | 38 | ок | `tests/test_bots_messages.py` | 261 строка, 9 тестов. Проверяют `send_as_bot`, автор-бот, вектор, непрочитанное, живой кадр, запрет правки/удаления. | — |
 | 39 | ок | `tests/test_bots_mentions.py` | 195 строк, 6 тестов. Проверяют `extract` тройку, предел людей+ботов, подсказку «@», вывод маркера, вектор. | — |
 | 40 | ок | `tests/test_bots_notify.py` | 195 строк, 5 тестов. Проверяют уведомления от бота, упоминание, склейку. | — |
