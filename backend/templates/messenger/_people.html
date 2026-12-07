@@ -1,11 +1,20 @@
 {# Подсказка выбора людей (T-8203): строка `[data-person-id]` с действием «Написать» (CONTRACT-008, 12.6). #}
+{# Срез 032 (T-32007): активные боты — отдельной строкой `[data-bot-id]` с пометкой «бот» (SPEC-032, FR-1171). #}
 <ul class="messenger-people" data-messenger-people>
   {% for row in rows %}
-    <li data-person-id="{{ row.person.pk }}">
-      <span class="messenger-person-name">{{ row.person.full_name }}</span>
-      {% if row.unit %}<span class="messenger-person-unit">{{ row.unit }}</span>{% endif %}
-      <a href="/messenger/?to={{ row.person.pk }}">Написать</a>
-    </li>
+    {% if row.person %}
+      <li data-person-id="{{ row.person.pk }}">
+        <span class="messenger-person-name">{{ row.person.full_name }}</span>
+        {% if row.unit %}<span class="messenger-person-unit">{{ row.unit }}</span>{% endif %}
+        <a href="/messenger/?to={{ row.person.pk }}">Написать</a>
+      </li>
+    {% else %}
+      <li data-bot-id="{{ row.bot.pk }}">
+        <span class="messenger-person-name">{{ row.bot.name }}</span>
+        <span class="messenger-person-unit">бот</span>
+        <a href="/messenger/?bot={{ row.bot.pk }}">Написать</a>
+      </li>
+    {% endif %}
   {% empty %}
     {% if q %}
       <li>Ничего не найдено</li>

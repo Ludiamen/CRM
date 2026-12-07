@@ -1,4 +1,4 @@
-"""Создание личного диалога, поиск людей и страница «Написать» (срез 008, T-8203).
+"""Создание личного диалога, поиск людей и страница «Написать» (срез 008, T-8203; срез 032, T-32007).
 
 CONTRACT-008 § 10.2 (адреса, поля и ответы), 12.1 (`[data-messenger-page="write"]`), 12.6
 (`[data-person-id]`); PLAN-008 «Виды чатов и создание», «Список чатов и порядок», «Написать из
@@ -10,6 +10,12 @@ CONTRACT-008 § 10.2 (адреса, поля и ответы), 12.1 (`[data-mess
 Первое сообщение со страницы «Написать» приходит в `POST /messenger/chats/` полем `text` (форма
 `_form.html`); саму отправку делает `services.messages.send` (T-8209). Групповой чат, состав,
 выход и удаление — T-8204.
+
+PLAN-032 (T-32007): поиск «Написать» показывает и активных ботов — отдельной строкой
+`[data-bot-id]` со ссылкой `?bot=<id>` (SPEC-032, FR-1171); `GET /messenger/?bot=<id>` открывает
+страницу «Написать» с ботом-адресатом, `POST /messenger/chats/` с `bot=<id>` создаёт личный
+диалог `chats.personal_bot` с первым сообщением. Состав группового чата: `bots[]`/`remove_bots[]`
+в `POST /messenger/chats/<id>/members/` — добавление и удаление ботов создателем (FR-1181).
 """
 from django.apps import apps
 from django.contrib.auth.decorators import login_required
@@ -23,7 +29,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.models import User, UserState
 from apps.core.services import permissions
 from apps.core.views.common import is_fragment, render_page
-from apps.messenger.models import Chat
+from apps.messenger.models import Bot, Chat
 from apps.messenger.services import chats, department, members, read, unread
 from apps.messenger.services.errors import MessengerError
 
@@ -48,9 +54,21 @@ def _person(value):
     return User.objects.filter(pk=number).first()
 
 
-def _write_context(person=None, *, errors=None, text: str = "") -> dict:
-    """Контекст страницы «Написать»: адресат, ошибки полей (10.1) и сохранённый ввод."""
-    return {"mode": "write", "addressee": person, "errors": dict(errors or {}), "form_text": text}
+def _bot(value):
+    """Активный бот по номеру: выключенный, удалённый и несуществующий — `None` (FR-1171, NFR-854)."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    return Bot.objects.filter(pk=number, deleted_at__isnull=True, state=Bot.State.ACTIVE).first()
+
+
+def _write_context(person=None, *, errors=None, text: str = "", bot=None) -> dict:
+    """Контекст страницы «Написать»: адресат (сотрудник или бот), ошибки полей (10.1) и сохранённый ввод."""
+    return {"mode": "write", "addressee": person, "bot": bot,
+            "errors": dict(errors or {}), "form_text": text}
 
 
 @login_required
@@ -58,9 +76,13 @@ def _write_context(person=None, *, errors=None, text: str = "") -> dict:
 def write(request):
     """`GET /messenger/?to=<id>` — поле ввода с адресатом; в базу не пишет (FR-645).
 
-    Несуществующий и уволенный адресат — та же страница без адресата (10.2). Без `to` страница
-    открывается списком чатов (список — T-8207).
+    `GET /messenger/?bot=<id>` — то же с ботом-адресатом (SPEC-032, FR-1171). Несуществующий,
+    уволенный, выключенный и удалённый адресат — та же страница без адресата (10.2). Без `to`/`bot`
+    страница открывается списком чатов (список — T-8207).
     """
+    raw_bot = request.GET.get("bot")
+    if raw_bot is not None:
+        return render_page(request, "messenger/page.html", _write_context(bot=_bot(raw_bot)))
     raw = request.GET.get("to")
     person = _person(raw)
     if person is not None and person.state in HIDDEN_STATES:
@@ -73,17 +95,21 @@ def write(request):
 @login_required
 @require_POST
 def create(request):
-    """`POST /messenger/chats/` — личный диалог по `kind=personal&user=<id>` (FR-645).
+    """`POST /messenger/chats/` — личный диалог по `kind=personal&user=<id>` (FR-645) или `bot=<id>` (FR-1171).
 
-    Диалог пары создаёт `chats.personal` (второй строки не появляется). Несуществующий адресат —
-    404, уволенный — 200 с причиной у поля `user` (10.1, 10.2). Поле `text` приходит со страницы
-    «Написать»: пустое не создаёт пустого чата, непустое уходит в `services.messages.send`.
+    Диалог пары создаёт `chats.personal`, диалог с ботом — `chats.personal_bot` (второй строки не
+    появляется). Несуществующий адресат — 404, уволенный — 200 с причиной у поля `user` (10.1, 10.2);
+    выключенный, удалённый и несуществующий бот — 404: поиск «Написать» их не показывает (SPEC-032).
+    Поле `text` приходит со страницы «Написать»: пустое не создаёт пустого чата, непустое уходит
+    в `services.messages.send`.
     """
     kind = (request.POST.get("kind") or "personal").strip()
     if kind == "group":
         return _create_group(request)
     if kind != "personal":
         raise Http404
+    if request.POST.get("bot") not in (None, ""):
+        return _create_bot_dialog(request)
 
     text = request.POST.get("text")
     person = _person(request.POST.get("user"))
@@ -111,6 +137,29 @@ def create(request):
     return redirect(f"/messenger/chats/{chat.pk}/")
 
 
+def _create_bot_dialog(request):
+    """`POST /messenger/chats/` с `bot=<id>` — личный диалог с ботом и первое сообщение (SPEC-032, FR-1171)."""
+    text = request.POST.get("text")
+    bot = _bot(request.POST.get("bot"))
+    if bot is None:
+        raise Http404
+    if text is not None and not text.strip():
+        error = MessengerError("empty_text", field="text")
+        return render_page(request, "messenger/page.html",
+                           _write_context(bot=bot, errors={error.field: error}, text=text))
+
+    chat = chats.personal_bot(request.user, bot)
+    if text is not None and text.strip():
+        from apps.messenger.services import messages
+
+        try:
+            messages.send(chat, request.user, text)
+        except MessengerError as exc:
+            return render_page(request, "messenger/page.html",
+                               _write_context(bot=bot, errors={exc.field or "text": exc}, text=text))
+    return redirect(f"/messenger/chats/{chat.pk}/")
+
+
 def _create_group(request):
     """Групповой чат: название 1–200 после среза, участники — действующие, создатель входит сам (FR-646)."""
     try:
@@ -126,7 +175,8 @@ def _create_group(request):
 @login_required
 @require_POST
 def members_change(request, chat_id: int):
-    """`POST /messenger/chats/<id>/members/` — `add` и `remove`; ведёт создатель, пока в чате (FR-646)."""
+    """`POST /messenger/chats/<id>/members/` — `add`/`remove` сотрудников и `bots`/`remove_bots` ботов;
+    ведёт создатель, пока в чате (FR-646; SPEC-032, FR-1181)."""
     try:
         chat = members.get_chat(request.user, chat_id)
     except Http404:
@@ -142,6 +192,10 @@ def members_change(request, chat_id: int):
             chats.add_members(chat, request.user, request.POST.getlist("add"))
         if request.POST.getlist("remove"):
             chats.remove_members(chat, request.user, request.POST.getlist("remove"))
+        if request.POST.getlist("bots"):
+            chats.add_bots(chat, request.user, request.POST.getlist("bots"))
+        if request.POST.getlist("remove_bots"):
+            chats.remove_bots(chat, request.user, request.POST.getlist("remove_bots"))
     except MessengerError as exc:
         field = exc.field or "members"
         return render_page(request, "messenger/page.html",
@@ -230,10 +284,11 @@ def _confirm_page(request, chat, action: str):
 @login_required
 @require_GET
 def people(request):
-    """`GET /messenger/people/?q=` — до 20 действующих сотрудников с действием «Написать» (FR-645).
+    """`GET /messenger/people/?q=` — до 20 действующих сотрудников и активных ботов с действием «Написать» (FR-645).
 
     Пустой запрос — подсказка «начните вводить имя», уволенные и приглашённые в выдаче не
-    появляются. Строка несёт `[data-person-id]` и подразделение (10.2, 12.6).
+    появляются. Строка сотрудника несёт `[data-person-id]` и подразделение (10.2, 12.6); строка
+    бота — `[data-bot-id]` с пометкой «бот» и ссылкой `/messenger/?bot=<id>` (SPEC-032, FR-1171).
     """
     query = (request.GET.get("q") or "").strip()
     rows = _people_rows(query) if query else []
@@ -241,7 +296,7 @@ def people(request):
 
 
 def _people_rows(query: str) -> list[dict]:
-    """До 20 сотрудников по ФИО одним запросом; подразделения — `org.services.structure`."""
+    """До 20 сотрудников по ФИО одним запросом и активные боты по имени; подразделения — `org.services.structure`."""
     folded = query.lower().replace("ё", "е")
     found = (User.objects.exclude(state__in=HIDDEN_STATES)
              .annotate(_folded_name=_fold("full_name"))
@@ -256,4 +311,13 @@ def _people_rows(query: str) -> list[dict]:
     for person in found:
         units = structure.units_of(person) if structure is not None else []
         rows.append({"person": person, "unit": ", ".join(unit.name for unit in units)})
+    rows.extend({"bot": bot} for bot in _bot_rows(folded))
     return rows
+
+
+def _bot_rows(folded: str) -> list:
+    """Активные боты поиска «Написать» отдельной строкой (SPEC-032, FR-1171): имя подходит под запрос."""
+    return (Bot.objects.filter(deleted_at__isnull=True, state=Bot.State.ACTIVE)
+            .annotate(_folded_name=_fold("name"))
+            .filter(_folded_name__contains=folded)
+            .order_by("_folded_name", "pk")[:PEOPLE_LIMIT])

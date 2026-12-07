@@ -1,4 +1,4 @@
-"""Создание личного, группового и общего чата, выборка списка (срез 008, T-8202).
+"""Создание личного, группового и общего чата, участие ботов, выборка списка (срез 008, T-8202; срез 032, T-32007).
 
 CONTRACT-008 § 5.1; PLAN-008, «Виды чатов и создание», «Список чатов и порядок». Личный диалог — один на пару
 (`pair_key = "<меньший id>:<больший id>"`) под уникальным индексом, гонка двух созданий перехватывается и строка
@@ -6,6 +6,10 @@ CONTRACT-008 § 5.1; PLAN-008, «Виды чатов и создание», «С
 неудалённого сообщения (отрывок 100 знаков), время, число непрочитанных; порядок
 `COALESCE(last_message_at, created_at) DESC, id DESC` (FR-644). SQL — литералы с `%s`, значения уходят параметрами
 (NFR-703); модели `org` не импортируются, имя узла берётся из таблицы по литералу под `apps.is_installed`.
+
+PLAN-032 «Службы мессенджера» → участие ботов: `personal_bot` — личный диалог `pair_key = "u<id>:b<id>"`
+(FR-1171), `add_bots`/`remove_bots` — боты группового чата руками создателя (FR-1181). Название личного
+диалога с ботом в списке — имя бота через запасной подзапрос `COALESCE`.
 """
 import pathlib
 from datetime import datetime
@@ -23,7 +27,7 @@ from apps.core.services import audit
 from apps.core.services import files as core_files
 from apps.core.services import text as core_text
 from apps.core.widgets import MOSCOW
-from apps.messenger.models import Chat, ChatMember, MessageAttachment
+from apps.messenger.models import Bot, BotChat, Chat, ChatMember, MessageAttachment
 from apps.messenger.services.errors import MessengerError
 
 PREVIEW_LIMIT = 100
@@ -113,6 +117,35 @@ def general() -> Chat | None:
     return Chat.objects.filter(kind=Chat.Kind.GENERAL).first()
 
 
+def personal_bot(user, bot) -> Chat:
+    """Личный диалог с ботом (SPEC-032, FR-1171): `pair_key = "u<user_id>:b<bot_id>"`.
+
+    Идемпотентно: одна строка чата на пару, строка `ChatMember` — сотрудник, строка `BotChat` — бот
+    (у бота строки `ChatMember` нет, его отдаёт `members.bot_members`). Гонка двух созданий
+    перехватывается уникальным индексом и повторным чтением, как у `personal`.
+    """
+    pair_key = f"u{user.pk}:b{bot.pk}"
+    now = timezone.now()
+    lookup = {"kind": Chat.Kind.PERSONAL, "pair_key": pair_key}
+    try:
+        chat, created = Chat.objects.get_or_create(
+            **lookup, defaults={"title": "", "created_by": user, "created_at": now})
+    except IntegrityError:
+        # Параллельный запрос уже вставил диалог: читаем его, второй строки не появляется.
+        chat = Chat.objects.get(**lookup)
+        created = False
+
+    if created:
+        ChatMember.objects.bulk_create(
+            [ChatMember(chat=chat, user=user, is_creator=False, joined_at=now)],
+            ignore_conflicts=True,
+        )
+    else:
+        _ensure_member(chat, user, now)
+    BotChat.objects.get_or_create(bot=bot, chat=chat, defaults={"added_by": user, "added_at": now})
+    return chat
+
+
 # --- состав группового чата, выход и удаление (T-8204) -----------------------------------------------------------
 
 def is_creator_in_chat(chat, user) -> bool:
@@ -155,6 +188,33 @@ def remove_members(chat, actor, member_ids) -> None:
      .filter(chat=chat, user_id__in=wanted, left_at__isnull=True, is_creator=False)
      .update(left_at=now))
     _invalidate_unread(wanted)
+
+
+def add_bots(chat, actor, bot_ids) -> None:
+    """Создатель добавляет активных ботов в групповой чат; идемпотентно (SPEC-032, FR-1181).
+
+    Выключенный, удалённый и несуществующий бот — отказ `bot_missing` у поля `bots`; повторное
+    добавление строки не дублирует. Общий чат здесь не меняется: бота в него добавляет страница
+    ботов с правом `bots.manage` (T-32004).
+    """
+    _require_creator(chat, actor)
+    wanted = _bot_ids(bot_ids)
+    if not wanted:
+        raise MessengerError("no_members", field="bots")
+    bots = list(Bot.objects.filter(pk__in=wanted, deleted_at__isnull=True, state=Bot.State.ACTIVE))
+    if len(bots) != len(wanted):
+        raise MessengerError("bot_missing", field="bots")
+    now = timezone.now()
+    for bot in bots:
+        BotChat.objects.get_or_create(bot=bot, chat=chat, defaults={"added_by": actor, "added_at": now})
+
+
+def remove_bots(chat, actor, bot_ids) -> None:
+    """Создатель убирает ботов из группового чата: доставка прекращается, история остаётся (FR-1181)."""
+    _require_creator(chat, actor)
+    wanted = _bot_ids(bot_ids)
+    if wanted:
+        BotChat.objects.filter(chat=chat, bot_id__in=wanted).delete()
 
 
 def leave(chat, user) -> None:
@@ -226,7 +286,7 @@ def rows(user, q: str = "") -> list[Row]:
     chain = _unit_chain(user)
     sql = _rows_sql(apps.is_installed("apps.org"))
     params = [
-        user_id,                    # название личного диалога — ФИО собеседника
+        user_id,                    # название личного диалога — ФИО собеседника или имя бота (COALESCE)
         user_id,                    # личный пин чата
         user_id, user_id, user_id,  # база отсчёта непрочитанного
         user_id,                    # вступление (равенство времени вступления считается)
@@ -303,6 +363,19 @@ def _user_ids(values) -> list[int]:
     return result
 
 
+def _bot_ids(values) -> list[int]:
+    """Номера ботов из формы (`bots`, `remove_bots`): положительные целые без повторов."""
+    result: list[int] = []
+    for value in values or ():
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            continue
+        if number > 0 and number not in result:
+            result.append(number)
+    return result
+
+
 def _unit_chain(user) -> frozenset[int]:
     if not apps.is_installed("apps.org"):
         return frozenset()
@@ -329,13 +402,23 @@ SELECT row.id, row.kind, row.title_text AS title, row.preview, row.at, row.unrea
 FROM (
     SELECT c.id, c.kind, c.last_message_at, c.created_at, pin.pinned_at,
            CASE c.kind
-               WHEN 'personal' THEN (
-                   SELECT u.full_name
-                   FROM "messenger_chatmember" AS cm
-                   JOIN "core_user" AS u ON u.id = cm.user_id
-                   WHERE cm.chat_id = c.id AND cm.user_id <> %s
-                   ORDER BY cm.id
-                   LIMIT 1
+               WHEN 'personal' THEN COALESCE(
+                   (
+                       SELECT u.full_name
+                       FROM "messenger_chatmember" AS cm
+                       JOIN "core_user" AS u ON u.id = cm.user_id
+                       WHERE cm.chat_id = c.id AND cm.user_id <> %s
+                       ORDER BY cm.id
+                       LIMIT 1
+                   ),
+                   (
+                       SELECT b.name
+                       FROM "messenger_botchat" AS bc
+                       JOIN "messenger_bot" AS b ON b.id = bc.bot_id
+                       WHERE bc.chat_id = c.id
+                       ORDER BY bc.id
+                       LIMIT 1
+                   )
                )
                WHEN 'department' THEN
 """

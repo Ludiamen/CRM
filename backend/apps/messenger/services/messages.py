@@ -1,10 +1,15 @@
-"""Отправка, правка, удаление и цитата сообщения (срез 008, T-8209; CONTRACT-008, 2.2, 5.2).
+"""Отправка, правка, удаление и цитата сообщения (срез 008, T-8209; CONTRACT-008, 2.2, 5.2; срез 032, T-32006).
 
 PLAN-008 «Отправка, правка, удаление, цитата». Текст после среза пробелов не пуст, NUL удаляется, предел —
 4 000 знаков, упоминаний — 20 разных людей. Цитата — сообщение этого же чата (один уровень; ссылка `SET_NULL`).
 Правка — только автором и только живого сообщения; удаление — мягкое (`deleted_at`, пустой текст и вектор),
 вложения и файлы удаляются в транзакции, диск — после фиксации. `last_message_at` пересчитывается по живому
-последнему сообщению. Вектор поиска — `to_tsvector('russian', …)` без маркеров `@[u…]`/`@[c…]`.
+последнему сообщению. Вектор поиска — `to_tsvector('russian', …)` без маркеров `@[u…]`/`@[c…]`/`@[b…]`.
+
+PLAN-032 «Службы мессенджера»: общий путь создания записи — `send` (сотрудник), `send_as_bot` (бот,
+SPEC-032, FR-1170, FR-1177) и `send_system` (системная запись); одна проверка текста, цитаты и вектора.
+Сообщение бота — обычное сообщение с автором-ботом: без вложений, считается непрочитанным, даёт живой кадр
+и уведомления сотрудникам; правка и удаление чужим автором закрыта проверкой `author_id`.
 """
 import pathlib
 
@@ -30,13 +35,17 @@ def clean_text(text: str) -> str:
 
 
 def check_text(text: str) -> str:
-    """Проверить текст сообщения; возвращает очищенный или поднимает отказ у поля `text`."""
+    """Проверить текст сообщения; возвращает очищенный или поднимает отказ у поля `text`.
+
+    Предел упоминаний — 20 разных людей и ботов вместе; чаты, как и раньше, в предел не входят
+    (SPEC-032, FR-1172).
+    """
     if not text:
         raise MessengerError("empty_text", field="text")
     if len(text) > TEXT_LIMIT:
         raise MessengerError("too_long", field="text")
-    people, _ = mentions.extract(text)
-    if mentions.over_limit(people):
+    people, _chats, bots = mentions.extract(text)
+    if mentions.over_limit(people, bots):
         raise MessengerError("mentions_limit", field="text")
     return text
 
@@ -52,11 +61,27 @@ def send(chat, author, text, quote=None, files=()) -> Message:
                                          quote=quoted, created_at=now)
         if attachment_ids:
             file_service.bind(author, attachment_ids, message)
-        _set_vector(message, clean)
-        Chat.objects.filter(pk=chat.pk).update(last_message_at=now)
         _notify(message)
-        unread.invalidate(None)
-        transaction.on_commit(lambda: live.enqueue(chat.pk, message.pk, "new", owner_id=author.pk))
+        _finish(chat, message, clean, now, owner_id=author.pk)
+    return message
+
+
+def send_as_bot(chat, bot, text, quote=None) -> Message:
+    """Сообщение бота (SPEC-032, FR-1170, FR-1177): общий путь проверок текста и цитаты, без вложений.
+
+    Автор — бот, не сотрудник: вектор, `last_message_at`, непрочитанное и живой кадр — как у сообщения
+    сотрудника; уведомления боту не строятся (`notify_rules.decide` раздаёт их только сотрудникам чата).
+    Кадр уходит без автора-владельца: получатели — все сотрудники чата. Файлы боту не разрешены —
+    параметра `files` нет; правка и удаление сотруднику запрещены проверкой `author_id` в `edit`/`delete`.
+    """
+    clean = check_text(clean_text(text))
+    quoted = _quote(chat, quote)
+    now = timezone.now()
+    with transaction.atomic():
+        message = Message.objects.create(chat=chat, bot=bot, author=None, is_system=False, text=clean,
+                                         quote=quoted, created_at=now)
+        _notify(message)
+        _finish(chat, message, clean, now, owner_id=None)
     return message
 
 
@@ -69,16 +94,16 @@ def send_system(chat, text: str) -> Message:
     now = timezone.now()
     with transaction.atomic():
         message = Message.objects.create(chat=chat, author=None, is_system=True, text=clean, created_at=now)
-        _set_vector(message, clean)
-        Chat.objects.filter(pk=chat.pk).update(last_message_at=now)
-        unread.invalidate(None)
-        transaction.on_commit(lambda: live.enqueue(chat.pk, message.pk, "new", owner_id=None))
+        _finish(chat, message, clean, now, owner_id=None)
     return message
 
 
 def edit(message, author, text) -> Message:
-    """Правит автор живого сообщения: новый текст, `edited_at`, пересчёт вектора (FR-656)."""
-    if message.author_id != getattr(author, "pk", None):
+    """Правит автор живого сообщения: новый текст, `edited_at`, пересчёт вектора (FR-656).
+
+    Сообщение бота и системная запись не имеют автора-сотрудника — правка им запрещена (SPEC-032, FR-1177).
+    """
+    if message.author_id is None or message.author_id != getattr(author, "pk", None):
         raise PermissionDenied
     clean = check_text(clean_text(text))
     now = timezone.now()
@@ -94,8 +119,11 @@ def edit(message, author, text) -> Message:
 
 
 def delete(message, author) -> Message:
-    """Удаляет автор: мягкая запись, пустой текст и вектор, вложения и файлы, пересчёт `last_message_at` (FR-657)."""
-    if message.author_id != getattr(author, "pk", None):
+    """Удаляет автор: мягкая запись, пустой текст и вектор, вложения и файлы, пересчёт `last_message_at` (FR-657).
+
+    Сообщение бота и системная запись не имеют автора-сотрудника — удаление им запрещено (SPEC-032, FR-1177).
+    """
+    if message.author_id is None or message.author_id != getattr(author, "pk", None):
         raise PermissionDenied
     now = timezone.now()
     with transaction.atomic():
@@ -148,6 +176,15 @@ def _notify(message) -> None:
         dispatch.create(code, drafts)
 
 
+def _finish(chat, message, clean: str, now, *, owner_id) -> None:
+    """Общий шаг создания записи (PLAN-032, «Службы мессенджера»): вектор, `last_message_at`,
+    сброс чисел непрочитанного и постановка живого кадра; зовётся внутри транзакции записи."""
+    _set_vector(message, clean)
+    Chat.objects.filter(pk=chat.pk).update(last_message_at=now)
+    unread.invalidate(None)
+    transaction.on_commit(lambda: live.enqueue(chat.pk, message.pk, "new", owner_id=owner_id))
+
+
 def _quote(chat, value) -> Message | None:
     """Цитата — сообщение этого же чата; нет номера, нет строки или другой чат — отказ `message_missing` (FR-654)."""
     if value in (None, "", 0):
@@ -178,11 +215,11 @@ def _file_ids(values) -> list[int]:
 
 
 def _set_vector(message, text: str) -> None:
-    """Вектор поиска без маркеров упоминаний; текст уходит параметром (NFR-703)."""
+    """Вектор поиска без маркеров упоминаний, включая `@[b<id>]`; текст уходит параметром (NFR-703, FR-1183)."""
     with connection.cursor() as cursor:
         cursor.execute(
             "UPDATE messenger_message SET search = to_tsvector('russian', "
-            "regexp_replace(%s, '@\\[[uc][0-9]{1,9}\\]', ' ', 'g')) WHERE id = %s",
+            "regexp_replace(%s, '@\\[[ucb][0-9]{1,9}\\]', ' ', 'g')) WHERE id = %s",
             [text, message.pk])
     message.refresh_from_db(fields=["search"])
 

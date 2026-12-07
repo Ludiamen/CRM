@@ -5,11 +5,18 @@
 токен показывается один раз. Вход — помощники `support_messenger` (`as_admin`, `make_user`,
 `general`); разрешение имени подменяется (`socket.getaddrinfo`), сеть не зовётся. Токены берутся
 из ответов и расшифрованной копии в базе, литералов нет; в сообщения об ошибках значения не идут.
+
+Этап 2 (T-32007, T-32009): участие бота в чатах и страницы мессенджера — поиск «Написать»,
+личный диалог `POST /messenger/chats/` с `bot=<id>`, добавление ботов в группу через
+`POST /messenger/chats/<id>/members/`, название личного диалога, состав с ботами и блокировка
+отправки выключенному боту. Боты этапа 2 — прямые строки `_row` без сети и токена.
 """
+
 import re
 import socket
 
 import pytest
+from django.utils import timezone
 
 from tests import support
 from tests import support_messenger as sm
@@ -313,3 +320,275 @@ def test_missing_bot_pages_not_found(monkeypatch):
     assert admin.client.post(f"{LIST_URL}{missing}/delete/", {"confirm": "1"}).status_code == 404
     assert admin.client.post(f"{LIST_URL}{missing}/general/", {"action": "add"}).status_code == 404
     assert support.model("messenger.Bot").objects.count() == 0
+
+
+# ==================================================================================================================
+# Этап 2 (T-32007, T-32009): участие бота в чатах, страницы «Написать» и беседы.
+# Боты здесь — прямые строки без сети и токена (модель уже принята этапом 1).
+# ==================================================================================================================
+
+
+def _row(name="Робот Дежурный", *, state="active", deleted=False):
+    """Строка бота прямой записью: сеть не зовётся, токен не создаётся."""
+    from django.utils import timezone
+
+    Bot = support.model("messenger.Bot")
+    now = timezone.now()
+    return Bot.objects.create(name=name, webhook_url=HOOK, state=state,
+                              created_by=support.make_employee(), created_at=now, updated_at=now,
+                              deleted_at=now if deleted else None)
+
+
+def _in_chat(chat, bot, *, actor=None):
+    """Строка `BotChat`: бот в чате; добавивший — переданный актор, иначе создатель чата или новый сотрудник."""
+    from django.utils import timezone
+
+    BotChat = support.model("messenger.BotChat")
+    actor = actor or chat.created_by or support.make_employee()
+    return BotChat.objects.create(bot=bot, chat=chat, added_by=actor, added_at=timezone.now())
+
+
+# --- FR-1171: поиск «Написать» и личный диалог -------------------------------------------------------------------
+
+def test_people_search_shows_active_bots_separately():
+    """FR-1171 (сценарий 2): поиск «Написать» показывает активных ботов отдельной строкой с
+    `data-bot-id` и пометкой «бот»; выключенный и удалённый не показываются."""
+    viewer = sm.make_user(full_name="Ищущий Собеседника")
+    active = _row("Робот Дежурный")
+    _row("Робот Спящий", state="disabled")
+    _row("Робот Удалённый", deleted=True)
+
+    response = viewer.client.get("/messenger/people/", {"q": "Робот"})
+
+    assert response.status_code == 200
+    body = response.content.decode("utf-8")
+    assert f'data-bot-id="{active.pk}"' in body, "нет строки активного бота с data-bot-id"
+    assert "Робот Дежурный" in body and "бот" in body, "строка бота без имени или пометки"
+    assert f"/messenger/?bot={active.pk}" in body, "у строки бота нет действия «Написать»"
+    assert "Робот Спящий" not in body, "поиск показал выключенного бота"
+    assert "Робот Удалённый" not in body, "поиск показал удалённого бота"
+
+    empty = viewer.client.get("/messenger/people/", {"q": "Нет Такого"})
+    assert empty.status_code == 200
+    assert "data-bot-id" not in empty.content.decode("utf-8"), "поиск показал бота по чужому имени"
+
+
+def test_write_page_with_bot_and_first_message_creates_dialog():
+    """FR-1171: страница `?bot=<id>` не пишет в базу; первое сообщение создаёт личный диалог
+    `pair_key = "u<id>:b<id>"` со строкой `ChatMember` сотрудника и `BotChat` бота; повторная
+    отправка даёт тот же чат."""
+    Chat, ChatMember = support.model("messenger.Chat"), support.model("messenger.ChatMember")
+    viewer = sm.make_user(full_name="Пишущий Боту")
+    bot = _row()
+
+    page = viewer.client.get("/messenger/", {"bot": bot.pk})
+    assert page.status_code == 200, f"страница ?bot=: {page.status_code}"
+    body = page.content.decode("utf-8")
+    assert "Робот Дежурный" in body, "на странице нет имени бота-адресата"
+    assert "Кому" in body, "на странице нет строки адресата"
+    assert f'name="bot" value="{bot.pk}"' in body, "форма не несёт скрытое поле бота"
+    assert not Chat.objects.filter(kind="personal").exists(), "страница ?bot= создала пустой чат"
+
+    sent = viewer.client.post("/messenger/chats/", {"kind": "personal", "bot": bot.pk, "text": "Привет"})
+    assert sent.status_code == 302, f"создание диалога с ботом: {sent.status_code}"
+    chat = Chat.objects.get(kind="personal")
+    assert chat.pair_key == f"u{viewer.user.pk}:b{bot.pk}", f"pair_key: {chat.pair_key!r}"
+    assert chat.title == ""
+    assert list(ChatMember.objects.filter(chat=chat).values_list("user_id", flat=True)) == [viewer.user.pk]
+    assert support.model("messenger.BotChat").objects.filter(bot=bot, chat=chat).count() == 1
+    assert support.model("messenger.Message").objects.filter(chat=chat).count() == 1
+
+    again = viewer.client.post("/messenger/chats/", {"kind": "personal", "bot": bot.pk, "text": "Ещё"})
+    assert again.status_code == 302
+    assert again["Location"] == sent["Location"], "второй диалог с тем же ботом"
+    assert Chat.objects.filter(kind="personal").count() == 1
+
+
+def test_create_bot_dialog_missing_or_unavailable_bot():
+    """FR-1171, NFR-854: несуществующий, выключенный и удалённый бот — 404, чат не создаётся;
+    страница `?bot=` без бота открывается без адресата."""
+    Chat = support.model("messenger.Chat")
+    viewer = sm.make_user(full_name="Пишущий Несуществующему")
+    Bot = support.model("messenger.Bot")
+    sleeping = _row("Робот Спящий", state="disabled")
+    gone = _row("Робот Удалённый", deleted=True)
+
+    for bad in (987654, sleeping.pk, gone.pk):
+        answer = viewer.client.post("/messenger/chats/", {"kind": "personal", "bot": bad, "text": "Привет"})
+        assert answer.status_code == 404, f"бот {bad}: {answer.status_code}"
+
+    missing = viewer.client.get("/messenger/", {"bot": 987654})
+    assert missing.status_code == 200
+    assert "Кому" not in missing.content.decode("utf-8"), "страница ?bot= показала адресата"
+    assert not Chat.objects.filter(kind="personal").exists()
+    assert Bot.objects.filter(pk__in=[sleeping.pk, gone.pk]).count() == 2
+
+
+def test_personal_bot_chat_title_and_blocked_send():
+    """FR-1171, FR-1184 (сценарии 2.2, 6.2): название беседы с ботом — имя бота; сообщения бота
+    видны с именем и пометкой «бот» без ссылки на карточку; выключенному и удалённому боту
+    отправка блокируется — поле ввода скрыто, POST даёт 403, история читается."""
+    from apps.messenger.services import chats, messages
+
+    viewer = sm.make_user(full_name="Собеседник Бота")
+    bot = _row()
+    chat = chats.personal_bot(viewer.user, bot)
+    messages.send(chat, viewer.user, "Вопрос боту")
+    messages.send_as_bot(chat, bot, "Ответ бота")
+    Bot = support.model("messenger.Bot")
+
+    page = viewer.client.get(f"/messenger/chats/{chat.pk}/")
+    assert page.status_code == 200
+    body = page.content.decode("utf-8")
+    assert "Робот Дежурный" in body, "название беседы — не имя бота"
+    assert "Робот Дежурный (бот)" in body, "сообщение бота без имени и пометки"
+    assert 'data-own="0"' in body, "сообщение бота помечено своим"
+    assert "/staff/" not in body, "сообщение бота дало ссылку на карточку"
+    assert "Вопрос боту" in body and "Ответ бота" in body
+
+    Bot.objects.filter(pk=bot.pk).update(state="disabled")
+    bot.refresh_from_db()
+    blocked = viewer.client.get(f"/messenger/chats/{chat.pk}/")
+    assert blocked.status_code == 200, "выключенный бот закрыл историю"
+    blocked_body = blocked.content.decode("utf-8")
+    assert "Ответ бота" in blocked_body, "история с выключенным ботом не читается"
+    assert "data-messenger-send-blocked" in blocked_body, "нет пометки заблокированной отправки"
+    assert 'id="messenger-form"' not in blocked_body, "поле ввода доступно выключенному боту"
+    refused = viewer.client.post(f"/messenger/chats/{chat.pk}/messages/", {"text": "Ещё вопрос"})
+    assert refused.status_code == 403, f"отправка выключенному боту: {refused.status_code}"
+
+    Bot.objects.filter(pk=bot.pk).update(state="active", deleted_at=timezone.now())
+    gone = viewer.client.get(f"/messenger/chats/{chat.pk}/")
+    assert gone.status_code == 200, "удалённый бот закрыл историю"
+    assert "data-messenger-send-blocked" in gone.content.decode("utf-8")
+
+
+# --- FR-1181: боты в групповом и общем чате ----------------------------------------------------------------------
+
+def test_group_members_endpoint_adds_and_removes_bots():
+    """FR-1181 (сценарий 5): создатель добавляет бота в групповой чат через `POST …/members/`
+    (`bots[]`), повторное добавление идемпотентно, не создатель — 403, выключенный бот — ошибка
+    у поля; удаление (`remove_bots[]`) снимает строку `BotChat`, история остаётся."""
+    BotChat = support.model("messenger.BotChat")
+    creator = sm.make_user(full_name="Создатель Группы")
+    member = sm.make_user(full_name="Участник Группы")
+    chat = sm.group(creator, [member], title="Группа с ботом")
+    bot = _row()
+    sleeping = _row("Робот Сонный", state="disabled")
+
+    added = creator.client.post(f"/messenger/chats/{chat.pk}/members/", {"bots": [bot.pk]})
+    assert added.status_code == 302, f"добавление бота: {added.status_code}"
+    assert BotChat.objects.filter(chat=chat).count() == 1
+
+    again = creator.client.post(f"/messenger/chats/{chat.pk}/members/", {"bots": [bot.pk]})
+    assert again.status_code == 302
+    assert BotChat.objects.filter(chat=chat).count() == 1, "повторное добавление создало вторую строку"
+
+    denied = member.client.post(f"/messenger/chats/{chat.pk}/members/", {"bots": [bot.pk]})
+    assert denied.status_code == 403, f"не создатель добавил бота: {denied.status_code}"
+
+    bad = creator.client.post(f"/messenger/chats/{chat.pk}/members/", {"bots": [sleeping.pk]})
+    assert bad.status_code == 200, f"выключенный бот: {bad.status_code}"
+    bad_body = bad.content.decode("utf-8")
+    assert 'data-error="bots"' in bad_body and 'data-code="bot_missing"' in bad_body, (
+        "нет отказа у поля bots для выключенного бота")
+    assert BotChat.objects.filter(chat=chat).count() == 1, "выключенный бот добавлен"
+
+    from apps.messenger.services import messages
+
+    messages.send_as_bot(chat, bot, "Сообщение бота в группе")
+    removed = creator.client.post(f"/messenger/chats/{chat.pk}/members/", {"remove_bots": [bot.pk]})
+    assert removed.status_code == 302
+    assert BotChat.objects.filter(chat=chat).count() == 0, "строка бота не снята"
+    assert support.model("messenger.Message").objects.filter(chat=chat, bot=bot).count() == 1, (
+        "удаление бота из чата стёрло историю")
+
+
+def test_group_and_general_composition_show_bots():
+    """FR-1181, FR-1170: состав группового и «Общего чата» показывает бота отдельной строкой с
+    пометкой «(бот)»; удалённый бот из состава пропадает."""
+    creator = sm.make_user(full_name="Создатель Состава")
+    member = sm.make_user(full_name="Участник Состава")
+    group_chat = sm.group(creator, [member], title="Группа состава")
+    general_chat = sm.general()
+    bot = _row("Робот Составный")
+    _in_chat(group_chat, bot)
+    _in_chat(general_chat, bot)
+
+    group_page = creator.client.get(f"/messenger/chats/{group_chat.pk}/")
+    assert group_page.status_code == 200
+    group_body = group_page.content.decode("utf-8")
+    assert "Робот Составный (бот)" in group_body, "в составе группы нет бота"
+    assert "Создатель Состава" in group_body, "в составе группы нет сотрудников"
+
+    general_page = member.client.get(f"/messenger/chats/{general_chat.pk}/")
+    assert general_page.status_code == 200
+    assert "Робот Составный (бот)" in general_page.content.decode("utf-8"), "в составе общего чата нет бота"
+
+    support.model("messenger.Bot").objects.filter(pk=bot.pk).update(deleted_at=timezone.now())
+    after = creator.client.get(f"/messenger/chats/{group_chat.pk}/")
+    assert after.status_code == 200
+    assert "Робот Составный" not in after.content.decode("utf-8"), "удалённый бот остался в составе"
+
+
+def test_personal_bot_dialog_in_chat_list():
+    """FR-1169, FR-1171: личный диалог с ботом виден в списке чатов с именем бота в названии и
+    превью сообщения бота."""
+    from apps.messenger.services import chats, messages
+
+    viewer = sm.make_user(full_name="Смотрящий Список")
+    bot = _row("Робот Из Списка")
+    personal = chats.personal_bot(viewer.user, bot)
+    messages.send_as_bot(personal, bot, "Сообщение в личный диалог")
+
+    page = viewer.client.get("/messenger/")
+    assert page.status_code == 200
+    body = page.content.decode("utf-8")
+    assert "Робот Из Списка" in body, "в списке чатов нет названия диалога с ботом"
+    assert f"/messenger/chats/{personal.pk}/" in body, "в списке нет ссылки на диалог с ботом"
+    assert "Сообщение в личный диалог" in body, "в списке нет превью сообщения бота"
+
+
+def test_group_creator_has_bots_panel_to_add_and_remove():
+    """FR-1181: создатель группового чата видит блок «Боты чата», может добавить активного бота
+    формой `bots` и убрать его `remove_bots`; участник без роли создателя блока не видит."""
+    creator = sm.make_user(full_name="Создатель Ботов")
+    member = sm.make_user(full_name="Участник Ботов")
+    chat = sm.group(creator, [member], title="Группа ботов")
+    available = _row("Робот Доступный")
+
+    page = creator.client.get(f"/messenger/chats/{chat.pk}/")
+    assert page.status_code == 200
+    body = page.content.decode("utf-8")
+    assert 'data-messenger-chat-bots' in body, "у создателя нет блока ботов"
+    assert f'<option value="{available.pk}">Робот Доступный (бот)</option>' in body
+
+    added = creator.client.post(f"/messenger/chats/{chat.pk}/members/", {"bots": [available.pk]})
+    assert added.status_code == 302
+    assert support.model("messenger.BotChat").objects.filter(chat=chat, bot=available).exists()
+
+    after = creator.client.get(f"/messenger/chats/{chat.pk}/")
+    after_body = after.content.decode("utf-8")
+    assert f'data-bot-member="{available.pk}"' in after_body
+    assert f'<option value="{available.pk}">' not in after_body, "добавленный бот остался в списке доступных"
+
+    member_page = member.client.get(f"/messenger/chats/{chat.pk}/")
+    assert 'data-messenger-chat-bots' not in member_page.content.decode("utf-8"), \
+        "участник без роли создателя видит управление ботами"
+
+
+def test_deleted_bot_keeps_dialog_title_and_hides_file_upload():
+    """FR-1171, FR-1184: имя удалённого бота остаётся названием личного диалога; в диалоге с ботом
+    нет кнопки прикрепления файла (файлы боту вне среза)."""
+    from apps.messenger.services import chats
+
+    viewer = sm.make_user(full_name="Смотрящий Удаление")
+    bot = _row("Робот Удаляемый", deleted=True)
+    personal = chats.personal_bot(viewer.user, bot)
+
+    page = viewer.client.get(f"/messenger/chats/{personal.pk}/")
+    assert page.status_code == 200
+    body = page.content.decode("utf-8")
+    assert "Робот Удаляемый" in body, "удалённый бот потерял имя в заголовке диалога"
+    assert "Прикрепить файл" not in body, "в диалоге с ботом осталась отправка файла"
+    assert "data-messenger-send-blocked" in body, "удалённому боту не заблокирована отправка"

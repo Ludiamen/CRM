@@ -1,9 +1,12 @@
-"""Поиск мессенджера: поставщик «Мессенджер» и поиск по беседе (срез 008, T-8219; CONTRACT-008, 5.4, 9).
+"""Поиск мессенджера: поставщик «Мессенджер» и поиск по беседе (срез 008, T-8219; CONTRACT-008, 5.4, 9; срез 032, T-32010).
 
 PLAN-008 «Поиск». Векторы `search` заполняются в отправке, правке и удалении (`services.messages`); здесь —
 поставщик `("messenger", "Мессенджер", 61)` и поиск по беседе. Видимость считается тем же SQL, что и список:
 участие в личном и групповом, цепочка узлов для чата отдела, включённый «Общий чат». Слова запроса и цепочка узлов
 уходят параметрами (NFR-703), потолок числа — 300, строки — «<чат>, <ФИО>, <дата по Москве> — <отрывок 100>».
+
+PLAN-032 «Службы мессенджера» → `search` с левым соединением `core_user` и `messenger_bot` (SPEC-032, FR-1183):
+имя автора — `COALESCE(u.full_name, 'Бот ' || b.name)`, сообщения ботов находятся; счётчик не меняется.
 """
 from django.apps import apps
 from django.db import connection
@@ -34,10 +37,11 @@ _VISIBILITY = """
 """
 
 _SEARCH_SQL = """
-SELECT m.id, m.chat_id, m.created_at, u.full_name, m.text
+SELECT m.id, m.chat_id, m.created_at, COALESCE(u.full_name, 'Бот ' || b.name), m.text
 FROM "messenger_message" AS m
 JOIN "messenger_chat" AS c ON c.id = m.chat_id
-JOIN "core_user" AS u ON u.id = m.author_id
+LEFT JOIN "core_user" AS u ON u.id = m.author_id
+LEFT JOIN "messenger_bot" AS b ON b.id = m.bot_id
 WHERE m.deleted_at IS NULL
   AND m.is_system = false
   AND m.search @@ to_tsquery('russian', %s)
@@ -59,11 +63,12 @@ SELECT count(*) FROM (
 """
 
 _CHAT_SQL = """
-SELECT m.id, m.created_at, u.full_name,
+SELECT m.id, m.created_at, COALESCE(u.full_name, 'Бот ' || b.name),
        ts_headline('russian', m.text, to_tsquery('russian', %s),
                    'StartSel=<b>, StopSel=</b>, MaxFragments=1, MinWords=1, MaxWords=12')
 FROM "messenger_message" AS m
-JOIN "core_user" AS u ON u.id = m.author_id
+LEFT JOIN "core_user" AS u ON u.id = m.author_id
+LEFT JOIN "messenger_bot" AS b ON b.id = m.bot_id
 WHERE m.chat_id = %s AND m.deleted_at IS NULL AND m.is_system = false
   AND m.search @@ to_tsquery('russian', %s)
 ORDER BY m.created_at DESC, m.id DESC
@@ -76,6 +81,7 @@ def vectors(message_ids) -> int:
 
     Нужен наполнению стенда (`tests/load/fill_messenger.py`): пачка вставляется `bulk_create`, и штатный
     `messages._set_vector` по одному был бы слишком медленным. Возвращает число обновлённых строк.
+    Маркеры всех трёх видов — `@[u…]`, `@[c…]`, `@[b…]` (SPEC-032, FR-1183).
     """
     ids = [int(value) for value in message_ids if value is not None]
     if not ids:
@@ -83,7 +89,7 @@ def vectors(message_ids) -> int:
     with connection.cursor() as cursor:
         cursor.execute(
             "UPDATE messenger_message SET search = to_tsvector('russian', "
-            "regexp_replace(text, '@\\[[uc][0-9]{1,9}\\]', ' ', 'g')) WHERE id = ANY(%s)",
+            "regexp_replace(text, '@\\[[ucb][0-9]{1,9}\\]', ' ', 'g')) WHERE id = ANY(%s)",
             [ids])
         return cursor.rowcount
 
@@ -100,7 +106,7 @@ def available(user) -> bool:
 
 
 def search(user, parsed, limit: int, offset: int) -> list:
-    """Строки выдачи: «<чат>, <ФИО>, <дата> — <отрывок>», ссылка на сообщение (FR-668)."""
+    """Строки выдачи: «<чат>, <имя автора или Бот <имя>>, <дата> — <отрывок>», ссылка на сообщение (FR-668, 1183)."""
     if not _query(parsed) or not available(user):
         return []
     with connection.cursor() as cursor:
@@ -135,7 +141,7 @@ def count(user, parsed) -> tuple[int, bool]:
 
 
 def chat_search(user, chat, parsed, *, limit: int = CHAT_LIMIT) -> list:
-    """Поиск по беседе: подсветка `ts_headline`, время и якорь `#m<id>` (FR-668); чужие сообщения не входят."""
+    """Поиск по беседе: подсветка `ts_headline`, время и якорь `#m<id>` (FR-668, 1183); чужие сообщения не входят."""
     if not _query(parsed):
         return []
     with connection.cursor() as cursor:

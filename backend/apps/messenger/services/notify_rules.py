@@ -1,12 +1,19 @@
-"""Кому и какое уведомление о сообщении чата (срез 008, T-8217; CONTRACT-008, 5.3, 7.2).
+"""Кому и какое уведомление о сообщении чата (срез 008, T-8217; CONTRACT-008, 5.3, 7.2; срез 032, T-32010).
 
 PLAN-008 «Уведомления». Получатели — действующие участники чата без автора; упомянутый получает только
 «Упомянул вас в чате», остальные — «Новое сообщение в чате». Текст без отрывка переписки: «<ФИО>: новое сообщение в
 чате «<название>»» и «<ФИО> упомянул(а) вас в чате «<название>»». Ссылка — на сообщение, `object_ref` — чат
 (`messenger.chat:<id>`), поэтому склейка и `object.viewed` работают по чату. `still_relevant` истинно, пока чат виден
 получателю и в нём есть непрочитанные.
+
+PLAN-032 «Службы мессенджера» → `notify_rules` с автором-ботом (SPEC-032, FR-1182): текст начинается с
+«Бот <имя>», упоминание — «Бот <имя> упомянул вас…»; боту уведомления не строятся — получатели только сотрудники,
+автора-бота среди них нет. Склейка считает сообщения ботов: непрочитанное «Новых сообщений: N …» включает
+сообщения с автором-ботом (`is_system=false`, не свои).
 """
 import re
+
+from django.db.models import Q
 
 from apps.core.models import User, UserState
 
@@ -15,31 +22,42 @@ RECIPIENT_STATES = (UserState.ACTIVE,)
 
 
 def decide(message) -> dict[int, tuple[str, str]]:
-    """Решения по одному сообщению: `{user_id: (код вида, текст)}` (FR-663, 664, 666)."""
+    """Решения по одному сообщению: `{user_id: (код вида, текст)}` (FR-663, 664, 666; SPEC-032, FR-1182)."""
     from apps.messenger.models import Chat
     from apps.messenger.services import members, mentions
     from apps.messenger.services import page as page_service
 
     chat = message.chat
+    if message.deleted_at is not None:
+        return {}
     author_id = message.author_id
-    if author_id is None or message.deleted_at is not None:
+    if message.bot_id is not None:
+        # Автор — бот: подпись «Бот <имя>», получатели — сотрудники чата, боту уведомлений нет.
+        bot = message.bot
+        if bot is None:
+            return {}
+        author_name = f"Бот {bot.name}"
+        author_id = None
+    elif author_id is not None:
+        author = User.objects.filter(pk=author_id).first()
+        author_name = author.full_name if author is not None else ""
+    else:
         return {}
     audience = {user_id for user_id in members.members(chat) if user_id != author_id}
     if not audience:
         return {}
     states = dict(User.objects.filter(pk__in=audience).values_list("pk", "state"))
     audience = {user_id for user_id in audience if states.get(user_id) in RECIPIENT_STATES}
-    people, _ = mentions.extract(message.text)
+    people, _chats, _bots = mentions.extract(message.text)
     mentioned = audience & set(people)
-    author = User.objects.filter(pk=author_id).first()
-    author_name = author.full_name if author is not None else ""
     result = {}
     for user_id in sorted(audience):
         person = User.objects.filter(pk=user_id).first()
         title = page_service.chat_title(chat, person)
         if user_id in mentioned:
+            verb = "упомянул" if message.bot_id is not None else "упомянул(а)"
             result[user_id] = ("messenger.mention",
-                               f"{author_name} упомянул(а) вас в чате «{title}»")
+                               f"{author_name} {verb} вас в чате «{title}»")
         else:
             result[user_id] = ("messenger.message",
                                f"{author_name}: новое сообщение в чате «{title}»")
@@ -47,7 +65,10 @@ def decide(message) -> dict[int, tuple[str, str]]:
 
 
 def message_coalesce_text(user_id: int, object_ref: str, since) -> str:
-    """Текст склейки: сколько сообщений других пришло в чат после первого непрочитанного (FR-666)."""
+    """Текст склейки: сколько сообщений других пришло в чат после первого непрочитанного (FR-666).
+
+    Сообщения ботов считаются — автор-бот тоже «другой» (SPEC-032, FR-1182); свои и системные — нет.
+    """
     from apps.messenger.models import Chat, Message
     from apps.messenger.services import page as page_service
 
@@ -55,8 +76,9 @@ def message_coalesce_text(user_id: int, object_ref: str, since) -> str:
     chat = Chat.objects.filter(pk=chat_id).first() if chat_id else None
     if chat is None:
         return ""
-    count = (Message.objects.filter(chat=chat, deleted_at__isnull=True)
-             .exclude(author_id=user_id).filter(created_at__gt=since).count() + 1)
+    count = (Message.objects.filter(chat=chat, deleted_at__isnull=True, is_system=False)
+             .filter(Q(author_id__isnull=True) | ~Q(author_id=user_id))
+             .filter(created_at__gt=since).count() + 1)
     person = User.objects.filter(pk=user_id).first()
     return f"Новых сообщений: {count} в чате «{page_service.chat_title(chat, person)}»"
 
@@ -91,7 +113,11 @@ def message_coalesce_texts(items) -> list[str]:
 
 
 def _coalesce_counts(chat_id: int, users: list[int], since: list) -> dict[int, int]:
-    """Сколько сообщений других пришло после первого непрочитанного — одним запросом по всем получателям."""
+    """Сколько сообщений других пришло после первого непрочитанного — одним запросом по всем получателям.
+
+    Сообщения ботов считаются: у них `author_id` пуст, `IS DISTINCT FROM` от получателя истинно; системные
+    записи отсеивает `is_system = false` (SPEC-032, FR-1182).
+    """
     from django.db import connection
 
     sql = """
@@ -100,7 +126,7 @@ FROM unnest(%s::int[], %s::timestamptz[]) AS p(user_id, since)
 LEFT JOIN "messenger_message" AS m
     ON m.chat_id = %s
    AND m.deleted_at IS NULL
-   AND m.author_id IS NOT NULL
+   AND m.is_system = false
    AND m.author_id IS DISTINCT FROM p.user_id
    AND m.created_at > p.since
 GROUP BY p.user_id

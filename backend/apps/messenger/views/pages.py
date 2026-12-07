@@ -1,10 +1,14 @@
-"""Страница мессенджера, список чатов, беседа и история порциями (срез 008, T-8207/T-8208).
+"""Страница мессенджера, список чатов, беседа и история порциями (срез 008, T-8207/T-8208; срез 032, T-32009).
 
 PLAN-008 «Список чатов и порядок», «Беседа и история порциями», «360 px и две колонки»; CONTRACT-008 § 10.1–10.2,
 12.1–12.4. Список — один запрос `chats.rows` с порядком `COALESCE(last_message_at, created_at) DESC, id DESC`.
 Беседа — `members.get_chat` (чужой чат — 404 как несуществующий), история последних 50, поле ввода и узел
 соединения `/ws/messenger/?chat=<id>`; старые — `GET …/messages/?before=<ISO>,<id>` по курсору
 `(created_at, id) < (%s, %s)` без `OFFSET`. Неверный `before` читается как отсутствующий.
+
+PLAN-032 (T-32009): сообщение бота показывает имя и пометку «бот» без ссылки на карточку; `own` у него всегда
+ложен; состав группы и «Общего чата» показывает ботов отдельной строкой «<имя> (бот)»; личный диалог с выключенным
+или удалённым ботом читается, но поле ввода скрыто (`send_blocked`).
 """
 from datetime import datetime
 from urllib.parse import urlencode
@@ -27,7 +31,7 @@ from apps.messenger.services import text as text_service
 from apps.messenger.views import chats as chat_views
 
 # Ключи строки запроса страницы и списка — белый список (CONTRACT-008, 10.1).
-PAGE_KEYS = ("q", "to")
+PAGE_KEYS = ("q", "to", "bot")
 LIST_KEYS = ("q",)
 
 
@@ -44,7 +48,7 @@ def page(request):
     На широком экране справа открыта первая беседа списка (CONTRACT-008 10.1, FR-673). Отметку прочтения
     показ списка не ставит: открытие беседы отмечается её собственной страницей и отметкой `read`.
     """
-    if "to" in request.GET:
+    if "to" in request.GET or "bot" in request.GET:
         return chat_views.write(request)
     query = _value(request, "q")
     rows = chats.rows(request.user, query)
@@ -109,7 +113,23 @@ def _chat_context(request, chat, messages, more) -> dict:
         "read_text": f"Прочитали {readers} из {audience}" if last_own is not None and audience else "",
         "can_leave": members.is_member(request.user, chat),
         "can_delete": _can_delete(chat, request.user),
+        "send_blocked": _send_blocked(chat),
+        "is_bot_chat": chat.bots.exists(),
+        "can_manage_bots": chat.kind == Chat.Kind.GROUP and chats.is_creator_in_chat(chat, request.user),
+        "chat_bots": members.bot_members(chat),
+        "available_bots": _available_bots(chat),
     }
+
+
+def _available_bots(chat) -> list:
+    """Активные боты, которых ещё нет в групповом чате, — для формы создателя (SPEC-032, FR-1181)."""
+    if chat.kind != Chat.Kind.GROUP:
+        return []
+    from apps.messenger.models import Bot, BotChat
+
+    busy = BotChat.objects.filter(chat=chat).values_list("bot_id", flat=True)
+    return list(Bot.objects.filter(deleted_at__isnull=True, state=Bot.State.ACTIVE)
+                .exclude(pk__in=busy).order_by("name", "pk")[:50])
 
 
 def _can_delete(chat, user) -> bool:
@@ -121,11 +141,23 @@ def _can_delete(chat, user) -> bool:
     return False
 
 
-def message_items(messages, user, chat=None) -> list[dict]:
-    """Сообщения для шаблона: свой/чужой, готовый безопасный текст и цитата (5.2, 12.3).
+def _send_blocked(chat) -> bool:
+    """Личный диалог с выключенным или удалённым ботом: история читается, поле ввода скрыто (FR-1171, FR-1184)."""
+    if chat.kind != Chat.Kind.PERSONAL:
+        return False
+    from apps.messenger.models import Bot
 
-    В беседе упоминание человека — всегда ссылка на карточку (`a[data-mention][href="/staff/<id>/"]`, 12.6).
-    Ожидающие напоминания сотрудника выбираются одним запросом на список (SPEC-030, NFR-831).
+    return (Bot.objects.filter(chats__chat=chat)
+            .exclude(state=Bot.State.ACTIVE, deleted_at__isnull=True)
+            .exists())
+
+
+def message_items(messages, user, chat=None) -> list[dict]:
+    """Сообщения для шаблона: свой/чужой, готовый безопасный текст и цитата (5.2, 12.3; SPEC-032, T-32009).
+
+    В беседе упоминание человека — всегда ссылка на карточку (`a[data-mention][href="/staff/<id>/"]`, 12.6);
+    сообщение бота — чужое (`own` ложен), карточки сотрудника у его автора нет. Ожидающие напоминания
+    сотрудника выбираются одним запросом на список (SPEC-030, NFR-831).
     """
     messages = list(messages)
     items = []
@@ -138,7 +170,7 @@ def message_items(messages, user, chat=None) -> list[dict]:
         granted = permissions.has_permission(user, "staff.view") or message.author_id == getattr(user, "pk", None)
         items.append({
             "message": message,
-            "own": message.author_id == getattr(user, "pk", None),
+            "own": message.author_id is not None and message.author_id == getattr(user, "pk", None),
             "body_html": (text_service.render_plain(message.text, link_staff=granted,
                                                     chat=chat or message.chat, viewer=user)
                           if message.text else ""),
@@ -178,11 +210,13 @@ def _more_url(chat, messages) -> str:
 def _member_names(chat) -> list[str]:
     """ФИО участников для шапки: групповой, отдел и «Общий чат» — состав на момент просмотра (у чата отдела он
     считается по поддереву, FR-650); у «Общего чата» — до 20 имён и многоточие. У личного диалога состав не
-    повторяется: название беседы — это уже ФИО собеседника (проход T-8301: в шапке было два одинаковых ФИО)."""
+    повторяется: название беседы — это уже ФИО собеседника (проход T-8301: в шапке было два одинаковых ФИО).
+    Боты — отдельной строкой «<имя> (бот)» после сотрудников (SPEC-032, FR-1181)."""
     if chat.kind == Chat.Kind.PERSONAL:
         return []
     ids = members.members(chat)
     names = list(User.objects.filter(pk__in=ids).order_by("full_name").values_list("full_name", flat=True))
+    names.extend(f"{bot.name} (бот)" for bot in members.bot_members(chat))
     if chat.kind == Chat.Kind.GENERAL and len(names) > 20:
         return names[:20] + ["…"]
     return names

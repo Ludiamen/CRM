@@ -238,17 +238,20 @@ def test_empty_or_one_char_query_returns_nothing():
 
 
 def test_extract_returns_people_and_chats_sets():
-    """FR-655: `mentions.extract` возвращает два набора номеров по маркерам `@[u<id>]` и `@[c<id>]`; повтор не
-    добавляет элемент, синтаксически неверный маркер не становится упоминанием."""
+    """FR-655; SPEC-032 (T-32008): `mentions.extract` возвращает наборы номеров по маркерам
+    `@[u<id>]`, `@[c<id>]` и `@[b<id>]`; повтор не добавляет элемент, синтаксически неверный
+    маркер не становится упоминанием."""
     from apps.messenger.services import mentions
 
-    people, chats = mentions.extract("Привет @[u12] и @[u34], снова @[u12]; чат @[c7] и @[c9]")
+    people, chats, bots = mentions.extract("Привет @[u12] и @[u34], снова @[u12]; чат @[c7] и @[c9]; бот @[b5]")
     assert people == frozenset({12, 34}), f"люди: {people!r}"
     assert chats == frozenset({7, 9}), f"чаты: {chats!r}"
+    assert bots == frozenset({5}), f"боты: {bots!r}"
 
-    broken_people, broken_chats = mentions.extract("@[u] @[uabc] @[x12] просто @Анна")
+    broken_people, broken_chats, broken_bots = mentions.extract("@[u] @[uabc] @[x12] @[b] просто @Анна")
     assert broken_people == frozenset(), f"неверный маркер человека учтён: {broken_people!r}"
     assert broken_chats == frozenset(), f"неверный маркер чата учтён: {broken_chats!r}"
+    assert broken_bots == frozenset(), f"неверный маркер бота учтён: {broken_bots!r}"
 
 
 # --- упоминания в сообщении (FR-655, FR-664) -----------------------------------------------------------------------
@@ -263,8 +266,9 @@ def test_mention_outside_suggestion_unknown_word_is_no_mention():
     chat = sm.group(author, [anna], title="Беседа без упоминания")
     text = "Привет, @Анна! Смотри задачу."
 
-    people, chats = mentions.extract(text)
-    assert people == frozenset() and chats == frozenset(), "слово вне подсказки стало упоминанием"
+    people, chats, bots = mentions.extract(text)
+    assert people == frozenset() and chats == frozenset() and bots == frozenset(), (
+        "слово вне подсказки стало упоминанием")
     message = messages.send(chat, author.user, text)
     assert message.text == text
 
@@ -370,9 +374,9 @@ def test_repeated_mention_does_not_consume_limit():
     marker = f"@[u{anna.user.pk}]"
     text = " ".join([marker] * 40)
 
-    people, chats = mentions.extract(text)
+    people, chats, bots = mentions.extract(text)
     assert people == frozenset({anna.user.pk}), f"повтор увеличил набор людей: {people!r}"
-    assert chats == frozenset()
+    assert chats == frozenset() and bots == frozenset()
 
     message = messages.send(chat, author.user, text)
 

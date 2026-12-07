@@ -254,16 +254,24 @@ def test_paragraphs_and_line_breaks_kept():
 # --- 4. упоминания ---------------------------------------------------------------------------------------------
 
 def test_mention_markers_render_name_link_and_chat_link(monkeypatch):
-    """FR-653, FR-655: `@[u<id>]` — ФИО ссылкой на карточку, `@[c<id>]` — название ссылкой на беседу.
+    """FR-653, FR-655; SPEC-032 (T-32008): `@[u<id>]` — ФИО ссылкой на карточку, `@[c<id>]` —
+    название ссылкой на беседу, `@[b<id>]` — имя бота пометкой без ссылки на карточку.
 
-    Обёртка мессенджера зовёт ядро `render_plain` со своими двумя частями `pieces` (человек и чат) и передаёт
-    `link_staff`; сама она разметку не строит и `mark_safe` не зовёт.
+    Обёртка мессенджера зовёт ядро `render_plain` со своими тремя частями `pieces` (человек, чат
+    и бот) и передаёт `link_staff`; сама она разметку не строит и `mark_safe` не зовёт.
     """
     author = messenger.make_user(full_name="Автор Упоминаний")
     person = messenger.make_user(full_name="Пётр Упомянутый")
     chat = messenger.group(author, [person], title="Чат упоминаний")
+    from apps.messenger.models import Bot, BotChat
+    from django.utils import timezone
 
-    text = f"Привет @[u{person.user.pk}] и @[c{chat.pk}], смотри https://example.test/a"
+    bot = Bot.objects.create(name="Робот Упомянутый", webhook_url="https://bots.example.com/hook",
+                             state="active", created_by=author.user, created_at=timezone.now(),
+                             updated_at=timezone.now())
+    BotChat.objects.create(bot=bot, chat=chat, added_by=author.user, added_at=timezone.now())
+
+    text = f"Привет @[u{person.user.pk}] и @[c{chat.pk}] и @[b{bot.pk}], смотри https://example.test/a"
     core_text = _core()
     calls = []
     original = core_text.render_plain
@@ -278,10 +286,11 @@ def test_mention_markers_render_name_link_and_chat_link(monkeypatch):
     assert len(calls) == 1, "обёртка не позвала ядро ровно один раз"
     called_text, pieces, called_link_staff = calls[0]
     assert called_text == text and called_link_staff is True
-    assert len(pieces) == 2, f"частей `pieces`: {len(pieces)}"
+    assert len(pieces) == 3, f"частей `pieces`: {len(pieces)}"
     patterns = [re.compile(getattr(pattern, "pattern", pattern)) for pattern, _handler in pieces]
     assert patterns[0].search(f"@[u{person.user.pk}]") and not patterns[0].search(f"@[c{chat.pk}]")
     assert patterns[1].search(f"@[c{chat.pk}]") and not patterns[1].search(f"@[u{person.user.pk}]")
+    assert patterns[2].search(f"@[b{bot.pk}]") and not patterns[2].search(f"@[u{person.user.pk}]")
     assert all(callable(handler) for _pattern, handler in pieces)
 
     _assert_only_allowed(html, "упоминания")
@@ -291,17 +300,23 @@ def test_mention_markers_render_name_link_and_chat_link(monkeypatch):
     (chat_link,) = _q(_tree(html), "a", data_mention=f"c{chat.pk}")
     assert chat_link.attrs["href"] == f"/messenger/chats/{chat.pk}/"
     assert "Чат упоминаний" in chat_link.text()
+    (bot_mark,) = _q(_tree(html), "span", data_mention=f"b{bot.pk}")
+    assert bot_mark.text() == "Робот Упомянутый (бот)"
+    assert _q(_tree(html), "a", data_mention=f"b{bot.pk}") == [], "маркер бота стал ссылкой"
     (url_link,) = [link for link in _links(html) if link.attrs.get("href") == "https://example.test/a"]
     assert set(url_link.attrs["rel"].split()) == {"noopener", "noreferrer"}
     assert f"@[u{person.user.pk}]" not in _tree(html).text() and f"@[c{chat.pk}]" not in _tree(html).text()
+    assert f"@[b{bot.pk}]" not in _tree(html).text()
 
     plain = render(text, link_staff=False)
     _assert_only_allowed(plain, "упоминания без права")
     shown = _tree(plain).text()
-    assert "Пётр Упомянутый" in shown and "Чат упоминаний" in shown
+    assert "Пётр Упомянутый" in shown and "Чат упоминаний" in shown and "Робот Упомянутый" in shown
     assert f"@[u{person.user.pk}]" not in shown and f"@[c{chat.pk}]" not in shown
+    assert f"@[b{bot.pk}]" not in shown
     assert _q(_tree(plain), data_mention=str(person.user.pk)), "метка упоминания человека пропала"
     assert _q(_tree(plain), data_mention=f"c{chat.pk}"), "метка упоминания чата пропала"
+    assert _q(_tree(plain), data_mention=f"b{bot.pk}"), "метка упоминания бота пропала"
 
 
 # --- 5. неизвестный маркер -------------------------------------------------------------------------------------

@@ -196,14 +196,15 @@ def general():
 
 
 def _set_vector(message) -> None:
-    """Вектор сообщения своим SQL помощника (раздел 5.4): `to_tsvector('russian', …)` без маркеров `@[u…]`/`@[c…]`,
-    текст — параметром. У удалённого и системного текста нет — вектор пуст."""
+    """Вектор сообщения своим SQL помощника (раздел 5.4): `to_tsvector('russian', …)` без маркеров
+    `@[u…]`/`@[c…]`/`@[b…]` (срез 032, T-32008), текст — параметром. У удалённого и системного
+    текста нет — вектор пуст."""
     Message = support.model("messenger.Message")
     assert Message._meta.db_table == "messenger_message"
     with connection.cursor() as cursor:
         cursor.execute(
             "UPDATE messenger_message SET search = to_tsvector('russian', "
-            "regexp_replace(%s, '@\\[[uc][0-9]{1,9}\\]', ' ', 'g')) WHERE id = %s",
+            "regexp_replace(%s, '@\\[[ucb][0-9]{1,9}\\]', ' ', 'g')) WHERE id = %s",
             [message.text, message.pk])
     message.refresh_from_db(fields=["search"])
 

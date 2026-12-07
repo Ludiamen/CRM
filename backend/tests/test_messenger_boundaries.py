@@ -48,8 +48,8 @@ UNUSED_POINTS = ("top_bar_items", "home_notices", "home_body", "role_sources", "
 # строки-пути `apps.messenger`, которые контракт разрешает прежним модулям: `apps.is_installed("apps.messenger")`
 # (признак `bell_link`, 3.3) и имя журнала сбоев полей формы узла `apps.messenger.unit_form` (3.2)
 ALLOWED_PATHS = frozenset({"apps.messenger", "apps.messenger.unit_form"})
-MENU_TITLES = ("Мессенджер", "Настройки мессенджера")
-MENU_URLS = tuple(sm.MENU_008)
+MENU_TITLES = ("Мессенджер", "Настройки мессенджера", "Чат-боты")
+MENU_URLS = tuple(sm.MENU_008) + ("/settings/bots/",)
 WORD = "принтер"
 MODULE_PATH = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+")
 STYLE_ATTR = re.compile(r"\sstyle\s*=", re.I)
@@ -318,7 +318,8 @@ def test_messenger_registers_points_and_no_top_bar_items(monkeypatch):
     """FR-643, FR-667: `MessengerConfig.ready()` зовёт `register_all()`; регистрации — ровно восемь точек плана в
     порядке `menu_items`, `card_sections`, `notification_kinds`, `search_providers`, `file_purposes`, `audit_labels`,
     `unit_form_parts`, `stand_reset` (решение К8), `stand_reset` — последняя запись точки; меню — два пункта из
-    `MENU_008` с баджем и `live_badge="messenger"`, карточка — раздел `profile` порядка 70 без строки для себя и
+    `MENU_008` с баджем и `live_badge="messenger"`, третьим — «Чат-боты» среза 032 (право `bots.manage`, order 67),
+    карточка — раздел `profile` порядка 70 без строки для себя и
     уволенного, два вида `messenger.*`, группа поиска «Мессенджер» порядка 61, назначение файлов `messenger`, словарь
     подписей журнала, поле `messenger_chat` порядка 10; `top_bar_items` модуль не регистрирует и не читает."""
     from django.apps import apps as registry
@@ -332,15 +333,16 @@ def test_messenger_registers_points_and_no_top_bar_items(monkeypatch):
         funcs = _own(point)
         assert [(f.__module__, f.__name__) for f in funcs] == [(module, name)], f"точка {point}: {funcs}"
 
-    main, settings_item = _own("menu_items")[0]()
+    main, settings_item, bots_item = _own("menu_items")[0]()
     person = support.make_employee(full_name="Иванов Иван Иванович")
     assert [(item["url"], item["title"], item["order"], item["icon"], tuple(item["permissions"]))
-            for item in (main, settings_item)] == [
+            for item in (main, settings_item, bots_item)] == [
                 (sm.MENU_008["/messenger/"]["url"], sm.MENU_008["/messenger/"]["title"],
                  sm.MENU_008["/messenger/"]["order"], sm.MENU_008["/messenger/"]["icon"], ()),
                 (sm.MENU_008["/settings/messenger/"]["url"], sm.MENU_008["/settings/messenger/"]["title"],
                  sm.MENU_008["/settings/messenger/"]["order"], sm.MENU_008["/settings/messenger/"]["icon"],
-                 ("settings.portal",))]
+                 ("settings.portal",)),
+                ("/settings/bots/", "Чат-боты", 67, "icons/gear.html", ("bots.manage",))]
     assert main["live_badge"] == "messenger" and main["visible"](person)
     assert isinstance(main["badge"](person), int) and "live_badge" not in settings_item
 

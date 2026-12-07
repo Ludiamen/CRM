@@ -7,11 +7,13 @@
     {% include "messenger/_form_error.html" with error=errors.text field="text" %}
     <label class="visually-hidden" for="id_messenger_text">Сообщение</label>
     <textarea id="id_messenger_text" name="text" class="form-control" placeholder="Напишите сообщение">{{ text }}</textarea>
+    {% if not is_bot_chat and not chat.bots.exists %}
     <div data-messenger-files class="messenger-files"></div>
     <label class="messenger-upload btn btn-outline-secondary btn-sm">
       <input type="file" name="file" data-messenger-upload data-chat="{{ chat.pk }}" multiple>
       <span>Прикрепить файл</span>
     </label>
+    {% endif %}
     {% if chat.kind != "personal" %}
       <div data-messenger-mention-list data-mention-url="/messenger/mentions/?chat={{ chat.pk }}" class="messenger-mention-list"></div>
     {% endif %}
@@ -24,6 +26,9 @@
     {% if addressee %}
       <input type="hidden" name="user" value="{{ addressee.pk }}">
       <p class="messenger-addressee" data-messenger-addressee>Кому: {{ addressee.full_name }}</p>
+    {% elif bot %}
+      <input type="hidden" name="bot" value="{{ bot.pk }}">
+      <p class="messenger-addressee" data-messenger-addressee>Кому: {{ bot.name }} (бот)</p>
     {% endif %}
     {% include "messenger/_form_error.html" with error=errors.user field="user" %}
     <label for="id_messenger_text">Сообщение</label>
