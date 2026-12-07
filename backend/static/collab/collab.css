@@ -1,0 +1,6 @@
+[data-collab-list] .list-group-item,
+[data-collab-list] .list-group-item > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

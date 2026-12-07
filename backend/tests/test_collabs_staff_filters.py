@@ -138,9 +138,13 @@ def test_task_notifications_and_reminders_only_for_employees():
 def test_guest_cannot_be_assignee_or_member_without_collab():
     """FR-1194: задача без коллабы гостя не принимает."""
     guest = _guest()
+    author = _employee()
     with pytest.raises(TasksError) as refused:
+        task_tasks.create(author, title="Гостю без коллабы", assignee=guest)
+    assert refused.value.code == "assignee_forbidden"
+    with pytest.raises(TasksError) as forbidden:
         task_tasks.create(guest, title="Гость сам", assignee=guest)
-    assert refused.value.code == "assignee_guest"
+    assert forbidden.value.code == "tasks_forbidden"
 
 
 def test_feed_and_audit_exclude_guest_signature():

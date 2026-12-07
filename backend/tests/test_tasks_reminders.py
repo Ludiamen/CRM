@@ -400,7 +400,10 @@ def test_deadline_change_recomputes_autos_and_days_keeps_on_date_and_removal_can
         return datetime.datetime.combine(day, datetime.time(hour), tzinfo=MSK)
     assert recomputed["auto_due"][assignee.pk] == moments(new_deadline)
     assert recomputed["auto_soon"][assignee.pk] == moments(new_deadline - timedelta(days=1))
-    assert recomputed["auto_overdue"][assignee.pk] == moments(new_deadline + timedelta(days=1))
+    overdue_day = new_deadline + timedelta(days=1)
+    while overdue_day.weekday() >= 5:
+        overdue_day += timedelta(days=1)
+    assert recomputed["auto_overdue"][assignee.pk] == moments(overdue_day)
     manual_days = [row for row in _rows(days_task) if row.kind == "manual"]
     assert [row.moment for row in manual_days] == [moments(manual_day)]
     manual_date = [row for row in _rows(date_task) if row.kind == "manual"]

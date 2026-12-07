@@ -24,6 +24,7 @@
 {% if "/tasks/" in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'tasks/tasks.js' %}" defer></script>{% endif %}
 {% if '/polls/' in request.path %}<link rel="stylesheet" href="{% static 'polls/polls.css' %}">{% endif %}
+{% if '/collab/' in request.path %}<link rel="stylesheet" href="{% static 'collab/collab.css' %}">{% endif %}
 {% if '/me/menu/' in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'js/menu-settings.js' %}" defer></script>{% endif %}
 {% if '/instructions/' in request.path %}<script src="{% static 'instructions/instructions.js' %}" defer></script>{% endif %}

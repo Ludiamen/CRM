@@ -569,3 +569,14 @@ body { background: var(--portal-surface); color: var(--portal-text); }
 .kb-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [data-kb-files] .form-error { color: #b42318; font-weight: 600; margin-bottom: 0.5rem; }
 
+
+/* Срез 033: на 360 px длинное имя в верхней панели выталкивало действия за экран */
+@media (max-width: 575.98px) {
+  .profile-name { max-width: 5rem; }
+  .top-link { padding: 0.3rem 0.4rem; }
+}
+@media (max-width: 360px) {
+  .app-top-bar { padding: 0 0.5rem; gap: 0.4rem; }
+  .app-top-bar [data-search-bar] { width: 4.5rem; }
+  .top-actions { gap: 0; }
+}

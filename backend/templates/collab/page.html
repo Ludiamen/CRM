@@ -98,7 +98,7 @@
       <form method="post" action="/collab/{{ collab.pk }}/tasks/" class="vstack gap-2" data-collab-task-form>
         {% csrf_token %}
         <input class="form-control" name="title" maxlength="300" placeholder="Название задачи" required>
-        <input class="form-control" name="deadline" type="date">
+        <input class="form-control" name="deadline" type="text" data-datefield-input inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10">
         <select class="form-select" name="assignee" required>
           {% for member in members %}<option value="{{ member.user_id }}">{{ member.user.display_name }}</option>{% endfor %}
         </select>

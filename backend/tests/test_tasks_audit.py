@@ -101,7 +101,7 @@ def test_every_changed_field_written_as_before_and_after():
     service = _tasks()
 
     service.update(author, task, title="Новое название", description="Новое описание")
-    service.update(author, task, deadline=date(2026, 12, 10))
+    service.update(author, task, deadline=moscow_today() + timedelta(days=5))
     service.change_status(assignee, task, "in_progress")
     service.update(author, task, assignee=other)
     service.update(author, task, members=[member])
