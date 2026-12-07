@@ -1,0 +1,43 @@
+{% extends layout %}
+{% block title %}Создать бота{% endblock %}
+{% block content %}
+<div data-messenger-page="bot-new">
+  <header class="page-head"><h1 class="page-title">Настройки портала → Чат-боты → Создать бота</h1></header>
+  <form method="post" action="/settings/bots/new/" novalidate>
+    {% csrf_token %}
+    <section class="card card-body mb-3">
+      <div class="mb-3">
+        <label class="form-label" for="id_bot_name">Имя бота</label>
+        <input class="form-control{% if error.field == 'name' %} is-invalid{% endif %}" id="id_bot_name"
+               name="name" type="text" maxlength="100" value="{{ values.name }}">
+        {% if error.field == "name" %}
+        <div class="text-danger" data-error="name" data-code="{{ error.code }}">{{ error.message }}</div>
+        {% endif %}
+        <div class="form-text">От 1 до 100 знаков; имя видно участникам чатов.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="id_bot_webhook">Адрес вебхука</label>
+        <input class="form-control{% if error.field == 'webhook_url' %} is-invalid{% endif %}" id="id_bot_webhook"
+               name="webhook_url" type="url" value="{{ values.webhook_url }}">
+        {% if error.field == "webhook_url" %}
+        <div class="text-danger" data-error="webhook_url" data-code="{{ error.code }}">{{ error.message }}</div>
+        {% endif %}
+        <div class="form-text">Только https с портом 443, без учётных данных; адрес должен принадлежать
+          сервису вашей компании.</div>
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" id="id_bot_confirm" name="confirm" type="checkbox" value="1">
+        <label class="form-check-label" for="id_bot_confirm">
+          Я понимаю: текст адресованных боту сообщений и имя автора уходят на указанный адрес
+          внешнего сервиса
+        </label>
+        {% if error.field == "confirm" %}
+        <div class="text-danger" data-error="confirm" data-code="{{ error.code }}">{{ error.message }}</div>
+        {% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary">Создать</button>
+      <a class="btn btn-outline-secondary" href="/settings/bots/">Отмена</a>
+    </section>
+  </form>
+</div>
+{% endblock %}

@@ -1,14 +1,16 @@
-"""Модели мессенджера (срез 008, PLAN-008, «Модель данных» → «Приложение `messenger`»).
+"""Модели мессенджера (срез 008, PLAN-008, «Модель данных» → «Приложение `messenger`»; срез 032, PLAN-032, «Модель данных»).
 
-Шесть таблиц: чат, участник, отметка прочтения, сообщение, вложение, настройки. Внешние ключи на модели `org`,
-`notify` и `feed` не ставятся: узел структуры в `Chat.unit_id` — число (FR-650), а файл вложения — строка
-`core.StoredFile` назначения `messenger`. Имена ограничений и индексов заданы CONTRACT-008 (2.2) и не длиннее
-30 знаков (решение К5); на них опираются тесты среза и SQL помощников.
+Чат, участник, отметка прочтения, сообщение, вложение, настройки, реакции, пины, напоминания и
+боты (срез 032): бот, участие «бот — чат», команда и доставка. Внешние ключи на модели `org`,
+`notify` и `feed` не ставятся: узел структуры в `Chat.unit_id` — число (FR-650), а файл вложения —
+строка `core.StoredFile` назначения `messenger`. Имена ограничений и индексов заданы контрактами
+срезов (2.2) и не длиннее 30 знаков (решение К5); на них опираются тесты среза и SQL помощников.
 """
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 
 class Chat(models.Model):
@@ -123,14 +125,17 @@ class ChatRead(models.Model):
 
 
 class Message(models.Model):
-    """Сообщение беседы или системная запись (FR-649, 652, 654, 657, 658, 668).
+    """Сообщение беседы или системная запись (FR-649, 652, 654, 657, 658, 668; SPEC-032, FR-1170).
 
-    Текст хранится как есть (до 4 000 знаков проверяет служба); у системной записи автора нет, у удалённой текст
-    пуст. `search` заполняет служба, индекс `GIN` — для сквозного поиска.
+    Текст хранится как есть (до 4 000 знаков проверяет служба); у системной записи автора нет, у
+    удалённой текст пуст. У обычного сообщения автор ровно один — сотрудник или бот
+    (`messenger_message_author_chk`). `search` заполняет служба, индекс `GIN` — для сквозного
+    поиска.
     """
 
     chat = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name="messages")
     author = models.ForeignKey("core.User", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    bot = models.ForeignKey("Bot", on_delete=models.PROTECT, null=True, blank=True, related_name="messages")
     is_system = models.BooleanField(default=False)
     text = models.TextField(blank=True, default="")
     quote = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
@@ -143,8 +148,12 @@ class Message(models.Model):
         default_permissions = ()
         constraints = [
             models.CheckConstraint(
-                condition=Q(is_system=True, author__isnull=True) | Q(is_system=False, author__isnull=False),
-                name="messenger_message_system_chk",
+                condition=(
+                    Q(is_system=True, author__isnull=True, bot__isnull=True)
+                    | Q(is_system=False, author__isnull=False, bot__isnull=True)
+                    | Q(is_system=False, author__isnull=True, bot__isnull=False)
+                ),
+                name="messenger_message_author_chk",
             ),
             models.CheckConstraint(
                 condition=Q(deleted_at__isnull=True) | Q(text=""),
@@ -154,6 +163,7 @@ class Message(models.Model):
         indexes = [
             models.Index(fields=["chat", "-created_at", "-id"], name="messenger_message_chat_idx"),
             models.Index(fields=["created_at"], name="messenger_message_created_idx"),
+            models.Index(fields=["bot", "-created_at"], name="messenger_message_bot_idx"),
             GinIndex(fields=["search"], name="messenger_message_search_gin"),
         ]
 
@@ -279,4 +289,119 @@ class MessageReminder(models.Model):
         indexes = [
             models.Index(fields=["state", "remind_at"], name="messenger_remind_due_idx"),
             models.Index(fields=["user", "state"], name="messenger_remind_user_idx"),
+        ]
+
+
+class Bot(models.Model):
+    """Служебный участник чатов (SPEC-032, FR-1168): имя, адрес вебхука, состояние, токен.
+
+    Бот — не сотрудник: учётной записи, ролей и места в справочнике у него нет. Токен хранится
+    двумя видами — SHA-256 для проверки и Fernet-копией для заголовка вебхука; `null`/пусто —
+    токен стёрт при выключении или удалении. Уникальность имени — среди неудалённых и без учёта
+    регистра; удаление мягкое (`deleted_at`), имя остаётся в истории.
+    """
+
+    class State(models.TextChoices):
+        ACTIVE = "active", "активен"
+        DISABLED = "disabled", "выключен"
+
+    name = models.CharField(max_length=100)
+    webhook_url = models.URLField(max_length=500)
+    state = models.CharField(max_length=16, choices=State.choices, default=State.ACTIVE)
+    token_hash = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    token_encrypted = models.TextField(blank=True, default="")
+    created_by = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=Q(deleted_at__isnull=True),
+                name="messenger_bot_name_uniq",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["state", "deleted_at"], name="messenger_bot_state_idx"),
+            models.Index(fields=["created_by"], name="messenger_bot_creator_idx"),
+        ]
+
+
+class BotChat(models.Model):
+    """Участие бота в чате (SPEC-032, FR-1169): связь «бот — чат» для личного, группового и общего."""
+
+    bot = models.ForeignKey(Bot, on_delete=models.CASCADE, related_name="chats")
+    chat = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name="bots")
+    added_by = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="+")
+    added_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["bot", "chat"], name="messenger_botchat_uniq"),
+        ]
+        indexes = [
+            models.Index(fields=["chat", "bot"], name="messenger_botchat_chat_idx"),
+        ]
+
+
+class BotCommand(models.Model):
+    """Команда бота (SPEC-032, FR-1173): имя без слэша, зарегистрированное ботом через API."""
+
+    bot = models.ForeignKey(Bot, on_delete=models.CASCADE, related_name="commands")
+    name = models.CharField(max_length=32)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["bot", "name"], name="messenger_botcmd_uniq"),
+        ]
+
+
+class BotDelivery(models.Model):
+    """Доставка события на вебхук бота (SPEC-032, FR-1174): одна на пару «бот, сообщение».
+
+    Очередь с арендой: `due_at` — срок следующей попытки, `lease_until` — до какого момента строка
+    считается взятой; `log` — попытки (время, код, класс ошибки) без текста сообщения. Получатель
+    — `PROTECT`: строка держит бота, чат и сообщение удаляются вместе с ними.
+    """
+
+    class Trigger(models.TextChoices):
+        PRIVATE = "private", "личное сообщение"
+        MENTION = "mention", "упоминание"
+        COMMAND = "command", "команда"
+
+    class State(models.TextChoices):
+        WAITING = "waiting", "ждёт"
+        SENDING = "sending", "отправляется"
+        SENT = "sent", "отправлено"
+        FAILED = "failed", "неудача"
+        SKIPPED = "skipped", "пропущено"
+
+    bot = models.ForeignKey(Bot, on_delete=models.PROTECT, related_name="deliveries")
+    chat = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name="+")
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="+")
+    trigger = models.CharField(max_length=16, choices=Trigger.choices)
+    command = models.CharField(max_length=32, blank=True, default="")
+    state = models.CharField(max_length=16, choices=State.choices, default=State.WAITING)
+    due_at = models.DateTimeField(null=True, blank=True)
+    enqueued_at = models.DateTimeField(null=True, blank=True)
+    lease_until = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    log = models.JSONField(blank=True, default=list)
+    reason = models.CharField(max_length=32, blank=True, default="")
+    created_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["bot", "message"], name="messenger_botdelivery_uniq"),
+        ]
+        indexes = [
+            models.Index(fields=["state", "due_at"], name="messenger_botdelivery_due_idx"),
+            models.Index(fields=["bot", "-created_at"], name="messenger_botdelivery_bot_idx"),
         ]

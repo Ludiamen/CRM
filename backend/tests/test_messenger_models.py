@@ -286,13 +286,13 @@ def test_chat_read_unique_chat_user_and_index_for_counts():
 # --- FR-649, 657: системное и удалённое сообщение --------------------------------------------------------------
 
 def test_message_system_requires_no_author_and_deleted_requires_empty_text():
-    """FR-649, FR-657 (CONTRACT-008, 2.2): системная запись — только без автора, а сообщение без автора — только
-    системное (`messenger_message_system_chk`); удалённое сообщение хранит пустой текст (`messenger_message_deleted_chk`)
-    — текст и файлы недоступны, «Сообщение удалено» рисует шаблон; текст хранится как есть (пробелы, табы, переносы);
-    автор с сообщениями не удаляется (`PROTECT`)."""
+    """FR-649, FR-657 (CONTRACT-008, 2.2; SPEC-032, FR-1170): системная запись — только без автора и бота,
+    обычное сообщение — ровно с одним из двух (`messenger_message_author_chk`); удалённое сообщение хранит
+    пустой текст (`messenger_message_deleted_chk`) — текст и файлы недоступны, «Сообщение удалено» рисует
+    шаблон; текст хранится как есть (пробелы, табы, переносы); автор с сообщениями не удаляется (`PROTECT`)."""
     Chat, Message = support.model("messenger.Chat"), support.model("messenger.Message")
 
-    for name in ("messenger_message_system_chk", "messenger_message_deleted_chk"):
+    for name in ("messenger_message_author_chk", "messenger_message_deleted_chk"):
         constraint = _constraint(Message, name)
         assert isinstance(constraint, CheckConstraint), f"{name}: не CheckConstraint"
         assert constraint.condition is not None

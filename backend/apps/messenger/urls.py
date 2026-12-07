@@ -2,11 +2,13 @@
 
 Каркас T-8001: список пуст, включение адресов не меняет поведения портала; адреса добавляет Этап 3.
 T-8203: страница «Написать» (`/messenger/?to=`), поиск людей и создание личного диалога.
+Срез 032 (T-32004): страницы «Настройки → Чат-боты» — литеральный `/settings/bots/new/` раньше
+путей с номерами ботов (CONTRACT-008, 10.1).
 """
 from django.urls import path
 
-from apps.messenger.views import (chats, files, mentions, messages, notifications, pages, pins, reactions, reminders,
-                                 settings)
+from apps.messenger.views import (bots, chats, files, mentions, messages, notifications, pages, pins, reactions,
+                                  reminders, settings)
 
 app_name = "messenger"
 
@@ -39,4 +41,11 @@ urlpatterns = [
     path("messenger/chats/<int:chat_id>/leave/", chats.leave, name="leave"),
     path("messenger/chats/<int:chat_id>/delete/", chats.delete, name="delete"),
     path("settings/messenger/", settings.settings_page, name="settings"),
+    # Чат-боты (срез 032, T-32004): литеральный `/new/` раньше путей с номерами
+    path("settings/bots/", bots.list_page, name="bots"),
+    path("settings/bots/new/", bots.new_page, name="bot_new"),
+    path("settings/bots/<int:bot_id>/", bots.detail, name="bot"),
+    path("settings/bots/<int:bot_id>/token/", bots.rotate, name="bot_token"),
+    path("settings/bots/<int:bot_id>/delete/", bots.delete, name="bot_delete"),
+    path("settings/bots/<int:bot_id>/general/", bots.general, name="bot_general"),
 ]

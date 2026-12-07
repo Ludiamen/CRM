@@ -1,0 +1,16 @@
+{% extends layout %}
+{% block title %}Удаление бота{% endblock %}
+{% block content %}
+<div data-messenger-page="bot-delete">
+  <header class="page-head"><h1 class="page-title">Чат-боты → {{ bot.name }} → Удаление</h1></header>
+  <form method="post" action="/settings/bots/{{ bot.pk }}/delete/" data-messenger-confirm>
+    {% csrf_token %}
+    <section class="card card-body">
+      <p class="mb-3">Удалить бота «{{ bot.name }}»? История сообщений останется, имя сохранится
+        в переписке, токен будет стёрт.</p>
+      <button type="submit" name="confirm" value="1" class="btn btn-danger">Подтвердить</button>
+      <a class="btn btn-outline-secondary" href="/settings/bots/{{ bot.pk }}/">Отмена</a>
+    </section>
+  </form>
+</div>
+{% endblock %}

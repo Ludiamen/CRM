@@ -8,7 +8,8 @@ CONTRACT-008 § 3.4; PLAN-008 «Точки расширения ядра и ши
 
 
 def menu_items() -> list[dict]:
-    """Пункты меню: «Мессенджер» (order 1, живое число) и «Настройки мессенджера» (order 64) — T-8211."""
+    """Пункты меню: «Мессенджер» (order 1, живое число), «Настройки мессенджера» (order 64) —
+    T-8211; «Чат-боты» (order 67, значок настроек, право `bots.manage`) — срез 032, T-32004."""
     from apps.messenger.services import unread
 
     return [
@@ -16,6 +17,8 @@ def menu_items() -> list[dict]:
          "visible": lambda user: True, "badge": lambda user: unread.badge(user), "live_badge": "messenger"},
         {"permissions": ("settings.portal",), "url": "/settings/messenger/", "title": "Настройки мессенджера",
          "icon": "icons/gear.html", "order": 64},
+        {"permissions": ("bots.manage",), "url": "/settings/bots/", "title": "Чат-боты",
+         "icon": "icons/gear.html", "order": 67},
     ]
 
 

@@ -1,0 +1,78 @@
+{% extends layout %}
+{% block title %}Бот {{ bot.name }}{% endblock %}
+{% block content %}
+<div data-messenger-page="bot">
+  <header class="page-head"><h1 class="page-title">Чат-боты → {{ bot.name }}</h1></header>
+  {% if token %}
+  <section class="card card-body mb-3" data-bot-token-once>
+    <p class="mb-2">Токен показан один раз. Передайте его владельцу сервиса и сохраните у себя:
+      повторно портал его не покажет.</p>
+    <code class="bot-token" data-bot-token>{{ token }}</code>
+  </section>
+  {% endif %}
+  <form method="post" action="/settings/bots/{{ bot.pk }}/" novalidate class="mb-3">
+    {% csrf_token %}
+    <section class="card card-body mb-3">
+      <div class="mb-3">
+        <label class="form-label" for="id_bot_name">Имя бота</label>
+        <input class="form-control{% if error.field == 'name' %} is-invalid{% endif %}" id="id_bot_name"
+               name="name" type="text" maxlength="100" value="{{ bot.name }}">
+        {% if error.field == "name" %}
+        <div class="text-danger" data-error="name" data-code="{{ error.code }}">{{ error.message }}</div>
+        {% endif %}
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="id_bot_webhook">Адрес вебхука</label>
+        <input class="form-control{% if error.field == 'webhook_url' %} is-invalid{% endif %}" id="id_bot_webhook"
+               name="webhook_url" type="url" value="{{ bot.webhook_url }}">
+        {% if error.field == "webhook_url" %}
+        <div class="text-danger" data-error="webhook_url" data-code="{{ error.code }}">{{ error.message }}</div>
+        {% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary">Сохранить</button>
+      <button type="submit" name="action" value="{% if bot.state == 'active' %}disable{% else %}enable{% endif %}"
+              class="btn btn-outline-secondary">
+        {% if bot.state == 'active' %}Выключить{% else %}Включить{% endif %}
+      </button>
+    </section>
+  </form>
+  <div class="card card-body mb-3">
+    <p class="mb-1">Состояние: {{ state_word }}{% if not bot.token_hash %}, токен стёрт{% endif %}.</p>
+    <p class="mb-1">«Общий чат»: {% if in_general %}бот участвует{% else %}бот не участвует{% endif %}.</p>
+    <form method="post" action="/settings/bots/{{ bot.pk }}/token/" class="mb-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-secondary">Выпустить новый токен</button>
+    </form>
+    <form method="post" action="/settings/bots/{{ bot.pk }}/general/" class="mb-2">
+      {% csrf_token %}
+      {% if in_general %}
+      <button type="submit" name="action" value="remove" class="btn btn-outline-secondary">
+        Убрать из общего чата</button>
+      {% else %}
+      <button type="submit" name="action" value="add" class="btn btn-outline-secondary">
+        Добавить в общий чат</button>
+      {% endif %}
+    </form>
+    <form method="post" action="/settings/bots/{{ bot.pk }}/delete/">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Удалить</button>
+    </form>
+  </div>
+  <section class="card card-body mb-3">
+    <h2 class="h5 mb-3">Команды</h2>
+    {% for command in commands %}
+    <div class="mb-1">/{{ command.name }}</div>
+    {% empty %}
+    <p class="mb-0">Команд нет: бот зарегистрирует их через API портала.</p>
+    {% endfor %}
+  </section>
+  <section class="card card-body">
+    <h2 class="h5 mb-3">Последние доставки</h2>
+    {% for delivery in deliveries %}
+    <div class="mb-1">{{ delivery.get_state_display }}: {{ delivery.created_at|date:"d.m.Y H:i" }}</div>
+    {% empty %}
+    <p class="mb-0">Доставок нет.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}
