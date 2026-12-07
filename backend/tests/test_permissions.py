@@ -42,7 +42,7 @@ def test_three_builtin_roles_with_initial_permissions():
                                                                                      "groups.use", "groups.create",
                                                                                      "modules.manage", "fields.manage",
                                                                                      "disk.use", "disk.manage",
-                                                                                     "documents.use", "documents.manage"))
+                                                                                     "documents.use", "documents.manage", "bots.manage"))
     assert set(builtin[support.MANAGER_ROLE].permissions.values_list("code", flat=True)) == {
         "staff.view", "feed.post_all", "servicedesk.reports"}
     assert set(builtin[support.STAFF_ROLE].permissions.values_list("code", flat=True)) == {
@@ -134,6 +134,10 @@ def protected_table(victim, role):
         ("get", "/settings/modules/", "modules.manage"), ("post", "/settings/modules/feed/toggle/", "modules.manage"),
         ("get", "/settings/fields/", "fields.manage"), ("post", "/settings/fields/", "fields.manage"),
         ("get", "/settings/search-stats/", "settings.portal"),
+        ("get", "/settings/bots/", "bots.manage"), ("get", "/settings/bots/new/", "bots.manage"),
+        ("post", "/settings/bots/new/", "bots.manage"), ("get", "/settings/bots/1/", "bots.manage"),
+        ("post", "/settings/bots/1/", "bots.manage"), ("post", "/settings/bots/1/token/", "bots.manage"),
+        ("post", "/settings/bots/1/delete/", "bots.manage"), ("post", "/settings/bots/1/general/", "bots.manage"),
         ("get", "/settings/absences/", "org.manage"), ("post", "/settings/absences/", "org.manage"),
         ("get", "/settings/announcements/", "org.manage"), ("post", "/settings/announcements/", "org.manage"),
         ("get", "/settings/notifications/", "notify.manage"), ("post", "/settings/notifications/", "notify.manage"),
@@ -160,7 +164,8 @@ def test_every_protected_view_requires_permission_403():
     table = protected_table(victim, spare_role)
     anonymous = support.make_client(ip="198.51.100.140")
     # `PERMISSIONS` — права среза 001; страница настроек уведомлений среза 004 стоит под `notify.manage`
-    permissions = PERMISSIONS + PERMISSIONS_004 + PERMISSIONS_010 + ("org.manage", "modules.manage", "fields.manage")
+    permissions = PERMISSIONS + PERMISSIONS_004 + PERMISSIONS_010 + ("org.manage", "modules.manage", "fields.manage",
+                                                                     "bots.manage")
     rest = {p: support.logged_in(make_with_permissions(*[q for q in permissions if q != p]), ip="198.51.100.141")
             for p in permissions}
     only = {p: support.logged_in(make_with_permissions(p), ip="198.51.100.142") for p in permissions}

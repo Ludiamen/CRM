@@ -166,8 +166,8 @@ def test_cron_module_has_thirty_three_register_calls():
     """FR-875, FR-890: в `config/cron.py` тридцать три вызова `register` (прежние 32 и `lists_process_launch`
     среза 015)."""
     entries = cron_registrations()
-    assert len(entries) == 44, (
-        f"вызовов register {len(entries)}, ожидается 33 (прежние 32 и lists_process_launch среза 015)")
+    assert len(entries) == 46, (
+        f"вызовов register {len(entries)}, ожидается 46 (прежние 44 и два задания ботов среза 032)")
     assert "lists_reminders" in {item["name"] for item in entries}
 
 

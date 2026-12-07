@@ -32,7 +32,7 @@ def test_sla_permissions_and_initial_role_grants():
     assert dict(Permission.objects.filter(code__in=PERMISSIONS).values_list("code", "title")) == TITLES
     admin = Role.objects.get(name="Администратор портала", is_builtin=True)
     manager = Role.objects.get(name="Руководитель", is_builtin=True)
-    assert len(admin.permissions.all()) == 34
+    assert len(admin.permissions.all()) == 35
     assert "servicedesk.reports" not in admin.permissions.values_list("code", flat=True)
     assert "servicedesk.reports" in manager.permissions.values_list("code", flat=True)
 

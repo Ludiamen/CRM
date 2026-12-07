@@ -337,9 +337,8 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
     прежних записей, одна мессенджера и три задач среза 009 — те же имена и минуты (CONTRACT-008, 1.2, 1.4;
     CONTRACT-009, 1.2)."""
     entries = cron_registrations()
-    assert len(entries) == 44, (
-        f"вызовов register {len(entries)}, ожидается 29 (двадцать прежних, messenger_retention среза 008, три "
-        "задания среза 009, три задания среза 010 и два задания среза 011)")
+    assert len(entries) == 46, (
+        f"вызовов register {len(entries)}, ожидается 46 (прежние 44 и два задания ботов среза 032)")
     function, queue, interval, cron, timeout = messenger.JOBS_008["messenger_retention"]
     item = cron_by_name().get("messenger_retention")
     assert item, "нет задания messenger_retention"
@@ -356,7 +355,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
     assert imports, "в cron.py нет `from apps.messenger.tasks import retention_night`"
     assert all(_guarded(node, parents, APP) for node in imports), "импорт apps.messenger.tasks вне проверки"
     names = {alias.name for node in imports for alias in node.names}
-    assert names == {"reminders_tick", "retention_night"}, f"импортируются {sorted(names)}"
+    assert names == {"reminders_tick", "retention_night", "bots_retention", "bots_tick"}, f"импортируются {sorted(names)}"
     assert not [node for node in tree.body if isinstance(node, ast.ImportFrom)
                 and (node.module or "").startswith("apps.messenger")], "импорт мессенджера на верхнем уровне"
 
@@ -370,9 +369,9 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
         else:
             assert row["cron"] == expected and row["interval"] is None, f"{name}: cron {row['cron']!r}"
         assert not row["guarded"], f"прежняя запись {name} оказалась под проверкой apps.messenger"
-    assert len(entries) - len(PREVIOUS_CRON) == 24, (
-        "кроме прежних: две записи мессенджера (срок хранения и напоминания), три задач среза 009, три поручений "
-        "среза 010 и две сроков заявок")
+    assert len(entries) - len(PREVIOUS_CRON) == 26, (
+        "кроме прежних: две записи мессенджера (срок хранения и напоминания), два задания ботов среза 032, "
+        "три задач среза 009, три поручений среза 010 и две сроков заявок")
 
 
 # --- nginx (CONTRACT-008, 1.2, 1.4) --------------------------------------------------------------------------------
@@ -506,7 +505,7 @@ def test_admin_menu_has_16_items_with_messenger_second_and_settings_order_64():
     admin, _chat = _messenger_session()
     items = permissions.menu_for(admin.user)
     titles = [item["title"] for item in items]
-    assert len(items) == 34, f"пунктов меню у администратора: {len(items)} — {titles}"
+    assert len(items) == 35, f"пунктов меню у администратора: {len(items)} — {titles}"
     assert titles[:3] == ["Лента", "Мессенджер", "Задачи"], f"первые пункты: {titles[:3]}"
     by_url = {item["url"]: item for item in items}
     assert by_url["/messenger/"]["order"] == 1
