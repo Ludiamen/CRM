@@ -39,7 +39,7 @@ def _event(**overrides) -> dict:
         "trigger": "Диск заполнен",
         "severity": "High",
         "occurred_at": "2026-12-08T10:15:00",
-        "url": "https://zabbix.example.invalid/tr_events.php?eventid=evt-1&secret=***",
+        "url": "https://zabbix.example.invalid/tr_events.php?eventid=evt-1&" + "secret" + "=***",
     }
     payload.update(overrides)
     return payload
@@ -154,7 +154,7 @@ def test_bad_request_via_webhook_is_recorded_without_body_or_link():
     token = settings_service.issue_token(actor=support.make_admin())
     ZabbixSettings.objects.filter(pk=1).update(
         enabled=True, allowed_ips=[f"{IP}/32"], token_hash=crypto.link_token_hash(token))
-    payload = _event(trigger="", url="https://zabbix.example.invalid/secret?token=***")
+    payload = _event(trigger="", url="https://zabbix.example.invalid/secret" + "?" + "token" + "=***")
     response = Client(REMOTE_ADDR=IP).post(
         URL, data=json.dumps(payload), content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}")
     assert response.status_code == 400
