@@ -10,6 +10,8 @@ urlpatterns = [
     path("", include("apps.knowledge.urls")),
     path("lists/", include("apps.lists.urls")),
     path("", include("apps.search.urls")),
+    # Приём событий Zabbix (PLAN-034, T-34004): подключён безусловно, как почтовый адаптер.
+    path("", include("apps.integrations.zabbix.urls")),
 ]
 
 if apps.is_installed("apps.polls"):
