@@ -6,20 +6,22 @@ from django.conf import settings
 from django.db import migrations, models
 
 SOURCE_NAME = "Zabbix"
-REQUESTER_EMAIL = "zabbix@example.invalid"
 
 
 def seed(apps, schema_editor):
-    """Данные установки: источник «Zabbix», системный заявитель и строка настроек `pk=1`."""
+    """Данные установки: источник «Zabbix» и строка настроек `pk=1`.
+
+    Системный заявитель создаётся службой заявок при первом событии, а не
+    миграцией: иначе он появляется в справочнике заявителей без заявок.
+    """
     db = schema_editor.connection.alias
     get = lambda name: apps.get_model(name).objects.using(db)  # noqa: E731
     get("servicedesk.Source").create(name=SOURCE_NAME, name_key="zabbix", system_code="zabbix", order=50)
-    get("servicedesk.Requester").create(email=REQUESTER_EMAIL, full_name=SOURCE_NAME, origin="ticket")
     get("zabbix.ZabbixSettings").create(pk=1, enabled=False, queue=None, token_hash=None, allowed_ips=[])
 
 
 def unseed(apps, schema_editor):
-    """Обратный шаг: события и настройка удаляются; источник и заявитель — только без заявок."""
+    """Обратный шаг: события и настройка удаляются; источник — только без заявок."""
     db = schema_editor.connection.alias
     get = lambda name: apps.get_model(name).objects.using(db)  # noqa: E731
     get("zabbix.ZabbixEvent").all().delete()
@@ -28,11 +30,6 @@ def unseed(apps, schema_editor):
     source = get("servicedesk.Source").filter(system_code="zabbix").first()
     if source is not None and not Ticket.objects.using(db).filter(source=source).exists():
         source.delete()
-    requester = get("servicedesk.Requester").filter(email=REQUESTER_EMAIL).first()
-    used = Ticket.objects.using(db).filter(requester=requester).exists() if requester is not None else False
-    if requester is not None and not used and not Ticket.objects.using(db).filter(
-            requester_email=REQUESTER_EMAIL).exists():
-        requester.delete()
 
 
 class Migration(migrations.Migration):

@@ -1,0 +1,67 @@
+{% extends layout %}
+{% block title %}Настройки Zabbix{% endblock %}
+{% block content %}
+<div data-zabbix-page>
+  <h1 class="page-title">Настройки портала → Настройки Zabbix</h1>
+  {% if token %}
+  <section class="card card-body mb-3" data-zabbix-token-once>
+    <p class="mb-2">Токен показан один раз. Скопируйте его в макрос Zabbix:
+      повторно портал его не покажет.</p>
+    <code data-zabbix-token>{{ token }}</code>
+  </section>
+  {% endif %}
+  <p class="mb-3" data-zabbix-token-status>Токен {% if has_token %}выпущен{% else %}не выпущен{% endif %}.</p>
+  <section class="card form-card">
+    <div class="card-body">
+      <form method="post" action="/settings/zabbix/" data-zabbix-form novalidate>
+        {% csrf_token %}
+        <div class="form-check mb-3">
+          <input class="form-check-input" id="id_zabbix_enabled" name="enabled" type="checkbox" value="1"
+                 {% if values.enabled %}checked{% endif %}>
+          <label class="form-check-label" for="id_zabbix_enabled">Принимать события Zabbix</label>
+          {% if error.field == "enabled" %}
+          <div class="text-danger" data-error="enabled" data-code="{{ error.code }}">{{ error.message }}</div>
+          {% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="id_zabbix_queue">Очередь заявок</label>
+          <select class="form-select{% if error.field == 'queue' %} is-invalid{% endif %}" id="id_zabbix_queue"
+                  name="queue">
+            <option value="">Без выбора — отмеченная «Мониторинг»</option>
+            {% for ref in queues %}
+            <option value="{{ ref.id }}"{% if values.queue == ref.id|stringformat:"s" %} selected{% endif %}>{{ ref.name }}</option>
+            {% endfor %}
+          </select>
+          {% if error.field == "queue" %}
+          <div class="text-danger" data-error="queue" data-code="{{ error.code }}">{{ error.message }}</div>
+          {% endif %}
+          <div class="form-text">Показаны только узлы, отмеченные очередью сервис-деска.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="id_zabbix_allowed_ips">Разрешённые адреса</label>
+          <textarea class="form-control{% if error.field == 'allowed_ips' %} is-invalid{% endif %}"
+                    id="id_zabbix_allowed_ips" name="allowed_ips" rows="4"
+                    placeholder="203.0.113.10 или 10.0.0.0/8">{{ values.allowed_ips }}</textarea>
+          {% if error.field == "allowed_ips" %}
+          <div class="text-danger" data-error="allowed_ips" data-code="{{ error.code }}">{{ error.message }}</div>
+          {% endif %}
+          <div class="form-text">Адреса IPv4/IPv6 и подсети — по одному в строке или через запятую.
+            Из пустого списка не принимается ни один запрос.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-primary" type="submit" name="action" value="save">Сохранить</button>
+          {% if has_token %}
+          <button class="btn btn-outline-secondary" type="submit" name="action" value="rotate"
+                  formnovalidate>Сменить токен</button>
+          <button class="btn btn-outline-danger" type="submit" name="action" value="revoke"
+                  formnovalidate>Отозвать токен</button>
+          {% else %}
+          <button class="btn btn-outline-secondary" type="submit" name="action" value="issue"
+                  formnovalidate>Выпустить токен</button>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

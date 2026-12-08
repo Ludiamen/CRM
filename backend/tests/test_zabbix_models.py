@@ -107,12 +107,6 @@ def test_install_data_source_requester_and_settings_row():
     source = Source.objects.get(system_code="zabbix")
     assert (source.name, source.name_key, source.order) == ("Zabbix", "zabbix", 50)
 
-    Requester = model("servicedesk.Requester")
-    requester = Requester.objects.get(email="zabbix@example.invalid")
-    assert requester.full_name == "Zabbix"
-    assert requester.origin == "ticket"
-    assert requester.client_unit_id is None
-
     row = ZabbixSettings.objects.get(pk=1)
     assert row.enabled is False
     assert row.queue_id is None and row.token_hash is None and row.allowed_ips == []
@@ -158,13 +152,13 @@ def test_reverse_step_removes_unused_source_requester_and_settings():
     assert not ZabbixSettings.objects.exists()
     assert not ZabbixEvent.objects.exists()
     assert not model("servicedesk.Source").objects.filter(system_code="zabbix").exists()
-    assert not model("servicedesk.Requester").objects.filter(email="zabbix@example.invalid").exists()
 
 
 def test_reverse_step_keeps_source_and_requester_when_tickets_exist():
     """Обратный шаг не удаляет `Source`/`Requester`, пока на них есть заявки (`PROTECT`)."""
     source = model("servicedesk.Source").objects.get(system_code="zabbix")
-    requester = model("servicedesk.Requester").objects.get(email="zabbix@example.invalid")
+    requester = model("servicedesk.Requester").objects.create(
+        email="zabbix@example.invalid", full_name="Zabbix", origin="ticket")
     queue = sd.make_queue(support_org.make_unit("Мониторинг"))
     ticket = sd.make_ticket(queue=queue, requester=requester, source=source)
     _event(ticket=ticket)

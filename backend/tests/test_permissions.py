@@ -134,6 +134,7 @@ def protected_table(victim, role):
         ("get", "/settings/modules/", "modules.manage"), ("post", "/settings/modules/feed/toggle/", "modules.manage"),
         ("get", "/settings/fields/", "fields.manage"), ("post", "/settings/fields/", "fields.manage"),
         ("get", "/settings/search-stats/", "settings.portal"),
+        ("get", "/settings/zabbix/", "settings.portal"), ("post", "/settings/zabbix/", "settings.portal"),
         ("get", "/settings/bots/", "bots.manage"), ("get", "/settings/bots/new/", "bots.manage"),
         ("post", "/settings/bots/new/", "bots.manage"), ("get", "/settings/bots/1/", "bots.manage"),
         ("post", "/settings/bots/1/", "bots.manage"), ("post", "/settings/bots/1/token/", "bots.manage"),

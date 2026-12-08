@@ -17,11 +17,13 @@ import json
 
 from django.core.cache import cache
 from django.core.exceptions import RequestDataTooBig
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core.services import audit, crypto
+from apps.core.services.permissions import require_permission
+from apps.core.views.common import flash, render_page
 from apps.integrations.zabbix.services import events as event_service
 from apps.integrations.zabbix.services import settings as settings_service
 
@@ -133,3 +135,64 @@ def events(request):
     except event_service.IngestUnavailable as error:
         return _refusal(503, error.code)
     return JsonResponse({"result": result, "ticket": ticket.number if ticket is not None else None})
+
+
+# --- страница настроек (T-34011; FR-1201, FR-1202, NFR-870) ------------------------------------------------------
+SETTINGS_URL = "/settings/zabbix/"
+SETTINGS_PERMISSION = "settings.portal"
+
+
+def _form_values(row) -> dict:
+    """Значения формы из строки настроек: включённость, очередь и адреса по одному в строке."""
+    return {"enabled": row.enabled, "queue": str(row.queue_id or ""),
+            "allowed_ips": "\n".join(row.allowed_ips or [])}
+
+
+def _page_context(*, token: str = "", error: dict | None = None, values: dict | None = None) -> dict:
+    """Общие данные страницы: строка настроек, отмеченные очереди, статус токена и ошибка формы.
+
+    Открытый токен передаётся только в ответе выпуска или смены (`token`); GET его не содержит.
+    """
+    from apps.servicedesk.services import queues
+
+    row = settings_service.get()
+    return {"row": row, "queues": queues.marked_units(), "token": token, "has_token": bool(row.token_hash),
+            "error": error, "values": values if values is not None else _form_values(row)}
+
+
+@require_permission(SETTINGS_PERMISSION)
+@require_http_methods(["GET", "POST"])
+def settings_page(request):
+    """`GET/POST /settings/zabbix/` — включённость, очередь, адреса и токен (FR-1201, FR-1202, NFR-870).
+
+    Действия формы: `save`, `issue`, `rotate`, `revoke`. Токен показывается один раз — в ответе
+    выпуска или смены; сохранение и отзыв отвечают переходом на страницу без токена.
+    """
+    if request.method == "GET":
+        return render_page(request, "settings/zabbix.html", _page_context())
+
+    action = (request.POST.get("action") or "save").strip()
+    try:
+        if action == "issue":
+            token = settings_service.issue_token(actor=request.user, ip=request.client_ip)
+            return render_page(request, "settings/zabbix.html", _page_context(token=token))
+        if action == "rotate":
+            token = settings_service.rotate_token(actor=request.user, ip=request.client_ip)
+            return render_page(request, "settings/zabbix.html", _page_context(token=token))
+        if action == "revoke":
+            settings_service.revoke_token(actor=request.user, ip=request.client_ip)
+            flash(request, "Токен отозван: приём событий прекращён до выпуска нового.")
+            return HttpResponseRedirect(SETTINGS_URL)
+        enabled = request.POST.get("enabled") == "1"
+        settings_service.update(enabled=enabled, queue=request.POST.get("queue") or None,
+                                allowed_ips=request.POST.get("allowed_ips") or "",
+                                actor=request.user, ip=request.client_ip)
+    except settings_service.ZabbixSettingsError as error:
+        values = {"enabled": request.POST.get("enabled") == "1", "queue": request.POST.get("queue") or "",
+                  "allowed_ips": request.POST.get("allowed_ips") or ""}
+        return render_page(request, "settings/zabbix.html",
+                           _page_context(error={"field": error.field, "code": error.code,
+                                                "message": error.message}, values=values))
+    flash(request, "Интеграция включена: события Zabbix принимаются." if enabled
+          else "Настройки Zabbix сохранены; приём событий выключен.")
+    return HttpResponseRedirect(SETTINGS_URL)

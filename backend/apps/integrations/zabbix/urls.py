@@ -11,4 +11,6 @@ app_name = "zabbix"
 
 urlpatterns = [
     path("api/zabbix/events/", views.events, name="events"),
+    # Страница настроек (T-34011): адрес постоянный, доступ — по праву `settings.portal`.
+    path("settings/zabbix/", views.settings_page, name="settings"),
 ]

@@ -18,6 +18,7 @@ from rq.cron import register  # noqa: E402
 from apps.core.services.retention import (  # noqa: E402
     purge_expired_links, purge_expired_sessions, purge_login_history)
 from apps.core.tasks import purge_ip_rules, purge_quarantine, purge_search_stats, requeue_pending_scans  # noqa: E402
+from apps.integrations.zabbix.tasks import zabbix_retention  # noqa: E402
 from apps.knowledge.tasks import purge_trash  # noqa: E402
 from apps.lists.tasks import process_launch_tick, remind_deadlines  # noqa: E402
 from apps.notify.tasks import notify_retention, notify_tick  # noqa: E402
@@ -163,3 +164,6 @@ if apps.is_installed("apps.disk"):
 
     register(disk_purge_trash, queue_name="maintenance", cron="15 4 * * *", name="disk_purge_trash",
              job_timeout=600)
+
+# Zabbix (срез 034, T-34012, FR-1211): события старше года — 04:30 UTC (07:30 МСК), после чистки диска.
+register(zabbix_retention, queue_name="maintenance", cron="30 4 * * *", name="zabbix_retention", job_timeout=600)

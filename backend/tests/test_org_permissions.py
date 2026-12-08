@@ -704,15 +704,15 @@ def test_menu_staff_structure_calendar_items_by_permission():
                                          "/calendar/", "/roles/", "/audit/", "/settings/portal/", "/settings/modules/",
                                          "/settings/notifications/", "/settings/feed/", "/settings/messenger/",
                                          "/settings/tasks/", "/servicedesk/", "/automation/",
-                                         "/settings/instructions/", "/settings/fields/", "/settings/bots/", "/settings/search-stats/", "/settings/security/"]
-    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 8, 9, 10, 20, 25, 26, 30, 40, 50, 60, 61, 62, 63, 64, 65, 65, 66, 66, 67, 67, 68, 70]
+                                         "/settings/instructions/", "/settings/fields/", "/settings/bots/", "/settings/search-stats/", "/settings/zabbix/", "/settings/security/"]
+    assert [i["order"] for i in items] == [0, 1, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 8, 9, 10, 20, 25, 26, 30, 40, 50, 60, 61, 62, 63, 64, 65, 65, 66, 66, 67, 67, 68, 69, 70]
     assert [i["title"] for i in items] == ["Лента", "Мессенджер", "Задачи", "Встречи", "Поручения", "Группы", "Мои задания", "Заявки",
                                            "Избранное", "Коллабы", "Диск", "Документы", "Уровни обслуживания", "База знаний", "Списки", "Опросы", "Сотрудники",
                                            "Структура", "Отсутствия", "Рабочие отчёты", "Календарь", "Роли и права", "Журнал событий",
                                            "Настройки портала", "Модули", "Уведомления", "Настройки ленты",
                                            "Настройки мессенджера", "Настройки задач", "Сервис-деск",
                                            "Автоматизация",
-                                           "Настройки поручений", "Пользовательские поля", "Чат-боты", "Статистика поиска", "Безопасность и политика"]
+                                           "Настройки поручений", "Пользовательские поля", "Чат-боты", "Статистика поиска", "Настройки Zabbix", "Безопасность и политика"]
     # `badge` есть у «Заявок» (CONTRACT-003 § 3.2), у «Ленты» и «Мессенджера» — `badge` и `live_badge`
     # (CONTRACT-007; CONTRACT-008, 3.4); у остальных ровно четыре ключа
     assert set(items[0]) == {"url", "title", "icon", "order", "badge", "live_badge"}

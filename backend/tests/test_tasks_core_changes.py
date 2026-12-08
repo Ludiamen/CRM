@@ -239,7 +239,8 @@ def test_cron_has_27_registers_and_three_guarded_tasks_jobs():
                 aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
              and isinstance(node.func, ast.Name) and node.func.id == "register"]
-    assert len(calls) == 46, f"вызовов register {len(calls)}, ожидается 46 (срез 032 добавил два задания ботов)"
+    assert len(calls) == 47, (f"вызовов register {len(calls)}, ожидается 47 "
+                              "(срез 032 добавил два задания ботов, срез 034 — очистку Zabbix)")
     found = {}
     for node in calls:
         options = {kw.arg: (ast.literal_eval(kw.value) if isinstance(kw.value, ast.Constant) else None)
@@ -298,7 +299,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
     support_tasks.make_task("Задача прежнего поведения", author=person, assignee=person)
 
     full_menu = permissions.menu_for(admin)
-    assert len(full_menu) == 36, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
+    assert len(full_menu) == 37, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
     assert "tasks" in [provider.key for func in extensions.registered("search_providers") for provider in func()]
 
     with _without_tasks():
@@ -307,7 +308,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
         purposes = [purpose.purpose for func in _own("file_purposes") for purpose in func()]
         sections = [section for func in _own("card_sections") for section in func(person, person)]
 
-    assert len(menu) == 32, f"пунктов меню без задач: {len(menu)}"
+    assert len(menu) == 33, f"пунктов меню без задач: {len(menu)}"
     assert [item for item in full_menu
             if item["url"] not in ("/tasks/", "/settings/tasks/", "/instructions/",
                                     "/settings/instructions/")] == menu

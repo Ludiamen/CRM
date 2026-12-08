@@ -224,8 +224,8 @@ def test_initial_sources_mail_form_system_phone_in_person_manual():
     """FR-272: источники «Почта» (`mail`), «Форма» (`form`) системные; «Телефон» и «Лично» ручные (§ 2.2)."""
     got = [(s.name, s.system_code, s.order, s.archived) for s in cls("source").objects.order_by("order")]
     assert got == [("Почта", "mail", 10, False), ("Форма", "form", 20, False), ("Телефон", "", 30, False),
-                   ("Лично", "", 40, False)]
-    assert [s.name for s in svc().offered("source")] == ["Почта", "Форма", "Телефон", "Лично"]
+                   ("Лично", "", 40, False), ("Zabbix", "zabbix", 50, False)]
+    assert [s.name for s in svc().offered("source")] == ["Почта", "Форма", "Телефон", "Лично", "Zabbix"]
 
 
 def test_initial_category_other_default_queue_shown_on_form():
@@ -584,7 +584,7 @@ def test_system_sources_mail_and_form_not_in_manual_choice_not_archived_not_dele
     assert [s.name for s in svc().manual_sources()] == ["Телефон", "Лично", "Визит"]
     svc().archive(visit, actor=actor)
     assert [s.name for s in svc().manual_sources()] == ["Телефон", "Лично"]
-    assert {s.system_code for s in svc().offered("source")} == {"mail", "form", ""}
+    assert {s.system_code for s in svc().offered("source")} == {"mail", "form", "zabbix", ""}
     with pytest.raises(TypeError):
         svc().create("source", name="Иной", system_code="mail", actor=actor)
 

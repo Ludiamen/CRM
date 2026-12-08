@@ -55,7 +55,7 @@ def test_admin_menu_has_36_items_with_collabs_fifth():
 
     admin = support.make_admin(full_name="Администратор Коллаб")
     items = permissions.menu_for(admin)
-    assert len(items) == 36, f"пунктов меню у администратора: {len(items)}"
+    assert len(items) == 37, f"пунктов меню у администратора: {len(items)}"
     assert [item["title"] for item in items].count("Коллабы") == 1
     described = [item for func in extensions.registered("menu_items") for item in func()]
     collab = next(item for item in described if item["url"] == "/collab/")
@@ -97,7 +97,7 @@ def test_unchanged_exact_numbers_cron_points_notifications_and_file_purposes():
     from apps.core.models.files import StoredFile
     from apps.notify.services import kinds as notify_kinds
 
-    assert cron_register_count() == 46
+    assert cron_register_count() == 47
     assert len(extensions.POINTS) == 34
     assert len(notify_kinds.catalog()) == 66
     assert len(tuple(StoredFile.Purpose.values)) == 11
