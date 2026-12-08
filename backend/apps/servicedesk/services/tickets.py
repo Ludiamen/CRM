@@ -22,7 +22,8 @@ from .errors import ServiceDeskError
 MAIL = "mail"
 FORM = "form"
 STAFF = "staff"
-CHANNELS = (MAIL, FORM, STAFF)
+ZABBIX = "zabbix"
+CHANNELS = (MAIL, FORM, STAFF, ZABBIX)
 
 MOSCOW = ZoneInfo("Europe/Moscow")
 # коды причин смены статуса, журнал которых пишут `closing.*` (иначе журнал был бы двойным)
@@ -176,7 +177,7 @@ def create(*, channel, subject, text, requester_email, requester_name="", client
         raise _error("source_required", "Выберите источник заявки")
     unit = ClientUnit.objects.get(pk=client_unit_id) if client_unit_id is not None else None
     _check_active(category, priority, complexity, unit)
-    if staff and queue_id is not None:
+    if queue_id is not None:
         unit_id = queue_id
     elif category is not None and category.queue_id is not None:
         unit_id = category.queue_id

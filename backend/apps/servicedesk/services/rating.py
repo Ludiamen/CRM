@@ -38,7 +38,9 @@ def hash_code(code: str) -> str:
 
 
 def create_link(ticket, *, closed_at, now=None):
-    """Создать ссылку оценки при ручном закрытии; `None`, если ответа исполнителя не было."""
+    """Создать ссылку оценки при ручном закрытии; `None`, если ответа исполнителя не было или заявитель — Zabbix."""
+    if getattr(getattr(ticket, "source", None), "system_code", "") == "zabbix":
+        return None
     now = now or timezone.now()
     cycle = (SlaCycle.objects.filter(ticket=ticket, is_current=True).first())
     if cycle is not None:

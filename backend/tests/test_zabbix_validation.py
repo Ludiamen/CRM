@@ -194,10 +194,14 @@ def _configure():
     from apps.core.services import crypto
     from apps.integrations.zabbix.models import ZabbixSettings
     from apps.integrations.zabbix.services import settings as settings_service
+    from tests import support_org
+    from tests import support_servicedesk as sd
 
+    unit = support_org.make_unit("Мониторинг")
+    sd.make_queue(unit=unit)
     token = settings_service.issue_token(actor=support.make_admin())
     ZabbixSettings.objects.filter(pk=1).update(enabled=True, allowed_ips=["10.1.2.0/24"],
-                                               token_hash=crypto.link_token_hash(token))
+                                               queue=unit, token_hash=crypto.link_token_hash(token))
     return token
 
 

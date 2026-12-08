@@ -77,16 +77,12 @@ def _lock(ticket) -> None:
     ticket.refresh_from_db()
 
 
-def close(ticket, status, resolution, *, actor, ip=None) -> None:
-    """Закрывает заявку выбранным статусом вида «закрыта» с текстом решения (FR-249).
-
-    Событие ленты «статус: было → стало» пишет `tickets.set_status`, сверх него — `closed`; журнал `ticket.closed`,
-    событие шины и письмо заявителю (после фиксации).
-    """
+def _close(ticket, status, resolution, *, actor, ip=None, system=False) -> None:
+    """Общий шаг закрытия: поля, цикл SLA, лента, журнал и шина; системный режим без прав и писем."""
     resolution = (resolution or "").strip()
     with transaction.atomic():
         _lock(ticket)
-        if not access.can_work(actor, ticket):
+        if not system and not access.can_work(actor, ticket):
             raise _error("no_access", "нет доступа")
         tickets.require_open(ticket)
         if status not in dictionaries.closing_statuses():
@@ -98,21 +94,44 @@ def close(ticket, status, resolution, *, actor, ip=None) -> None:
         before = ticket.status
         tickets.set_status(ticket, status, actor=actor, reason="close", ip=ip)
         ticket.closed_at = timezone.now()
-        ticket.closed_by = actor
+        ticket.closed_by = None if system else actor
         ticket.resolution = resolution
         ticket.waiting_since = None
         ticket.save(update_fields=["closed_at", "closed_by", "resolution", "waiting_since", "updated_at"])
-        cycle = _close_cycle(ticket, closed_at=ticket.closed_at, kind=SlaCycle.ClosedKind.MANUAL)
+        kind = SlaCycle.ClosedKind.AUTOCLOSED if system else SlaCycle.ClosedKind.MANUAL
+        cycle = _close_cycle(ticket, closed_at=ticket.closed_at, kind=kind)
         cycle_data = _cycle_audit(cycle)
         replies.add_event(ticket, "closed", actor=actor, data={
             "status": status.name, "status_id": status.pk, "resolution": resolution, **cycle_data})
         audit.record("ticket.closed", actor=actor, object_type="ticket", object_id=ticket.number,
                      before={"status": before.name}, after={"status": status.name, **cycle_data}, ip=ip)
         events.ticket_closed(ticket, actor_id=actor.pk if actor is not None else None)
+        if system:
+            return
         letters.send(ticket, "ticket.closed")
         link = rating.create_link(ticket, closed_at=ticket.closed_at)
         if link is not None:
             letters.send(ticket, "ticket.rating", extra={"rating_id": link.pk, "code": link.test_code})
+
+
+def close(ticket, status, resolution, *, actor, ip=None) -> None:
+    """Закрывает заявку выбранным статусом вида «закрыта» с текстом решения (FR-249).
+
+    Событие ленты «статус: было → стало» пишет `tickets.set_status`, сверх него — `closed`; журнал `ticket.closed`,
+    событие шины и письмо заявителю (после фиксации).
+    """
+    _close(ticket, status, resolution, actor=actor, ip=ip)
+
+
+def close_system(ticket, resolution="Восстановлено Zabbix", *, ip=None) -> None:
+    """Системное закрытие заявки Zabbix: без сотрудника и прав, `closed_by` пуст, цикл SLA — автоматический.
+
+    Статус — первый статус формы закрытия; письма и ссылка оценки не создаются (FR-1208, ADR-0034).
+    """
+    statuses = dictionaries.closing_statuses()
+    if not statuses:
+        raise _error("bad_status", "Нет статуса формы закрытия")
+    _close(ticket, statuses[0], resolution, actor=None, ip=ip, system=True)
 
 
 def _final_queue(ticket):

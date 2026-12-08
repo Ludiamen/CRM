@@ -4,8 +4,8 @@
 фиксирован: 503 (выключено/не настроено) → 401 (bearer-токен по SHA-256) → 403
 (адрес клиента не входит в список) → 429 (больше 60 запросов в минуту на пару
 «токен + IP») → 400 (тело и поля). Ошибки — только `{"error": "код"}` без
-подробностей; токен, тело и ссылка никуда не попадают. Успех этого этапа —
-`{"result": "accepted"}`; заявка и строка события появятся на следующем этапе.
+подробностей; токен, тело и ссылка никуда не попадают. Успех —
+`{"result": "opened"|"duplicate"|"closed"|"ignored", "ticket": <номер или null>}`.
 
 Журнал `zabbix.event_rejected` пишется только после проверок токена, адреса и
 частоты: анонимный или чужой поток не раздувает журнал. `disabled`,
@@ -127,7 +127,9 @@ def events(request):
     if not isinstance(data, dict):
         return _reject(request, None)
     try:
-        event_service.parse(data)
+        result, ticket = event_service.ingest(data, body_hash=event_service.payload_hash(body), address=client_ip)
     except event_service.ZabbixEventError:
         return _reject(request, data)
-    return JsonResponse({"result": "accepted"})
+    except event_service.IngestUnavailable as error:
+        return _refusal(503, error.code)
+    return JsonResponse({"result": result, "ticket": ticket.number if ticket is not None else None})

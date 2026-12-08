@@ -118,6 +118,8 @@ def send(ticket, template: str, *, entry=None, extra=None) -> None:
     `extra` — только ключ `after_hours`; у `ticket.reply` письмо запоминается в `entry.mail` (недоставка находит по
     нему элемент). Неизвестный шаблон — `ValueError`."""
     _check(template)
+    if getattr(getattr(ticket, "source", None), "system_code", "") == "zabbix":
+        return  # системному заявителю Zabbix письма не шлются (NFR-873)
     after_hours = (extra or {}).get("after_hours")
 
     def deliver() -> None:

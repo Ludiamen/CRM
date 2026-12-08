@@ -2,10 +2,11 @@
 
 `POST /api/zabbix/events/` принимает только POST и JSON; порядок проверок —
 503 (выключено/не настроено) → 401 (bearer-токен) → 403 (адрес) → 429 (частота) →
-400 (тело). Ошибки — только `{"error": "код"}`. На этом этапе валидное событие
-получает `{"result": "accepted"}`: заявка и `ZabbixEvent` не создаются.
-Журнал `zabbix.event_rejected` пишется только после проверок токена, адреса и
-частоты — 401/403/429/503 его не пополняют.
+400 (тело). Ошибки — только `{"error": "код"}`. Валидное событие получает
+`{"result": "opened"|"duplicate"|"closed"|"ignored", "ticket": …}`; здесь
+проверяются только авторизация и ответы, жизненный цикл — в
+`test_zabbix_lifecycle.py`. Журнал `zabbix.event_rejected` пишется только после
+проверок токена, адреса и частоты — 401/403/429/503 его не пополняют.
 """
 import json
 
@@ -16,7 +17,8 @@ from django.test import Client
 from apps.core.services import crypto
 from apps.integrations.zabbix.models import ZabbixSettings
 from apps.integrations.zabbix.services import settings as settings_service
-from tests import support
+from tests import support, support_org
+from tests import support_servicedesk as sd
 from tests.support import model
 
 pytestmark = pytest.mark.django_db
@@ -42,9 +44,11 @@ def _event(**overrides) -> dict:
 
 
 def _token(*, ips=(f"{IP}/32",), enabled=True, token_hash="keep") -> str:
-    """Готовая строка настроек: токен выпущен; включённость, адреса и хэш — заданные."""
+    """Готовая строка настроек: токен выпущен; включённость, адреса, хэш и очередь — заданные."""
     token = settings_service.issue_token(actor=support.make_admin())
-    values = {"enabled": enabled}
+    unit = support_org.make_unit("Мониторинг")
+    sd.make_queue(unit=unit)
+    values = {"enabled": enabled, "queue": unit}
     if token_hash == "keep":
         values["token_hash"] = crypto.link_token_hash(token)
     else:
@@ -81,7 +85,7 @@ def test_csrf_is_exempt_for_webhook():
     caller = Client(enforce_csrf_checks=True, REMOTE_ADDR=IP)
     response = _post(token=token, client=caller)
     assert response.status_code == 200
-    assert json.loads(response.content) == {"result": "accepted"}
+    assert json.loads(response.content)["result"] == "opened"
 
 
 # --- 503: выключено и не настроено ------------------------------------------------------------------------------
@@ -165,7 +169,7 @@ def test_address_inside_list_is_allowed(ips, ip):
     token = _token(ips=ips)
     response = _post(token=token, ip=ip)
     assert response.status_code == 200
-    assert json.loads(response.content) == {"result": "accepted"}
+    assert json.loads(response.content)["result"] == "opened"
 
 
 # --- 429: предел 60 в минуту на пару «токен + IP» -----------------------------------------------------------------
@@ -253,14 +257,15 @@ def test_auth_failures_do_not_fill_journal():
     assert _rejected().count() == 0
 
 
-# --- 200: заглушка этапа 2 ---------------------------------------------------------------------------------------
+# --- 200: событие обработано --------------------------------------------------------------------------------------
 
-def test_valid_event_is_accepted_without_ticket_or_row():
-    """T-34005: валидное событие получает 200 `accepted`; заявки и `ZabbixEvent` — этап 3."""
+def test_valid_event_opens_ticket_and_event_row():
+    """FR-1207: валидный PROBLEM получает 200 `opened`, появляются строка события и заявка."""
     token = _token()
     response = _post(token=token)
     assert response.status_code == 200
-    assert json.loads(response.content) == {"result": "accepted"}
-    assert model("zabbix.ZabbixEvent").objects.count() == 0
-    assert model("servicedesk.Ticket").objects.count() == 0
+    data = json.loads(response.content)
+    assert data["result"] == "opened" and isinstance(data["ticket"], int)
+    assert model("zabbix.ZabbixEvent").objects.count() == 1
+    assert model("servicedesk.Ticket").objects.count() == 1
     assert _rejected().count() == 0
