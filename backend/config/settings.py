@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "apps.announcements",
     "apps.approvals",
     "apps.integrations.mail",
+    "apps.integrations.zabbix",
     "apps.servicedesk",
     "apps.notify",
     "apps.knowledge",
