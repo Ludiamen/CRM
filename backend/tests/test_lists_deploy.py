@@ -166,7 +166,7 @@ def test_cron_module_has_thirty_three_register_calls():
     """FR-875, FR-890: в `config/cron.py` тридцать три вызова `register` (прежние 32 и `lists_process_launch`
     среза 015)."""
     entries = cron_registrations()
-    assert len(entries) == 47, (
+    assert len(entries) == 48, (
         f"вызовов register {len(entries)}, ожидается 47 (прежние 44, два задания ботов среза 032 и очистка Zabbix)")
     assert "lists_reminders" in {item["name"] for item in entries}
 
@@ -293,7 +293,7 @@ def test_compose_web_heavy_service_like_web():
     services = compose_services()
     assert "web-heavy" in services, "в docker-compose.yml нет службы web-heavy"
     web, heavy = services["web"], services["web-heavy"]
-    assert re.search(r"^    image: crm-portal:local\s*$", heavy, re.M)
+    assert re.search(r"^    image: " + re.escape("crm-portal:${IMAGE_TAG:-local}") + r"\s*$", heavy, re.M)
     web_command = compose_section(web, "command")
     assert "${WEB_WORKERS:-4}" in web_command
     assert compose_section(heavy, "command") == web_command.replace("${WEB_WORKERS:-4}", "${WEB_HEAVY_WORKERS:-4}")
@@ -691,7 +691,8 @@ def test_load_suite_has_fill_lists_script_requiring_stand_flag_and_lists_user_cl
 # --- том protected и резервная копия ----------------------------------------------------------------------------------
 
 NGINX_PROTECTED = ["/protected/attachments/", "/protected/inbound/", "/protected/"]
-COMPOSE_VOLUMES = ["postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups"]
+COMPOSE_VOLUMES = ["postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups",
+                   "backup-status"]
 
 
 @PLAIN

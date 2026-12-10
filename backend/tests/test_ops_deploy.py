@@ -21,9 +21,13 @@ def test_env_example_has_health_and_backup_vars():
     for name in ("HEALTH_ALLOWED_IPS", "BACKUP_EXPORT_DIR", "BACKUP_AGE_KEY_FILE"):
         assert name in text, f"в .env.example нет {name}"
     assert "IMAGE_TAG" in deploy_text("docker-compose.yml"), "тег образа не описан"
+    assert "HEALTH_ALLOWED_IPS=127.0.0.1" in text
+    assert "BACKUP_EXPORT_DIR=/mnt/backup/crm" in text
+    assert "BACKUP_AGE_KEY_FILE=/etc/crm/backup-age.key" in text
+    assert re.search(r"#\s*IMAGE_TAG", text), "нет комментария про IMAGE_TAG"
     for line in text.splitlines():
-        if any(name in line for name in ("HEALTH_ALLOWED_IPS", "BACKUP_EXPORT_DIR", "BACKUP_AGE_KEY_FILE")):
-            assert "***" not in line or "=" in line, "строка переменной без присваивания"
+        if line.startswith(("HEALTH_ALLOWED_IPS=", "BACKUP_EXPORT_DIR=", "BACKUP_AGE_KEY_FILE=")):
+            assert "PASSWORD" not in line and "SECRET" not in line and "TOKEN" not in line
 
 
 def test_compose_has_logging_limits_for_every_service():
@@ -33,13 +37,11 @@ def test_compose_has_logging_limits_for_every_service():
     logging_block = re.search(r"x-logging:\s*&\S+\s*\n((?:  +.*\n)+)", compose)
     assert logging_block, "не разобрать x-logging"
     block = logging_block.group(1)
-    assert "max-size" in block and "max-file" in block and "json-file" in block, block
+    assert "json-file" in block and "max-size: 10m" in block and 'max-file: "5"' in block, block
     services = compose_services()
     assert services, "не удалось разобрать службы"
     for name, text in services.items():
-        if name == "test":
-            continue
-        assert "logging:" in text, f"у службы {name} нет logging"
+        assert "logging: *default-logging" in text, f"у службы {name} нет logging"
 
 
 def test_images_use_image_tag():
@@ -75,3 +77,11 @@ def test_backup_has_healthcheck_on_marker():
     text = compose_services()["backup"]
     assert "healthcheck:" in text, "у backup нет healthcheck"
     assert "last-backup.json" in text, "healthcheck backup не смотрит маркер"
+    assert "-mmin -1560" in text, "порог свежести копии должен быть 26 часов"
+
+
+def test_settings_parse_health_and_backup_paths(settings):
+    """FR-1226, FR-1236: настройки разобраны; пустой allowlist — fail-closed."""
+    assert isinstance(settings.HEALTH_ALLOWED_IPS, list)
+    assert settings.HEALTH_ALLOWED_IPS == [] or all(isinstance(item, str) for item in settings.HEALTH_ALLOWED_IPS)
+    assert str(settings.BACKUP_STATUS_DIR).endswith("backup-status")

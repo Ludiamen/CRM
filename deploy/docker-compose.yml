@@ -451,6 +451,7 @@ services:
   test:
     image: python:3.12-slim-bookworm
     profiles: ["test"]
+    logging: *default-logging
     mem_limit: 3g
     memswap_limit: 3g
     depends_on:
