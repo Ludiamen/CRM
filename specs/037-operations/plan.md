@@ -43,15 +43,16 @@ id: PLAN-037
 Моделей Django срез не добавляет, миграций нет. Новые данные — файлы
 маркеров и ключи Valkey:
 
-- `/backups/last-backup.json` — `{"date": "2026-12-10", "ok": true,
+- `/backup-status/last-backup.json` — `{"date": "2026-12-10", "ok": true,
   "finished": "2026-12-10T01:31:12+03:00", "files": [{"name": "crm-…dump",
   "size": 123, "sha256": "…"}, …]}`. Пишется атомарно (временный файл +
-  `mv`) в конце успешной ночной копии.
-- `/backups/last-verify.json` — `{"date": …, "ok": true, "result": "…"}`,
+  `mv`) в конце успешной ночной копии. Том `backup-status` — отдельный от
+  `backups`: в `web` попадают только маркеры, а не дампы с ПДн.
+- `/backup-status/last-verify.json` — `{"date": …, "ok": true, "result": "…"}`,
   еженедельная проверка целостности.
-- `/backups/last-export.json` — `{"date": …, "source_date": …,
-  "encrypted": true, "files": [...]}`. Пишется и в том `backups`, и на
-  сетевом хранилище после успешного вывоза.
+- `/backup-status/last-export.json` — `{"date": …, "source_date": …,
+  "encrypted": true, "files": [...]}`. Пишется после успешного вывоза; копия
+  маркера — на сетевом хранилище.
 - Valkey: `crm:heartbeat:scheduler` и `crm:heartbeat:notify_poller` со
   сроком 180 с; пишутся не реже раза в минуту.
 - Счётчики не меняются: права 37, `POINTS` 34, меню 37, уведомления 66,
@@ -68,7 +69,7 @@ id: PLAN-037
   {"status": "ok|fail",
    "checks": {"db": true, "valkey": true, "queues": true,
               "workers": true, "scheduler": true, "notify_poller": true,
-              "backup": true, "backup_today": true, "export_today": true},
+              "backup": true, "backup_today": true, "export_ok": true},
    "metrics": {"queues": {"mail": 0, …}, "failed_jobs": 0,
                "last_backup_age_seconds": 3600,
                "last_export_age_seconds": 7200},
@@ -81,9 +82,12 @@ id: PLAN-037
 - Проверки: `SELECT 1`; `PING` Valkey; наличие очередей RQ; heartbeat
   рабочих процессов моложе 120 с; ключи `scheduler`/`notify_poller`
   моложе 180 с; маркер копии моложе 26 ч, `backup_today` — маркер за
-  сегодняшнюю дату, `export_today` — маркер вывоза за сегодня.
-- Маркеры читаются из `/backups`, смонтированного в `web`/`web-heavy`
-  только для чтения.
+  сегодняшнюю дату; `export_ok` — вывоз не старше последнего рабочего дня
+  по рабочему календарю (`apps.org`), поэтому выходные не дают ложного
+  отказа; в рабочий день после 10:00 требуется вывоз за сегодня.
+- Маркеры читаются из тома `backup-status`, смонтированного в
+  `web`/`web-heavy` только для чтения; дампы и архивы (`backups`) в `web` не
+  монтируются.
 
 ## Интеграции
 
@@ -103,26 +107,31 @@ id: PLAN-037
 2. `backend/apps/core/views/pages.py` — `health_deep` (GET, 404 вне
    allowlist, 200/503, `no-store`).
 3. `backend/apps/core/urls.py` — маршрут `health/deep/`.
-4. `backend/apps/core/tasks.py` — `platform_heartbeat`: пишет оба ключа
-   Valkey с TTL 180 с.
+4. `backend/apps/core/tasks.py` — `platform_heartbeat`: пишет только ключ
+   `crm:heartbeat:scheduler` с TTL 180 с. Ключ `notify_poller` задание не
+   трогает — иначе зависший поллер выглядел бы живым и проверка FR-1228
+   стала бы ложной.
 5. `backend/config/cron.py` — регистрация `platform_heartbeat` каждую
    минуту, очередь `maintenance`, `job_timeout=60`; cron 47 → 48.
 6. `backend/apps/notify/management/commands/notify_poll.py` — обновление
    `crm:heartbeat:notify_poller` на каждом шаге цикла.
 7. `backend/config/settings.py` — `HEALTH_ALLOWED_IPS` (список IP/CIDR),
-   путь томов копий; JSON-форматтер в `LOGGING`.
+   путь тома статуса копий; JSON-форматтер в `LOGGING`.
 8. `backend/config/log_format.py` — `JsonFormatter`: поля `time`, `level`,
    `logger`, `message`, `path`, `method`, `status`; текст исключения
-   по-прежнему не пишется (NFR-312, решение среза 003).
+   по-прежнему не пишется (решение 64, срез 006), ключи и токены в журнал
+   не попадают (NFR-312).
 
 ### Deploy
 
-9. `deploy/backup/backup.sh` — sha256 каждого артефакта, атомарный маркер,
-   успех только при трёх файлах; хранение 14 дней локально не меняется.
+9. `deploy/backup/backup.sh` — sha256 каждого артефакта, атомарный маркер
+   в томе `backup-status`, успех только при трёх файлах; хранение 14 дней
+   локально не меняется.
 10. `deploy/backup/verify.sh` — новый: `pg_restore --list` дампа,
     `tar -tzf` архивов, маркер `last-verify.json`; ненулевой код при ошибке.
 11. `deploy/backup/export.sh` — новый: проверка sha256, шифрование `age`,
-    атомарная запись в `BACKUP_EXPORT_DIR`, маркер, ротация 90 дней;
+    атомарная запись в `BACKUP_EXPORT_DIR`, маркер, ротация 90 дней с
+    правилом «не удалять последнюю успешную и текущую копию» (FR-1234);
     без ключа `BACKUP_AGE_KEY_FILE` отказ.
 12. `deploy/backup/Dockerfile` — `postgres:17-alpine` + `age`; служба
     `backup` собирается из него.
@@ -131,9 +140,12 @@ id: PLAN-037
 14. `deploy/docker-compose.yml` — общий якорь `x-logging`
     (`json-file`, `max-size 10m`, `max-file 5`) у всех служб; образы
     `crm-portal:${IMAGE_TAG:-local}` и `crm-portal-nginx:${IMAGE_TAG:-local}`;
-    `backup` — сборка; том `backups` в `web`/`web-heavy` только для чтения;
-    переменные `HEALTH_ALLOWED_IPS`, `BACKUP_EXPORT_DIR`,
-    `BACKUP_AGE_KEY_FILE`.
+    `backup` — сборка; новый том `backup-status` (маркеры) монтируется в
+    `backup` на запись, в `web`/`web-heavy` только для чтения; дампы
+    `backups` в `web` не монтируются; переменные `HEALTH_ALLOWED_IPS`,
+    `BACKUP_EXPORT_DIR`, `BACKUP_AGE_KEY_FILE`; healthcheck у `scheduler`
+    и `notify-poller` (ключ Valkey свежее 180 с) и у `backup` (маркер
+    ночной копии не старше 26 ч) — как в ADR.
 15. `deploy/nginx.conf`, `deploy/nginx.prod.conf` — `log_format portal
     escape=json` с `$uri` и без запрещённых переменных (куки, `$args`,
     `$request_uri`, тело, `Authorization`, Referer).
@@ -161,20 +173,23 @@ id: PLAN-037
     списке, 200 при норме, 503 при отказе каждой проверки, отсутствие
     секретов и адресов служб в ответе, таймауты.
 24. `backend/tests/test_ops_deploy.py` — маркеры и sha256 в `backup.sh`;
-    `verify.sh` и `export.sh` (наличие, ключ, шифрование, ротация 90 дней);
-    crontab; `x-logging` у всех служб; теги `IMAGE_TAG`; `release.sh` /
+    `verify.sh` и `export.sh` (наличие, ключ, шифрование, ротация 90 дней,
+    сохранение последней успешной копии); crontab; `x-logging` у всех служб;
+    теги `IMAGE_TAG`; том `backup-status` и отсутствие `backups` в `web`;
+    healthcheck `scheduler`/`notify-poller`/`backup`; `release.sh` /
     `rollback.sh` (порядок шагов, `migrate` до пересоздания, `restart
     nginx`, журнал); новые переменные в `.env.example`.
 25. `backend/tests/test_ops_logs.py` — JSON-формат Django валиден, поля
     есть, текста исключения нет; формат nginx — валидный JSON-шаблон с
     `$uri` и без запрещённых переменных.
-26. `backend/tests/test_ops_heartbeat.py` — `platform_heartbeat` пишет оба
-    ключа с TTL; `notify_poll` обновляет свой ключ.
+26. `backend/tests/test_ops_heartbeat.py` — `platform_heartbeat` пишет
+    только ключ `scheduler` с TTL и не создаёт ключ `notify_poller`;
+    `notify_poll` обновляет свой ключ.
 
 ## Порядок этапов
 
 1. **Подготовка:** `.env.example`, якорь `x-logging`, теги образов,
-   том `backups` в `web`; тесты конфигурации (RED).
+   том `backup-status`; тесты конфигурации (RED).
 2. **Наблюдение:** служба проверок, `/health/deep/`, heartbeat
    `scheduler`/`notify-poller`, cron 48; тесты (RED → GREEN).
 3. **Копии:** маркеры и sha256, `verify.sh`, `export.sh`, образ `backup`,
@@ -220,6 +235,9 @@ discover -s tools`, полный pytest на PostgreSQL, дымовой прох
   10:00», ежедневная проверка в runbook.
 - **JSON-журнал ломает существующий тест nginx** — низкая — сохранить
   `$uri`, не вводить запрещённые переменные, тест не менять.
+- **Доступ к дампам через `web`** — средняя — в `web` монтируется только
+  том `backup-status` с маркерами; дампы и архивы с ПДн остаются в `backups`
+  и в процессах портала не видны.
 - **Смена образа `backup`** — низкая — пересборка и ручной прогон на
   стенде до приёмки.
 - **Скрипт выпуска на боевом контуре** — средняя — сначала прогон на

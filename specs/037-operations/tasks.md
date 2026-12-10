@@ -4,7 +4,7 @@ id: TASKS-037
 статус: черновик
 версия: 1
 зависит_от: PLAN-037
-основан_на: PLAN-037 sha256:d22db89cf783017c65c09924e89df1c5db301f3a4d5f3186f18124fe3afcb36c
+основан_на: PLAN-037 sha256:1b85066c44969d4e8598de0bcc2516fd0f7fce5b06e55dbd1a7de4be850ae764
 ---
 
 # Задачи среза 037
@@ -23,13 +23,16 @@ id: TASKS-037
   `BACKUP_EXPORT_DIR`, `BACKUP_AGE_KEY_FILE`, комментарий к `IMAGE_TAG`;
   `deploy/docker-compose.yml`: якорь `x-logging` у всех служб, образы
   `crm-portal:${IMAGE_TAG:-local}` и `crm-portal-nginx:${IMAGE_TAG:-local}`,
-  том `backups` в `web`/`web-heavy` только для чтения; `settings.py`:
-  разбор `HEALTH_ALLOWED_IPS` — `backend/tests/test_ops_deploy.py`
-  (`test_env_example_has_health_and_backup_vars`, `test_compose_has_logging_limits_for_every_service`, `test_images_use_image_tag`)
-  — (FR-1224, FR-1239, FR-1240).
-- [ ] T-37002 [code] `backend/tests/test_ops_deploy.py`: каркас проверок
-  конфигурации и скриптов (падают до реализации) — тот же файл —
-  (FR-1226, FR-1230…FR-1242).
+  том `backup-status` в `web`/`web-heavy` только для чтения (дампа
+  `backups` в `web` нет), healthcheck `scheduler`/`notify-poller`/`backup`;
+  `settings.py`: разбор `HEALTH_ALLOWED_IPS` —
+  `backend/tests/test_ops_deploy.py`
+  (`test_env_example_has_health_and_backup_vars`, `test_compose_has_logging_limits_for_every_service`, `test_images_use_image_tag`, `test_backup_status_volume_is_not_backups`, `test_scheduler_and_poller_have_healthchecks`)
+  — (FR-1226, FR-1228, FR-1239, FR-1240).
+- [ ] T-37002 [code] `backend/tests/test_ops_deploy.py`: каркас только для
+  проверок этапа 1 (RED); проверки следующих этапов добавляются вместе с
+  задачами своего этапа, чтобы дерево не оставалось красным между этапами —
+  тот же файл — (FR-1226, FR-1228, FR-1239, FR-1240).
 - [ ] T-37003 [review] Независимое ревью этапа 1 —
   `docs/reviews/CODE-037-stage1.md` — (FR-1224, FR-1239, FR-1240).
 
@@ -44,28 +47,35 @@ id: TASKS-037
   в `views/pages.py`, маршрут в `urls.py`: проверки БД, Valkey, очередей,
   heartbeat, маркеров, JSON, таймауты — `test_ops_health.py` (GREEN) —
   (FR-1224…FR-1227, FR-1229).
-- [ ] T-37006 [code] `platform_heartbeat` в `apps/core/tasks.py`, cron 47 →
-  48, обновление `crm:heartbeat:notify_poller` в `notify_poll`;
-  `backend/tests/test_ops_heartbeat.py` — (FR-1228).
+- [ ] T-37006 [code] `platform_heartbeat` в `apps/core/tasks.py` (пишет
+  только ключ `scheduler`), cron 47 → 48, обновление
+  `crm:heartbeat:notify_poller` в `notify_poll`;
+  `backend/tests/test_ops_heartbeat.py`
+  (`test_platform_heartbeat_writes_only_scheduler_key`,
+  `test_notify_poll_updates_own_heartbeat`) — (FR-1228).
 - [ ] T-37007 [review] Независимое ревью этапа 2 —
   `docs/reviews/CODE-037-stage2.md` — (FR-1224…FR-1229).
 
 ## Этап 3 — копии
 
 - [ ] T-37008 [code] `deploy/backup/backup.sh`: sha256 и атомарный
-  `last-backup.json`, успех только при трёх файлах — `test_ops_deploy.py`
+  `last-backup.json` в томе `backup-status`, успех только при трёх
+  файлах — `test_ops_deploy.py`
   (`test_backup_writes_checksums_and_marker`, `test_backup_keeps_14_days`)
   — (FR-1230, FR-1231).
 - [ ] T-37009 [code] `deploy/backup/verify.sh` и строка crontab
-  `0 3 * * 0`: `pg_restore --list`, `tar -tzf`, `last-verify.json` —
-  `test_ops_deploy.py` (`test_verify_script_checks_dump_and_archives`,
+  `0 3 * * 0`: `pg_restore --list`, `tar -tzf`, `last-verify.json` в
+  `backup-status` — `test_ops_deploy.py`
+  (`test_verify_script_checks_dump_and_archives`,
   `test_crontab_has_weekly_verify`) — (FR-1235, NFR-882).
 - [ ] T-37010 [code] `deploy/backup/export.sh`, `deploy/backup/Dockerfile`
   (`postgres:17-alpine` + `age`), сборка службы `backup` в compose:
-  проверка sha256, шифрование, атомарная запись, маркер, ротация 90 дней,
-  отказ без ключа — `test_ops_deploy.py`
+  проверка sha256, шифрование, атомарная запись, маркер, ротация 90 дней с
+  сохранением последней успешной копии, отказ без ключа —
+  `test_ops_deploy.py`
   (`test_export_requires_age_key`, `test_export_retention_90_days`,
-  `test_backup_service_builds_custom_image`) — (FR-1232…FR-1234, FR-1237).
+  `test_export_keeps_latest_copy`, `test_backup_service_builds_custom_image`)
+  — (FR-1232…FR-1234).
 - [ ] T-37011 [code] Прогон на стенде с временным ключом: ночная копия,
   `verify.sh`, `export.sh` в `crm-work/slice037/export-check/`; проверить
   маркеры и расшифровку — `crm-work/slice037/backup-check.log` —
