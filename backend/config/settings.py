@@ -150,9 +150,9 @@ if env("DATABASE_MIGRATE_URL", default=""):
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {"no_exc_text": {"()": "config.log_format.NoExceptionTextFormatter"}},
+    "formatters": {"json": {"()": "config.log_format.JsonFormatter"}},
     "handlers": {
-        "container": {"class": "logging.StreamHandler", "level": "ERROR", "formatter": "no_exc_text"},
+        "container": {"class": "logging.StreamHandler", "level": "ERROR", "formatter": "json"},
     },
     "loggers": {"django.request": {"handlers": ["container"], "level": "ERROR"}},
 }

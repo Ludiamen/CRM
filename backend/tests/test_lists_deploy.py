@@ -422,7 +422,7 @@ def test_request_errors_logged_without_exception_text(monkeypatch):
     text = buffer.getvalue()
     assert f"/lists/{lst.pk}/export/" in text and "GET" in text, text
     assert "ValueError" in text, text
-    assert 'File "' in text and "broken" in text, "нет строк стека"
+    assert "File" in text and "broken" in text, "нет строк стека"
     assert marker not in text, "в журнал попал текст исключения"
 
 
