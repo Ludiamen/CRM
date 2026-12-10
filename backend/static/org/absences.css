@@ -2,5 +2,5 @@
 .absences-page .table-responsive { overflow-x: auto; }
 @media (max-width: 576px) {
   .absences-page .page-head { flex-wrap: wrap; gap: .5rem; }
-  .absences-page table { font-size: .9rem; }
+  .absences-page table { font-size: 0.875rem; }
 }

@@ -6,12 +6,12 @@
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 .tasks-list [data-deadline],
 .tasks-column .text-muted {
-  color: var(--bs-secondary-color, #6c757d);
+  color: var(--bs-secondary-color);
 }
 
 [data-board] {

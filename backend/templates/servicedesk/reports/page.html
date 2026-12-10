@@ -1,6 +1,6 @@
 {% extends layout %}
 {% block content %}
-<main class="container-fluid w-100 py-3" data-report-page style="max-width:100%;overflow-wrap:anywhere">
+<main class="container-fluid w-100 py-3 report-page" data-report-page>
   <h1>Отчёт по заявкам</h1>
   <p><a class="btn btn-outline-secondary btn-sm" data-report-export
      href="/servicedesk/reports/export/?{{ request.GET.urlencode }}">Скачать Excel</a></p>

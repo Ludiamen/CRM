@@ -1,16 +1,22 @@
 {% load static %}<link rel="icon" href="{% if portal.logo_url %}{{ portal.logo_url }}{% else %}{% static 'theme/logo-default.svg' %}{% endif %}">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.8.min.css' %}">
 <link rel="stylesheet" href="{% static 'theme/portal.css' %}">
-{% if "messenger" in request.path %}<link rel="stylesheet" href="{% static 'messenger/messenger.css' %}">{% endif %}
-{% if "/disk/" in request.path or "/documents/" in request.path %}<link rel="stylesheet" href="{% static 'disk/disk.css' %}">{% endif %}
-{% if "/tasks/" in request.path %}<link rel="stylesheet" href="{% static 'tasks/tasks.css' %}">{% endif %}
-{% if "/groups/" in request.path %}<link rel="stylesheet" href="{% static 'groups/groups.css' %}">{% endif %}
-{% if "/approvals/" in request.path %}<link rel="stylesheet" href="{% static 'approvals/approvals.css' %}">{% endif %}
-{% if '/absences/' in request.path %}<link rel="stylesheet" href="{% static 'org/absences.css' %}">{% endif %}
-{% if '/reports/' in request.path %}<link rel="stylesheet" href="{% static 'org/reports.css' %}">{% endif %}
-{% if '/structure/schema/' in request.path %}<link rel="stylesheet" href="{% static 'org/schema.css' %}">{% endif %}
-{% if '/meetings/' in request.path %}<link rel="stylesheet" href="{% static 'calendar/calendar.css' %}">{% endif %}
-{% if '/instructions/' in request.path %}<link rel="stylesheet" href="{% static 'instructions/instructions.css' %}">{% endif %}
+{% with ns=request.resolver_match.namespace view=request.resolver_match.view_name %}
+{% if ns == "messenger" %}<link rel="stylesheet" href="{% static 'messenger/messenger.css' %}">{% endif %}
+{% if ns == "disk" or ns == "documents" %}<link rel="stylesheet" href="{% static 'disk/disk.css' %}">{% endif %}
+{% if ns == "tasks" %}<link rel="stylesheet" href="{% static 'tasks/tasks.css' %}">{% endif %}
+{% if ns == "groups" %}<link rel="stylesheet" href="{% static 'groups/groups.css' %}">{% endif %}
+{% if ns == "approvals" %}<link rel="stylesheet" href="{% static 'approvals/approvals.css' %}">{% endif %}
+{% if view == "absences" %}<link rel="stylesheet" href="{% static 'org/absences.css' %}">{% endif %}
+{% if view == "reports" %}<link rel="stylesheet" href="{% static 'org/reports.css' %}">{% endif %}
+{% if view == "structure-schema" %}<link rel="stylesheet" href="{% static 'org/schema.css' %}">{% endif %}
+{% if ns == "calendar" %}<link rel="stylesheet" href="{% static 'calendar/calendar.css' %}">{% endif %}
+{% if ns == "instructions" %}<link rel="stylesheet" href="{% static 'instructions/instructions.css' %}">{% endif %}
+{% if ns == "polls" %}<link rel="stylesheet" href="{% static 'polls/polls.css' %}">{% endif %}
+{% if view|slice:":7" == "collab-" %}<link rel="stylesheet" href="{% static 'collab/collab.css' %}">{% endif %}
+{% if ns == "lists" %}<link rel="stylesheet" href="{% static 'lists/lists.css' %}">{% endif %}
+{% if ns == "feed" or view == "home" %}<link rel="stylesheet" href="{% static 'feed/feed.css' %}">{% endif %}
+{% if view|slice:":3" == "sd-" %}<link rel="stylesheet" href="{% static 'servicedesk/lists.css' %}">{% endif %}
 <script src="{% static 'js/shell-init.js' %}"></script>
 <script src="{% static 'js/shell.js' %}" defer></script>
 <script src="{% static 'js/htmx-glue.js' %}" defer></script>
@@ -20,11 +26,9 @@
 <script src="{% static 'js/kb-editor.js' %}" defer></script>
 <script src="{% static 'js/search.js' %}" defer></script>
 {% if "messenger" in request.path %}<script src="{% static 'messenger/messenger.js' %}" defer></script>{% endif %}
-{% if "/disk/" in request.path or "/documents/" in request.path %}<link rel="stylesheet" href="{% static 'disk/disk.css' %}">{% endif %}
 {% if "/tasks/" in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'tasks/tasks.js' %}" defer></script>{% endif %}
-{% if '/polls/' in request.path %}<link rel="stylesheet" href="{% static 'polls/polls.css' %}">{% endif %}
-{% if '/collab/' in request.path %}<link rel="stylesheet" href="{% static 'collab/collab.css' %}">{% endif %}
+{% if ns == "lists" %}<script src="{% static 'lists/lists.js' %}" defer></script>{% endif %}
 {% if '/me/menu/' in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'js/menu-settings.js' %}" defer></script>{% endif %}
 {% if '/instructions/' in request.path %}<script src="{% static 'instructions/instructions.js' %}" defer></script>{% endif %}
@@ -33,4 +37,4 @@
 <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
 <script src="{% static 'vendor/htmx-ext-ws-2.0.4.min.js' %}" defer></script>
 <script src="{% static 'vendor/alpine-3.17.4.csp.min.js' %}" defer></script>
-{% if request.path|slice:':12' == '/servicedesk' %}<link rel="stylesheet" href="{% static 'servicedesk/lists.css' %}">{% endif %}
+{% endwith %}

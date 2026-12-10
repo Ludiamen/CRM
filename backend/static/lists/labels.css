@@ -26,11 +26,6 @@
 .lists-label-list { color: var(--portal-ink-2); font-size: var(--portal-text-sm); }
 .lists-label-title { font-weight: 600; }
 .lists-label-value { font-size: var(--portal-text-base); }
-@media print {
-  .lists-label-text { font-size: 9pt; }
-  .lists-label-list { font-size: 7pt; }
-  .lists-label-value { font-size: 8pt; }
-}
 
 /* На экране лист не шире окна (360 px): сетка прокручивается внутри себя. */
 @media screen {
@@ -38,6 +33,9 @@
 }
 
 @media print {
+  .lists-label-text { font-size: 9pt; }
+  .lists-label-list { font-size: 7pt; }
+  .lists-label-value { font-size: 8pt; }
   #top-bar, .app-top-bar, #main-menu, .app-menu, .lists-labels-head { display: none; }
   /* оболочка портала — сетка высотой в экран: внутри неё Chromium не делит лист на страницы */
   .app-shell { display: block; min-height: 0; }

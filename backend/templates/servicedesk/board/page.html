@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Заявки — канбан{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'servicedesk/board.css' %}">
+{% block page_css %}<link rel="stylesheet" href="{% static 'servicedesk/board.css' %}">{% endblock %}
 <div class="tickets-list" data-ticket-board-page>
   <header class="page-head">
     <h1 class="page-title">Заявки</h1>

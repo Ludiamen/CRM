@@ -7,7 +7,7 @@
 .group-flow-form .form-label, .group-flow-form .form-select, .group-flow-form .form-control { min-width: 0; max-width: 100%; width: 100%; }
 .group-flow-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
 .groups-list, .groups-members, .groups-tasks { list-style: none; padding: 0; }
-.groups-list li, .groups-members li, .groups-tasks li { display: flex; flex-wrap: wrap; gap: .4rem .8rem; padding: .5rem 0; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }
+.groups-list li, .groups-members li, .groups-tasks li { display: flex; flex-wrap: wrap; gap: .4rem .8rem; padding: .5rem 0; border-bottom: 1px solid var(--bs-border-color); }
 [data-groups-page="card"] form { display: inline-flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0; }
 @media (max-width: 600px) {
   [data-groups-page] { overflow-wrap: anywhere; }

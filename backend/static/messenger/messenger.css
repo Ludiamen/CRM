@@ -12,7 +12,7 @@
 }
 
 .messenger-list > li + li {
-  border-top: 1px solid var(--bs-border-color, #dee2e6);
+  border-top: 1px solid var(--bs-border-color);
 }
 
 .messenger-row {
@@ -27,8 +27,8 @@
 }
 
 .messenger-row-title { grid-area: title; font-weight: 600; }
-.messenger-row-preview { grid-area: preview; color: var(--bs-secondary-color, #6c757d); font-size: 0.9rem; }
-.messenger-row time { grid-area: time; font-size: 0.8rem; color: var(--bs-secondary-color, #6c757d); white-space: nowrap; }
+.messenger-row-preview { grid-area: preview; color: var(--bs-secondary-color); font-size: 0.875rem; }
+.messenger-row time { grid-area: time; font-size: 0.8125rem; color: var(--bs-secondary-color); white-space: nowrap; }
 .messenger-row-unread { grid-area: unread; justify-self: end; }
 
 .messenger-tabs {
@@ -70,8 +70,8 @@
 
 .messenger-chat-members {
   margin: 0;
-  color: var(--bs-secondary-color, #6c757d);
-  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
@@ -102,8 +102,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  font-size: 0.8rem;
-  color: var(--bs-secondary-color, #6c757d);
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
 }
 
 .messenger-message-text {
@@ -112,7 +112,7 @@
 }
 
 .messenger-message[data-own="1"] {
-  background: var(--bs-primary-bg-subtle, #cfe2ff);
+  background: var(--bs-primary-bg-subtle);
 }
 
 .messenger-message-system {
@@ -170,7 +170,7 @@
 
 @media (max-width: 899px) {
   .messenger-chat-head .page-title {
-    font-size: 1.15rem;
+    font-size: 1.25rem;
   }
 
   .messenger-messages {
@@ -205,7 +205,7 @@
   gap: 0.25rem;
   padding: 0.125rem 0.375rem;
   border-radius: 0.25rem;
-  background: var(--bs-tertiary-bg, #f1f3f5);
+  background: var(--bs-tertiary-bg);
   font-size: 0.875rem;
 }
 
@@ -243,7 +243,7 @@
 /* Напоминание о сообщении (SPEC-030, FR-1147): форма и время без горизонтальной прокрутки. */
 .messenger-reminder-pending {
   margin: 0.25rem 0 0.5rem;
-  color: var(--bs-secondary-color, #6c757d);
+  color: var(--bs-secondary-color);
   overflow-wrap: anywhere;
 }
 
@@ -266,7 +266,7 @@
 
 .messenger-reminder-error {
   margin: 0.25rem 0;
-  color: var(--bs-danger, #dc3545);
+  color: var(--bs-danger);
 }
 
 @media (max-width: 576px) {

@@ -3,6 +3,6 @@
 .report-text { white-space: normal; }
 @media (max-width: 576px) {
   .reports-page .page-head { flex-wrap: wrap; gap: .5rem; }
-  .reports-page table { font-size: .9rem; }
+  .reports-page table { font-size: 0.875rem; }
   .reports-page .row > [class^="col-"] { width: 100%; }
 }

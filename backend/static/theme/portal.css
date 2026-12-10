@@ -167,12 +167,12 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .top-actions form { margin: 0; }
 .top-link {
   display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 0; border-radius: 0.5rem;
-  background: transparent; color: #dbe6fb; text-decoration: none; font: inherit; font-size: 0.92rem; white-space: nowrap;
+  background: transparent; color: #dbe6fb; text-decoration: none; font: inherit; font-size: 0.875rem; white-space: nowrap;
 }
 .top-link:hover, .top-link:focus-visible { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .profile-initial {
   width: 28px; height: 28px; border-radius: 50%; background: var(--portal-accent); color: var(--portal-navy-900);
-  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.875rem;
 }
 .profile-name { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -205,13 +205,13 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .public-body { min-height: 100vh; background: linear-gradient(180deg, var(--portal-navy-900) 0, var(--portal-navy-900) 168px, var(--portal-canvas) 168px); }
 .public-container { max-width: 480px; padding-top: 1.5rem; padding-bottom: 2rem; }
 .public-brand { color: #fff; margin-bottom: 1.25rem; }
-.public-brand .brand { font-size: 1.15rem; }
+.public-brand .brand { font-size: 1.25rem; }
 .public-card { border: 1px solid var(--portal-border); }
 .public-footer { text-align: center; margin-top: 0.75rem; }
-.wizard-steps { display: flex; gap: 0.35rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: 0.8rem; color: var(--portal-muted); flex-wrap: wrap; }
+.wizard-steps { display: flex; gap: 0.35rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: 0.8125rem; color: var(--portal-muted); flex-wrap: wrap; }
 .wizard-steps li { padding: 0.15rem 0.55rem; border-radius: 1rem; background: var(--portal-sunken); }
 .wizard-steps li[aria-current="step"] { background: var(--portal-primary); color: #fff; font-weight: 600; }
-.totp-secret { color: var(--portal-text); display: block; word-break: break-all; font-size: 1.05rem; letter-spacing: 0.08em; padding: 0.5rem 0.75rem; background: var(--portal-sunken); border-radius: var(--portal-radius-sm); }
+.totp-secret { color: var(--portal-text); display: block; word-break: break-all; font-size: 1rem; letter-spacing: 0.08em; padding: 0.5rem 0.75rem; background: var(--portal-sunken); border-radius: var(--portal-radius-sm); }
 .totp-qr { display: block; max-width: 100%; height: auto; margin: 0 auto; image-rendering: pixelated; }
 .backup-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; list-style: none; padding: 0; margin: 0 0 1rem; }
 .backup-code { color: var(--portal-text); display: block; text-align: center; padding: 0.4rem 0.25rem; background: var(--portal-sunken); border-radius: var(--portal-radius-sm); font-size: 1rem; letter-spacing: 0.06em; word-break: break-all; }
@@ -226,8 +226,8 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
   display: flex; flex-direction: column;
 }
 .slider-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--portal-border); position: sticky; top: 0; background: var(--portal-card); }
-.slider-header h2 { font-size: 1.15rem; margin: 0; }
-.slider-close { font-size: 1.6rem; line-height: 1; text-decoration: none; color: var(--portal-muted); padding: 0 0.4rem; }
+.slider-header h2 { font-size: 1.25rem; margin: 0; }
+.slider-close { font-size: 1.5rem; line-height: 1; text-decoration: none; color: var(--portal-muted); padding: 0 0.4rem; }
 .slider-body { padding: 1.1rem; min-width: 0; }
 .slider-section { border: 1px solid var(--portal-border); border-radius: 0.6rem; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }
 .slider-section h3 { font-size: 1rem; margin-bottom: 0.4rem; }
@@ -239,11 +239,11 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
   .menu-icons-only .app-shell { grid-template-columns: minmax(0, 1fr); }
   .app-menu { min-height: 0; flex-direction: row; padding: 0.25rem 0.5rem; overflow-x: auto; }
   .menu-list { flex-direction: row; gap: 0.1rem; }
-  .menu-item { flex-direction: column; gap: 0.1rem; width: auto; min-width: 64px; padding: 0.4rem 0.5rem; font-size: 0.7rem; text-align: center; }
+  .menu-item { flex-direction: column; gap: 0.1rem; width: auto; min-width: 64px; padding: 0.4rem 0.5rem; font-size: 0.75rem; text-align: center; }
   .menu-icons-only .menu-label { display: inline; }
   .menu-toggle { display: none; }
   .top-label { display: none; }
-  .top-link { padding: 0.35rem 0.45rem; }
+  .app-top-bar .top-link { padding: 0.35rem 0.45rem; }
   .app-main { padding: 0.9rem; }
 }
 
@@ -251,8 +251,12 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .page-head .page-title { margin-bottom: 0; }
 .filter-bar { border: 1px solid var(--portal-border); }
+.report-page { max-width: 100%; overflow-wrap: anywhere; }
+.disk-settings-form { max-width: 32rem; }
 /* одна поверхность на карточку, панель, диалог и колонку; фон переопределяется на месте */
 .portal-surface { background: var(--portal-surface-bg, var(--portal-card)); border: 1px solid var(--portal-border); border-radius: var(--portal-radius); }
+.board-column { flex: 0 0 18rem; background: var(--portal-sunken); border: 1px solid var(--portal-border); border-radius: var(--portal-radius); padding: var(--portal-space-2); }
+.board-card { background: var(--portal-card); border: 1px solid var(--portal-border); border-radius: var(--portal-radius-sm); padding: var(--portal-space-2); }
 .sd-priority { display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid transparent; border-radius: var(--portal-radius-pill); font-size: var(--portal-text-xs); font-weight: 600; white-space: nowrap; }
 .sd-priority-neutral { background: var(--portal-sunken); border-color: var(--portal-border); color: var(--portal-ink-2); }
 .sd-priority-info { background: var(--portal-info-bg); border-color: var(--portal-info-line); color: var(--portal-info); }
@@ -265,13 +269,13 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .results-bar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 1rem; }
 .grid-table { background: var(--portal-card); border: 1px solid var(--portal-border); margin-bottom: 0; min-width: 640px; }
 .audit-table { min-width: 900px; }
-.grid-table thead th { background: var(--portal-sunken); font-weight: 600; white-space: nowrap; }
+.grid-table thead th { background: var(--portal-sunken); font-weight: 600; white-space: normal; }
 .sort-link { color: inherit; text-decoration: none; }
 .sort-link:hover { text-decoration: underline; }
 .grid-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.1rem; }
 .empty-state { padding: 1.5rem 1rem; text-align: center; color: var(--portal-muted); background: var(--portal-card); border: 1px dashed var(--portal-border); border-radius: var(--portal-radius); margin-top: 0.75rem; }
 .form-card { max-width: 640px; }
-.invite-link { word-break: break-all; padding: 0.5rem 0.75rem; background: var(--portal-sunken); border-radius: var(--portal-radius-sm); font-size: 0.85rem; margin-bottom: 0.5rem; user-select: all; }
+.invite-link { word-break: break-all; padding: 0.5rem 0.75rem; background: var(--portal-sunken); border-radius: var(--portal-radius-sm); font-size: 0.875rem; margin-bottom: 0.5rem; user-select: all; }
 .logo-preview { object-fit: contain; border: 1px solid var(--portal-border); border-radius: var(--portal-radius); background: var(--portal-card); }
 
 /* --- правки по проходу T-301 --- */
@@ -306,19 +310,19 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .unit-tree details:not([open]) > summary > .unit-toggle > .unit-toggle-collapse { display: none; }
 .unit-link { text-decoration: none; overflow-wrap: anywhere; }
 .unit-link[aria-current="true"] { font-weight: 700; text-decoration: underline; }
-.unit-team::after { content: " (команда)"; color: var(--portal-muted); font-size: 0.85em; }
+.unit-team::after { content: " (команда)"; color: var(--portal-muted); font-size: 0.875rem; }
 .unit-tree li.unit-own > a, .unit-tree li.unit-own > details > summary > a { background: rgba(31, 79, 153, 0.12); border-radius: var(--portal-radius-sm); padding: 0 0.3rem; }
 .unit-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
-.unit-card-title { font-size: 1.3rem; margin: 0; overflow-wrap: anywhere; }
+.unit-card-title { font-size: 1.25rem; margin: 0; overflow-wrap: anywhere; }
 .unit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
 .unit-section-title { font-size: 1rem; margin: 1rem 0 0.4rem; }
 .member-list { list-style: none; margin: 0; padding: 0; }
 .member-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-bottom: 1px solid var(--portal-border); }
 .member-text { display: flex; flex-direction: column; min-width: 0; }
 .member-position { color: var(--portal-muted); font-size: 0.875rem; }
-.person-photo { flex: 0 0 2.5rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; overflow: hidden; display: inline-flex; }
+.person-photo { flex: 0 0 2.5rem; width: 2.5rem; height: 2.5rem; border: 1px solid var(--portal-border); border-radius: 50%; overflow: hidden; display: inline-flex; background: var(--portal-card); }
 .person-photo img { width: 100%; height: 100%; object-fit: cover; }
-.person-initials { width: 100%; height: 100%; display: inline-flex; align-items: center; justify-content: center; background: var(--portal-sunken); color: var(--portal-ink-2); font-weight: 600; font-size: 0.9rem; }
+.person-initials { width: 100%; height: 100%; display: inline-flex; align-items: center; justify-content: center; background: var(--portal-sunken); color: var(--portal-ink-2); font-weight: 600; font-size: 0.875rem; }
 .members-add form { margin-top: 0.5rem; min-width: min(20rem, 100%); }
 .dialog-root:empty { display: none; }
 
@@ -327,7 +331,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .dialog-backdrop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(10, 20, 40, 0.45); overflow-y: auto; }
 .dialog-panel { background: var(--portal-card); border-radius: var(--portal-radius-lg); padding: 1.25rem; width: min(32rem, 100%); max-height: 100%; overflow-y: auto; box-shadow: var(--portal-shadow-overlay); }
 .dialog-panel:focus { outline: none; }
-.dialog-title { font-size: 1.15rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+.dialog-title { font-size: 1.25rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 .dialog-consequences { padding-left: 1.2rem; margin: 0 0 1rem; }
 .dialog-consequences li { margin-bottom: 0.35rem; }
 @media (max-width: 767.98px) { .dialog-backdrop { align-items: flex-end; padding: 0; } .dialog-panel { width: 100%; border-radius: 0.6rem 0.6rem 0 0; } }
@@ -358,8 +362,8 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 
 /* T-2234: карточка сотрудника и «Мой профиль» — шапка с фото и вкладки «Профиль» / «Безопасность» (UX-09) */
 .card-head .person-photo { flex: 0 0 4rem; width: 4rem; height: 4rem; }
-.card-head .person-initials { font-size: 1.3rem; }
-.card-name { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+.card-head .person-initials { font-size: 1.25rem; }
+.card-name { font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
 .card-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--portal-border); margin-bottom: 1rem; }
 .card-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.5rem 1rem; color: inherit; cursor: pointer; }
 .card-tab[aria-selected="true"] { border-bottom-color: var(--portal-primary); font-weight: 600; }
@@ -367,7 +371,6 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 @media (max-width: 767.98px) { .card-tabs { overflow-x: auto; } .card-tab { flex: 1 1 auto; white-space: nowrap; } }
 
 /* T-2235: фото сотрудника — статусы проверки, форма загрузки; круглая рамка только через CSS (радиус 50%) */
-.person-photo { border: 1px solid var(--portal-border); background: var(--portal-card); }
 .card-head .photo-status-failed { color: var(--portal-danger); }
 .photo-upload .photo-upload-input { max-width: 22rem; }
 
@@ -393,7 +396,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .cal-month-title { font-size: 1rem; margin: 0 0 0.25rem; }
 .cal-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.cal-table th, .cal-table td { text-align: center; padding: 0.2rem 0; font-size: 0.85rem; border: 1px solid var(--portal-border); }
+.cal-table th, .cal-table td { text-align: center; padding: 0.2rem 0; font-size: 0.875rem; border: 1px solid var(--portal-border); }
 .cal-table td a { display: block; color: inherit; text-decoration: none; }
 .cal-table td a:hover { text-decoration: underline; }
 .cal-letter { font-weight: 700; font-size: 0.75rem; }
@@ -417,7 +420,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .date-grid-head { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.25rem; margin-bottom: 0.5rem; }
 .date-grid-head [data-datefield-next] { grid-column: 4; }
 .date-grid-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
-.date-grid-table th { padding: 0.25rem 0; font-size: 0.8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.date-grid-table th { padding: 0.25rem 0; font-size: 0.8125rem; font-weight: 600; color: var(--bs-secondary-color); }
 .date-grid-table td { padding: 1px; }
 .date-day { width: 100%; min-height: 2.25rem; padding: 0.15rem; border: 1px solid transparent; border-radius: 0.375rem; background: transparent; color: inherit; }
 .date-day:hover { background: var(--bs-secondary-bg); }
@@ -434,7 +437,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 
 /* Правки по проходу T-2301 (срез 002): Ф2 список «Сотрудники», Ф3 фильтр журнала, Ф6 метка роли, Ф7 дерево */
 .grid-table > :not(caption) > * > * { padding-left: 0.3rem; padding-right: 0.3rem; }
-.grid-table td[data-cell="state"] .badge { font-size: 0.72em; }
+.grid-table td[data-cell="state"] .badge { font-size: 0.75rem; }
 .grid-table td[data-cell="email"], .grid-table td[data-cell="position"], .grid-table td[data-cell="name"] { overflow-wrap: break-word; }
 .grid-table td[data-cell="email"] { max-width: 15rem; }
 .grid-table td[data-cell="position"], .grid-table td[data-cell="name"] { max-width: 13rem; }
@@ -452,7 +455,6 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .member-row .member-text .badge { flex: 0 0 auto; width: auto; }
 .member-row .member-text .member-position { flex: 1 1 100%; }
 .unit-tree li > a.unit-link { margin-left: 1.3rem; }
-.grid-table thead th { white-space: normal; }
 @media (min-width: 768px) { .grid-table thead th .sort-link { white-space: nowrap; } }
 @media (min-width: 768px) { #staff-filter label.form-label { display: flex; align-items: flex-end; min-height: 2.625rem; } }
 
@@ -496,8 +498,8 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .ticket-card .candidates label { display: block; }
 .ticket-card .feed { list-style: none; padding: 0; margin: 1rem 0 0; }
 .ticket-card .feed-entry { border-bottom: 1px solid var(--portal-border); padding: 0.55rem 0; overflow-wrap: anywhere; }
-.ticket-card .feed-event { color: var(--portal-muted); font-size: 0.92rem; }
-.ticket-card .feed-head { font-size: 0.88rem; color: var(--portal-muted); display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ticket-card .feed-event { color: var(--portal-muted); font-size: 0.875rem; }
+.ticket-card .feed-head { font-size: 0.875rem; color: var(--portal-muted); display: flex; flex-wrap: wrap; gap: 0.4rem; }
 @media (min-width: 601px) {
   .ticket-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.25rem; align-items: start; }
   .ticket-card > .alert { grid-column: 1 / -1; }
@@ -604,7 +606,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 }
 @media (max-width: 360px) {
   .kb-toolbar { gap: 0.15rem; }
-  .kb-toolbar .btn { padding: 0.15rem 0.35rem; font-size: 0.8rem; }
+  .kb-toolbar .btn { padding: 0.15rem 0.35rem; font-size: 0.8125rem; }
   .kb-body th, .kb-body td { padding: 0.15rem 0.3rem; }
   .kb-textarea { min-height: 12rem; }
 }
@@ -672,7 +674,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 /* Срез 033: на 360 px длинное имя в верхней панели выталкивало действия за экран */
 @media (max-width: 575.98px) {
   .profile-name { max-width: 5rem; }
-  .top-link { padding: 0.3rem 0.4rem; }
+  .app-top-bar .top-link { padding: 0.3rem 0.4rem; }
 }
 @media (max-width: 360px) {
   .app-top-bar { padding: 0 0.5rem; gap: 0.4rem; }
