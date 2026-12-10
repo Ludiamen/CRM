@@ -111,12 +111,13 @@ def test_export_required_after_10_on_working_day(markers, monkeypatch):
     monkeypatch.setattr(health, "_is_working_day", lambda day: day.weekday() < 5)
     assert health._check_export() is False
 
-def test_queue_connection_uses_existing_queue(monkeypatch, settings):
-    """Регресс: у django_rq нет ключа `default`; соединение берётся по реальной очереди."""
+def test_queue_connection_has_socket_timeouts(monkeypatch, settings):
+    """NFR-881: соединение проверок с таймаутами 2 с.""".
     used = {}
-    monkeypatch.setattr(health.django_rq, "get_connection", lambda name: used.setdefault("name", name))
+    monkeypatch.setattr(health.redis.Redis, "from_url", classmethod(
+        lambda cls, url, **kwargs: used.setdefault("kwargs", kwargs)))
     health.queue_connection()
-    assert used["name"] in settings.RQ_QUEUES
+    assert used["kwargs"]["socket_timeout"] == 2 and used["kwargs"]["socket_connect_timeout"] == 2
 
 
 def test_export_before_10_on_working_day_uses_previous_day(markers, monkeypatch):

@@ -14,6 +14,7 @@ import json
 import logging
 
 import django_rq
+import redis
 import rq
 from django.conf import settings
 from django.utils import timezone
@@ -57,8 +58,8 @@ def is_allowed(ip: str) -> bool:
 
 
 def queue_connection():
-    """Соединение Valkey по первой очереди RQ (у django_rq нет ключа `default`)."""
-    return django_rq.get_connection(next(iter(settings.RQ_QUEUES)))
+    """Соединение Valkey с таймаутами 2 с (NFR-881); у django_rq нет ключа `default`."""
+    return redis.Redis.from_url(settings.VALKEY_URL, socket_timeout=2, socket_connect_timeout=2)
 
 
 def touch_heartbeat(name: str) -> None:
@@ -73,11 +74,13 @@ def touch_heartbeat(name: str) -> None:
 
 
 def _check_db() -> bool:
-    from django.db import connections
+    from django.db import connections, transaction
 
-    with connections["default"].cursor() as cursor:
-        cursor.execute("SELECT 1")
-        return cursor.fetchone()[0] == 1
+    with transaction.atomic():
+        with connections["default"].cursor() as cursor:
+            cursor.execute("SET LOCAL statement_timeout = 2000")
+            cursor.execute("SELECT 1")
+            return cursor.fetchone()[0] == 1
 
 
 def _check_valkey() -> bool:
