@@ -203,6 +203,15 @@ def _check_export() -> bool:
     return day >= required
 
 
+def _check_verify() -> bool:
+    """Еженедельная проверка целостности не старше 8 дней (FR-1235, FR-1236)."""
+    marker = _read_marker("last-verify.json")
+    if not marker or marker.get("ok") is False:
+        return False
+    day = _marker_date(marker)
+    return day is not None and (_now().date() - day).days <= 8
+
+
 def _queue_metrics() -> dict:
     depths, failed = {}, 0
     for name in settings.RQ_QUEUES:
@@ -234,6 +243,7 @@ CHECKS = (
     ("backup", "_check_backup"),
     ("backup_today", "_check_backup_today"),
     ("export_ok", "_check_export"),
+    ("verify", "_check_verify"),
 )
 
 

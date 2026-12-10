@@ -31,8 +31,15 @@ fi
 
 mkdir -p "$DEST" "$STATUS"
 
+TMPFILES=""
+cleanup() {
+    for FILE in $TMPFILES; do rm -f "$FILE"; done
+}
+trap cleanup EXIT
+
 for NAME in "crm-$DAY.dump" "protected-$DAY.tgz" "media-$DAY.tgz"; do
     TMP="$DEST/.$NAME.$$"
+    TMPFILES="$TMPFILES $TMP"
     age -R "$KEY" -o "$TMP" "$OUT/$NAME"
     chmod 0644 "$TMP"
     mv "$TMP" "$DEST/$NAME.age"

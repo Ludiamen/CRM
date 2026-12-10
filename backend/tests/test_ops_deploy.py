@@ -131,11 +131,21 @@ def test_export_requires_age_key():
     assert "exit 1" in text
 
 
-def test_export_retention_90_days_and_keeps_latest():
-    """FR-1234: 90 дней; последняя успешная копия не удаляется."""
+def test_export_retention_90_days():
+    """FR-1234: вывезенные копии хранятся 90 дней."""
+    assert "-mtime +90" in export_script()
+
+
+def test_export_keeps_latest_copy():
+    """FR-1234: самая свежая копия не удаляется ротацией."""
+    assert "NEWEST_DATE" in export_script()
+
+
+def test_export_checks_checksums_before_encrypting():
+    """FR-1232: контрольные суммы проверяются до вывоза."""
     text = export_script()
-    assert "-mtime +90" in text
-    assert "NEWEST_DATE" in text, "самая свежая копия защищена от ротации"
+    assert "sha256sum -c" in text
+    assert text.index("sha256sum -c") < text.index("age -R")
 
 
 def test_backup_service_builds_custom_image():

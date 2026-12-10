@@ -28,7 +28,7 @@ def marker(folder, name, date, ok=True):
 def all_checks(monkeypatch, value=True):
     for name in ("_check_db", "_check_valkey", "_check_queues", "_check_workers",
                  "_check_scheduler", "_check_poller", "_check_backup", "_check_backup_today",
-                 "_check_export"):
+                 "_check_export", "_check_verify"):
         monkeypatch.setattr(health, name, lambda value=value: value)
     monkeypatch.setattr(health, "_queue_metrics", lambda: {"mail": 0})
     monkeypatch.setattr(health, "_marker_metrics", lambda: {"last_backup_age_seconds": 3600,
@@ -112,7 +112,7 @@ def test_export_required_after_10_on_working_day(markers, monkeypatch):
     assert health._check_export() is False
 
 def test_queue_connection_has_socket_timeouts(monkeypatch, settings):
-    """NFR-881: соединение проверок с таймаутами 2 с.""".
+    """NFR-881: соединение проверок с таймаутами 2 с."""
     used = {}
     monkeypatch.setattr(health.redis.Redis, "from_url", classmethod(
         lambda cls, url, **kwargs: used.setdefault("kwargs", kwargs)))
@@ -159,3 +159,13 @@ def test_view_returns_503_when_check_fails(settings, client, monkeypatch):
     response = client.get("/health/deep/", REMOTE_ADDR="10.1.2.3")
     assert response.status_code == 503
     assert response.json()["checks"]["db"] is False
+
+
+def test_verify_marker_is_visible_to_monitoring(markers, monkeypatch):
+    """FR-1235, FR-1236: проверка целостности видна мониторингу и не старше 8 дней."""
+    today = dt.datetime(2026, 12, 14, 12, 0)
+    marker(markers, "last-verify.json", dt.date(2026, 12, 13))
+    monkeypatch.setattr(health, "_now", lambda: today)
+    assert health._check_verify() is True
+    marker(markers, "last-verify.json", dt.date(2026, 12, 1))
+    assert health._check_verify() is False
