@@ -38,6 +38,12 @@ CSRF_TRUSTED_ORIGINS = [f"{_портал.scheme}://{_портал.netloc}"]
 # (set_real_ip_from), Django его не пересчитывает.
 TRUSTED_PROXIES = env.list("TRUSTED_PROXIES", default=[])
 
+# Проверка здоровья среза 037: адреса (IP/CIDR), которым разрешён /health/deep/.
+# Пустой список выключает адрес; сравнение — с request.client_ip (FR-1226).
+HEALTH_ALLOWED_IPS = env.list("HEALTH_ALLOWED_IPS", default=[])
+# Маркеры копий (том backup-status), смонтирован только для чтения (FR-1236).
+BACKUP_STATUS_DIR = Path(env("BACKUP_STATUS_DIR", default="/backup-status"))
+
 # --- Приложения -------------------------------------------------------------
 
 INSTALLED_APPS = [

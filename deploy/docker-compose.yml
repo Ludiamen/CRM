@@ -19,10 +19,18 @@
 # публикуются (порт 5432 на хосте занят чужим контейнером).
 name: crm
 
+# Ротация журналов (FR-1239, NFR-884): json-file, 10 МБ × 5 на службу.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: crm
@@ -41,6 +49,7 @@ services:
   valkey:
     image: valkey/valkey:8-alpine
     restart: unless-stopped
+    logging: *default-logging
     command: ["valkey-server", "--appendonly", "yes"]
     volumes:
       - valkey-data:/data
@@ -57,8 +66,9 @@ services:
       dockerfile: deploy/Dockerfile
       target: app
       network: host   # сборка ходит на PyPI с хоста: у bridge при VPN MTU мал
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       DATABASE_MIGRATE_URL: ""   # владелец схемы портала не нужен: миграции — служба migrate
@@ -76,6 +86,7 @@ services:
     volumes:
       - media:/app/media
       - protected:/app/protected
+      - backup-status:/backup-status:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -93,8 +104,9 @@ services:
   # Тяжёлые адреса списков (выгрузка, загрузка, образец) — в своих процессах: счётная работа не задерживает
   # другие запросы (решение 63, T-6311). Всё как у web, кроме числа процессов; nginx направляет сюда только их.
   web-heavy:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     # Квота процессора: всплеск выгрузок не отнимает его у обычных страниц (решение 65);
     # на боевом сервере значение подбирается переменной WEB_HEAVY_CPUS.
     cpus: ${WEB_HEAVY_CPUS:-0.5}
@@ -118,6 +130,7 @@ services:
     volumes:
       - media:/app/media
       - protected:/app/protected
+      - backup-status:/backup-status:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -136,8 +149,9 @@ services:
   # web ждёт их успеха. Учётные данные владельца схемы есть только здесь и у standtools
   # (профиль dev): иначе взлом портала обходил бы запрет crm_app менять журнал.
   migrate:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: "no"
+    logging: *default-logging
     env_file: .env
     environment:
       RUN_MIGRATIONS: "1"
@@ -151,8 +165,9 @@ services:
   # повторами проверок. Том protected — тот же, что у web: рабочие пишут перекодированные фото.
   # От здоровья clamav рабочие не зависят: недоступная проверка повторяется заданием.
   worker:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       DATABASE_MIGRATE_URL: ""
@@ -172,8 +187,9 @@ services:
 
   # Письма и ночное обслуживание: очереди mail и maintenance, в таком порядке.
   worker-mail:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       DATABASE_MIGRATE_URL: ""
@@ -191,8 +207,9 @@ services:
 
   # Приём писем в ящик заявок: очередь inbox, чтобы медленный ящик не задерживал остальное.
   worker-inbox:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       DATABASE_MIGRATE_URL: ""
@@ -211,8 +228,9 @@ services:
   # Уведомления (срез 004): очередь notify — отправка по каналам и обход каждые 30 секунд. Две копии: зависшая
   # отправка одной не держит остальные. Тома protected нет: файлов рабочий процесс уведомлений не касается.
   worker-notify:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       DATABASE_MIGRATE_URL: ""
@@ -228,8 +246,9 @@ services:
   # Опрос ботов Telegram и MAX: ровно одна копия (второй опрашивающий получил бы от Telegram ответ 409).
   # Порты наружу не открываются: боты опрашиваются, события на портал не приходят.
   notify-poller:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       DATABASE_MIGRATE_URL: ""
@@ -239,6 +258,13 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
+    healthcheck:
+      # Ключ пишет сам поллер на каждом шаге (TTL 180 с); задание cron его не трогает (FR-1228).
+      test: ["CMD-SHELL", "python -c \"import os, redis; r = redis.Redis.from_url(os.environ['VALKEY_URL']); raise SystemExit(0 if r.get('crm:heartbeat:notify_poller') else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5m
 
   # Резервные копии: crond в образе postgres:17-alpine запускает по crontab (01:30 по Москве)
   # скрипт backup.sh: дамп базы под владельцем схемы, архивы томов protected и media (только
@@ -248,6 +274,7 @@ services:
   backup:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *default-logging
     environment:
       DATABASE_MIGRATE_URL: "${DATABASE_MIGRATE_URL}"
       TZ: Europe/Moscow
@@ -256,11 +283,20 @@ services:
     volumes:
       - ./backup:/backup:ro
       - backups:/backups
+      - backup-status:/backup-status
       - protected:/data/protected:ro
       - media:/data/media:ro
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      # Маркер ночной копии не старше 26 часов (FR-1230, FR-1236). Свежая установка
+      # даёт запас: первая копия появится только на следующую ночь.
+      test: ["CMD-SHELL", "test -f /backup-status/last-backup.json && find /backup-status/last-backup.json -mmin -1560 | grep -q ."]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 27h
 
   # Антивирус ClamAV (clamd, порт 3310 только внутри сети compose, наружу не публикуется).
   # Образ с базами сигнатур; том clamav-db хранит базы (Docker заполняет его из образа,
@@ -273,6 +309,7 @@ services:
   clamav:
     image: clamav/clamav:1.4.6
     restart: unless-stopped
+    logging: *default-logging
     environment:
       CLAMD_CONF_AlertEncryptedArchive: "yes"
     volumes:
@@ -287,8 +324,9 @@ services:
 
   # Ночные задания: rq cron кладёт их в очередь, исполняет worker.
   scheduler:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       DATABASE_MIGRATE_URL: ""
@@ -298,13 +336,21 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
+    healthcheck:
+      # Ключ crm:heartbeat:scheduler пишет platform_heartbeat раз в минуту (FR-1228).
+      test: ["CMD-SHELL", "python -c \"import os, redis; r = redis.Redis.from_url(os.environ['VALKEY_URL']); raise SystemExit(0 if r.get('crm:heartbeat:scheduler') else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 3m
 
   nginx:
     build:
       <<: *portal-build
       target: nginx
-    image: crm-portal-nginx:local
+    image: crm-portal-nginx:${IMAGE_TAG:-local}
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "127.0.0.1:8031:${NGINX_PORT:-8443}"   # единственный наружный порт портала
     environment:
@@ -333,9 +379,10 @@ services:
 
   # Только стенд разработки: команды управления с E2E_STAND=1 (e2e_reset_stand).
   standtools:
-    image: crm-portal:local
+    image: crm-portal:${IMAGE_TAG:-local}
     profiles: ["dev"]
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       E2E_STAND: "1"
@@ -350,6 +397,7 @@ services:
     image: axllent/mailpit:v1.31.3
     profiles: ["dev"]
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "127.0.0.1:8025:8025"   # ящик и API
       - "127.0.0.1:1025:1025"   # SMTP
@@ -369,6 +417,7 @@ services:
     image: dovecot/dovecot:2.4.5@sha256:43c14def08a57f25107593cbcf64a0a6fbae84a7b9de7aa038513c9b21e91914
     profiles: ["dev", "test"]
     restart: unless-stopped
+    logging: *default-logging
     environment:
       USER_PASSWORD: "{PLAIN}${IMAP_PASSWORD:-}"
     volumes:
@@ -384,6 +433,7 @@ services:
     image: python:3.12-slim-bookworm
     profiles: ["dev", "test"]
     restart: unless-stopped
+    logging: *default-logging
     command: ["python", "-u", "/srv/server.py"]
     volumes:
       - ./fakebots:/srv:ro
@@ -458,3 +508,4 @@ volumes:
   media:
   protected:
   backups:
+  backup-status:
