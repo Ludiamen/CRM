@@ -1,3 +1,4 @@
+{% load servicedesk_ui %}
 <section class="ticket-board-column" id="board-column-{{ column.key }}" data-column="{{ column.key }}">
   <header class="ticket-board-column-head">
     <span class="ticket-board-title">{{ column.title }}</span>
@@ -10,7 +11,7 @@
       <a class="ticket-board-card-title" href="/tickets/{{ ticket.number }}/">#{{ ticket.number }} {{ ticket.subject }}</a>
       <div class="ticket-board-card-meta">
         <span>{{ ticket.requester_name|default:ticket.requester_email }}</span>
-        <span>{{ ticket.priority.name }}</span>
+        <span class="sd-priority sd-priority-{{ ticket.priority.order|priority_tone }}">{{ ticket.priority.name }}</span>
         <span>{% if ticket.assignee_id %}{{ ticket.assignee.full_name }}{% else %}Без ответственного{% endif %}</span>
         <span>{% if ticket.sla_solution_due %}до {{ ticket.sla_solution_due|date:"d.m.Y H:i" }}{% else %}Без срока{% endif %}</span>
       </div>

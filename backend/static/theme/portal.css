@@ -251,6 +251,13 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .page-head .page-title { margin-bottom: 0; }
 .filter-bar { border: 1px solid var(--portal-border); }
+/* одна поверхность на карточку, панель, диалог и колонку; фон переопределяется на месте */
+.portal-surface { background: var(--portal-surface-bg, var(--portal-card)); border: 1px solid var(--portal-border); border-radius: var(--portal-radius); }
+.sd-priority { display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid transparent; border-radius: var(--portal-radius-pill); font-size: var(--portal-text-xs); font-weight: 600; white-space: nowrap; }
+.sd-priority-neutral { background: var(--portal-sunken); border-color: var(--portal-border); color: var(--portal-ink-2); }
+.sd-priority-info { background: var(--portal-info-bg); border-color: var(--portal-info-line); color: var(--portal-info); }
+.sd-priority-warn { background: var(--portal-warn-bg); border-color: var(--portal-warn-line); color: var(--portal-warn); }
+.sd-priority-danger { background: var(--portal-danger-bg); border-color: var(--portal-danger-line); color: var(--portal-danger); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; margin: 0 0 0.75rem; }
 .chip { display: inline-block; padding: 0.25rem 0.8rem; border-radius: 1rem; background: var(--portal-sunken); color: var(--portal-primary); text-decoration: none; font-size: 0.875rem; }
 .chip:hover { background: var(--portal-border); }

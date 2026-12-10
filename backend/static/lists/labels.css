@@ -17,15 +17,20 @@
   align-items: center;
   gap: 2mm;
   overflow: hidden;
-  border: 1px dashed #bbb;
+  border: 1px dashed var(--portal-border);
   break-inside: avoid;
 }
 
 .lists-label-qr { width: 26mm; height: 26mm; flex: none; }
-.lists-label-text { min-width: 0; font-size: 9pt; line-height: 1.2; overflow-wrap: anywhere; }
-.lists-label-list { color: #555; font-size: 7pt; }
+.lists-label-text { min-width: 0; font-size: var(--portal-text-md); line-height: 1.2; overflow-wrap: anywhere; }
+.lists-label-list { color: var(--portal-ink-2); font-size: var(--portal-text-sm); }
 .lists-label-title { font-weight: 600; }
-.lists-label-value { font-size: 8pt; }
+.lists-label-value { font-size: var(--portal-text-base); }
+@media print {
+  .lists-label-text { font-size: 9pt; }
+  .lists-label-list { font-size: 7pt; }
+  .lists-label-value { font-size: 8pt; }
+}
 
 /* На экране лист не шире окна (360 px): сетка прокручивается внутри себя. */
 @media screen {

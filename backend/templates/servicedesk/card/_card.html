@@ -1,3 +1,4 @@
+{% load servicedesk_ui %}
 {% comment %}Карточка заявки: поля и действия (`data-card-fields`), затем лента (`data-card-feed`). Одна разметка для слайдера и страницы.{% endcomment %}
 <div class="ticket-card" data-ticket-card data-number="{{ ticket.number }}" data-kind="{{ ticket.kind }}" data-layout="{{ card_layout }}">
   {% if alert %}<div class="alert alert-danger" role="alert" data-code="{{ alert.code }}">{{ alert.text }}</div>{% endif %}
@@ -8,7 +9,7 @@
       <div class="card-field" data-field="status"><span class="card-field-label" data-field-label>Статус</span> <span class="card-field-value">{{ ticket.status.name }}</span></div>
       <div class="card-field" data-field="queue"><span class="card-field-label" data-field-label>Очередь</span> <span class="card-field-value">{{ ticket.queue.name }}</span></div>
       <div class="card-field" data-empty="{% if ticket.category %}false{% else %}true{% endif %}" data-field="category"><span class="card-field-label" data-field-label>Категория</span> <span class="card-field-value">{% if ticket.category %}{{ ticket.category.name }}{% else %}не заполнено{% endif %}</span></div>
-      <div class="card-field" data-field="priority"><span class="card-field-label" data-field-label>Критичность</span> <span class="card-field-value">{{ ticket.priority.name }}</span></div>
+      <div class="card-field" data-field="priority"><span class="card-field-label" data-field-label>Критичность</span> <span class="card-field-value"><span class="sd-priority sd-priority-{{ ticket.priority.order|priority_tone }}">{{ ticket.priority.name }}</span></span></div>
       <div class="card-field" data-empty="{% if ticket.complexity %}false{% else %}true{% endif %}" data-field="complexity"><span class="card-field-label" data-field-label>Сложность</span> <span class="card-field-value">{% if ticket.complexity %}{{ ticket.complexity.name }}{% else %}не заполнено{% endif %}</span></div>
       <div class="card-field" data-empty="{% if ticket.client_unit %}false{% else %}true{% endif %}" data-field="client-unit"><span class="card-field-label" data-field-label>Подразделение заявителя</span> <span class="card-field-value">{% if ticket.client_unit %}{{ ticket.client_unit.name }}{% else %}не заполнено{% endif %}</span></div>
       <div class="card-field" data-field="source"><span class="card-field-label" data-field-label>Источник</span> <span class="card-field-value">{{ ticket.source.name }}</span></div>

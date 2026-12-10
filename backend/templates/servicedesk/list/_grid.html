@@ -1,3 +1,4 @@
+{% load servicedesk_ui %}
 <div id="tickets-grid" class="tickets-grid" data-tickets-grid data-narrow="cards">
   {% if hint_short %}<p class="small text-muted mb-2" data-hint="short">введите хотя бы 2 буквы</p>{% endif %}
   <div class="table-wrap">
@@ -29,7 +30,7 @@
           <td data-cell="client-unit" data-label="Подразделение">{% if ticket.client_unit %}{{ ticket.client_unit.name }}{% else %}—{% endif %}</td>
           <td data-cell="category" data-label="Категория">{% if ticket.category %}{{ ticket.category.name }}{% else %}—{% endif %}</td>
           <td data-cell="queue" data-label="Очередь">{{ ticket.queue.name }}</td>
-          <td data-cell="priority" data-label="Критичность">{{ ticket.priority.name }}</td>
+          <td data-cell="priority" data-label="Критичность"><span class="sd-priority sd-priority-{{ ticket.priority.order|priority_tone }}">{{ ticket.priority.name }}</span></td>
           <td data-cell="status" data-label="Статус">{{ ticket.status.name }}</td>
           <td data-cell="assignee" data-label="Ответственный">{% if ticket.assignee %}{{ ticket.assignee.full_name }}{% if row.assignee_dismissed %} <span data-dismissed-badge>(уволен)</span>{% endif %}{% elif ticket.kind == "closed" and row.closed_by %}Закрыл: {{ row.closed_by }}{% if row.closed_by_dismissed %} <span data-dismissed-badge>(уволен)</span>{% endif %}{% else %}не назначен{% endif %}</td>
           <td data-cell="created" data-label="Создана"><time data-at="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|date:'d.m.Y H:i' }}</time></td>
