@@ -194,6 +194,7 @@ def test_release_uses_image_tag_and_health_gate():
     text = release_script("release.sh")
     assert "IMAGE_TAG" in text
     assert "/health/" in text
+    assert "grep -qx ok" in text and "curl -ksfL" in text, "health-gate проверяет тело ответа, а не только код"
     assert "exit 1" in text, "отказ health-gate должен быть виден"
 
 

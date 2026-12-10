@@ -154,3 +154,11 @@ def test_org_public_interface_is_services_package():
     others = [p for app in ("integrations",) for p in (support.BACKEND_DIR / "apps" / app).rglob("*.py")]
     offenders = [str(p) for p in others if re.search(r"apps\.org\.models|from\s+apps\.org\s+import\s+models", p.read_text(encoding="utf-8"))]
     assert offenders == [], "другие приложения не импортируют модели org"
+
+
+def test_org_registers_working_day_point():
+    """FR-1236: `org` регистрирует рабочий день для проверки вывоза."""
+    from apps.core import extensions
+
+    funcs = extensions.registered("working_day")
+    assert funcs and callable(funcs[0])

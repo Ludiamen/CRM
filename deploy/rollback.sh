@@ -23,7 +23,7 @@ record() {
 gate() {
     try=0
     while [ "$try" -lt 30 ]; do
-        if curl -ksf --max-time 3 "$HEALTH_URL" > /dev/null 2>&1; then
+        if curl -ksfL --max-time 3 "$HEALTH_URL" 2>/dev/null | grep -qx ok; then
             return 0
         fi
         try=$((try + 1))
