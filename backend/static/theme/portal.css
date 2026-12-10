@@ -198,7 +198,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .menu-icons-only .menu-item, .menu-icons-only .menu-toggle { justify-content: center; padding-left: 0; padding-right: 0; }
 .menu-icons-only .menu-toggle .menu-icon svg { transform: scaleX(-1); }
 
-.app-main { grid-area: main; padding: 1.25rem; min-width: 0; }
+.app-main { grid-area: main; padding: var(--portal-space-6); min-width: 0; }
 .page-title { font-size: 1.5rem; margin-bottom: 1rem; }
 
 /* --- публичные страницы (вход, восстановление, активация) --- */
@@ -244,7 +244,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
   .menu-toggle { display: none; }
   .top-label { display: none; }
   .app-top-bar .top-link { padding: 0.35rem 0.45rem; }
-  .app-main { padding: 0.9rem; }
+  .app-main { padding: var(--portal-space-4); }
 }
 
 /* --- разделы администратора: сетки, фильтры, формы (T-244…T-249) --- */
@@ -257,7 +257,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .portal-surface { background: var(--portal-surface-bg, var(--portal-card)); border: 1px solid var(--portal-border); border-radius: var(--portal-radius); }
 .board-column { flex: 0 0 18rem; background: var(--portal-sunken); border: 1px solid var(--portal-border); border-radius: var(--portal-radius); padding: var(--portal-space-2); }
 .board-card { background: var(--portal-card); border: 1px solid var(--portal-border); border-radius: var(--portal-radius-sm); padding: var(--portal-space-2); }
-.sd-priority { display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid transparent; border-radius: var(--portal-radius-pill); font-size: var(--portal-text-xs); font-weight: 600; white-space: nowrap; }
+.sd-priority { display: inline-block; align-self: flex-start; padding: 0.05rem 0.5rem; border: 1px solid transparent; border-radius: var(--portal-radius-pill); font-size: var(--portal-text-xs); font-weight: 600; white-space: nowrap; }
 .sd-priority-neutral { background: var(--portal-sunken); border-color: var(--portal-border); color: var(--portal-ink-2); }
 .sd-priority-info { background: var(--portal-info-bg); border-color: var(--portal-info-line); color: var(--portal-info); }
 .sd-priority-warn { background: var(--portal-warn-bg); border-color: var(--portal-warn-line); color: var(--portal-warn); }
