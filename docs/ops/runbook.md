@@ -43,12 +43,12 @@ Break-glass (если потерян второй фактор или досту
 
 ### Ежедневно (утро)
 
-1. `docker compose ps` — все службы `running`, здоровые — `healthy`;
-   `migrate` завершён.
+1. `docker compose ps -a` — все службы `running`, здоровые — `healthy`;
+   `migrate` — `exited (0)`.
 2. `curl -fsS https://<адрес>/health/` → `ok`.
 3. Zabbix: нет открытых аварий по порталу.
 4. Свежесть копии: в томе `backups` есть файлы за прошедшую ночь
-   (`docker compose run --rm --no-deps backup ls -lh /backups`).
+   (`docker compose run --rm --no-deps backup "ls -lh /backups"`).
 5. Свободное место: `df -h` — не меньше 20 % на разделе с томами Docker.
 
 ### Еженедельно
@@ -100,7 +100,7 @@ Break-glass (если потерян второй фактор или досту
 
 1. `docker compose logs --tail 100 backup`.
 2. Проверить место в томе `backups` и доступность `DATABASE_MIGRATE_URL`.
-3. Запустить вручную: `docker compose run --rm --no-deps backup sh /backup/backup.sh`.
+3. Запустить вручную: `docker compose run --rm --no-deps backup "sh /backup/backup.sh"`.
 4. Если ошибка в вывозе — локальные копии остаются; повторить вывоз после
    восстановления сетевого каталога.
 
