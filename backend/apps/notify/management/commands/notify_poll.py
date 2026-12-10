@@ -11,6 +11,7 @@ import threading
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections, connection
 
+from apps.core.services import health
 from apps.notify.services import bots
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,7 @@ def run_loop(channel: str, stop: threading.Event) -> None:
     started = False
     while not stop.is_set():
         try:
+            health.touch_heartbeat("notify_poller")
             if not bots.active(channel):
                 started = False
                 pause = bots.PAUSE_IDLE

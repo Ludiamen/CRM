@@ -7,6 +7,7 @@ from .views import (activation, audit, auth, date_picker, favorites, fields, ip_
 urlpatterns = [
     path("", pages.home, name="home"),
     path("health/", pages.health, name="health"),
+    path("health/deep/", pages.health_deep, name="health-deep"),
     re_path(r"^media/(?P<path>.+)$", pages.media, name="media"),
     # вход и восстановление
     path("login/", auth.login_view, name="login"),

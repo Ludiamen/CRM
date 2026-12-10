@@ -230,12 +230,13 @@ def test_compose_has_worker_notify_on_queue_notify_with_two_replicas():
 
 
 def test_compose_notify_services_follow_worker_pattern_env_file_restart_healthy_dependencies_no_profile():
-    """FR-333: обе службы среза (`worker-notify`, `notify-poller`) — как `worker-inbox`: образ `crm-portal:local`,
+    """FR-333: обе службы среза (`worker-notify`, `notify-poller`) — как `worker-inbox`: образ `crm-portal:${IMAGE_TAG:-local}`,
     `env_file: .env`, `restart: unless-stopped`, `DATABASE_MIGRATE_URL: ""`, ожидают `web` и `valkey` в состоянии
     `service_healthy`, без `profiles` и `container_name` (PLAN-004, «Запуск»)."""
     for name in NOTIFY_SERVICES:
         service = block(name)
-        assert re.search(r"^    image:\s*crm-portal:local\s*$", service, re.M), f"{name}: образ crm-portal:local"
+        assert re.search(r"^    image:\s*" + re.escape("crm-portal:${IMAGE_TAG:-local}") + r"\s*$", service, re.M), (
+            f"{name}: образ crm-portal:${{IMAGE_TAG:-local}}")
         assert re.search(r"^    env_file:\s*\.env\s*$", service, re.M), f"{name}: env_file: .env"
         assert re.search(r"^    restart:\s*unless-stopped\s*$", service, re.M), f"{name}: restart: unless-stopped"
         environment = environment_of(service)
@@ -318,7 +319,7 @@ def test_cron_notify_tick_interval_30_queue_notify_timeout_120():
     """FR-333: `config/cron.py` регистрирует `notify_tick` (функция `apps.notify.tasks.notify_tick`): очередь `notify`,
     `interval=30` без строки `cron`, `job_timeout=120`; всего в файле двадцать семь вызовов `register` (§ 1.3, § 12.3; `purge_trash` среза 005 — семнадцатый, `lists_reminders` среза 006 — восемнадцатый, два задания среза 007 — девятнадцатый и двадцатый, `messenger_retention` среза 008 — двадцать первый, три задания среза 009 — двадцать второй…двадцать четвёртый, три задания среза 010 — двадцать пятый…двадцать седьмой)."""
     registrations = cron_registrations()
-    assert len(registrations) == 47, (
+    assert len(registrations) == 48, (
         f"вызовов register {len(registrations)}, ожидается 47 (прежние 44, два задания ботов среза 032 и очистка Zabbix)")
     assert "lists_reminders" in cron_by_name(), "нет задания lists_reminders среза 006"
     item = cron_by_name().get("notify_tick")

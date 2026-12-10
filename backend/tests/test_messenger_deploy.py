@@ -337,7 +337,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
     прежних записей, одна мессенджера и три задач среза 009 — те же имена и минуты (CONTRACT-008, 1.2, 1.4;
     CONTRACT-009, 1.2)."""
     entries = cron_registrations()
-    assert len(entries) == 47, (
+    assert len(entries) == 48, (
         f"вызовов register {len(entries)}, ожидается 47 (прежние 44, два задания ботов среза 032 и очистка Zabbix)")
     function, queue, interval, cron, timeout = messenger.JOBS_008["messenger_retention"]
     item = cron_by_name().get("messenger_retention")

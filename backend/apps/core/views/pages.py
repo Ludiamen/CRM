@@ -5,12 +5,13 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import connections
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.views import defaults as django_defaults
 from django.views.decorators.http import require_GET
 from django.views.static import serve
 
 from apps.core import extensions
+from apps.core.services import health as health_checks
 
 from .common import render_page
 
@@ -38,6 +39,17 @@ def home(request):
 def health(request):
     """Открытая проверка здоровья: короткий ответ без версий и названий служб (NFR-23 из TGT-NFR)."""
     response = HttpResponse("ok", content_type="text/plain; charset=utf-8")
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+def health_deep(request):
+    """Глубокая проверка здоровья (срез 037): только адресам из HEALTH_ALLOWED_IPS."""
+    if not health_checks.is_allowed(getattr(request, "client_ip", "")):
+        raise Http404
+    ok, payload = health_checks.deep_report()
+    response = JsonResponse(payload, status=200 if ok else 503)
     response["Cache-Control"] = "no-store"
     return response
 

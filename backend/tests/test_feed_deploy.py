@@ -245,7 +245,7 @@ def test_cron_module_has_twenty_seven_register_calls():
     """FR-618, FR-638: в `config/cron.py` тридцать два вызовов `register` (восемнадцать прежних, `feed_reminders`,
     `feed_retention`, `messenger_retention` среза 008, три задания среза 009, три среза 010 и два среза 011)."""
     entries = cron_registrations()
-    assert len(entries) == 47, (
+    assert len(entries) == 48, (
         f"вызовов register {len(entries)}, ожидается 47 (прежние 44, два задания ботов среза 032 и очистка Zabbix)")
     assert {"feed_reminders", "feed_retention"} <= {item["name"] for item in entries}
 

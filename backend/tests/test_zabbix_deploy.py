@@ -62,9 +62,9 @@ def test_admin_menu_has_37_items_with_zabbix_settings_order_69():
 
 
 def test_cron_has_47_registers_and_zabbix_retention():
-    """FR-1211, FR-1212: cron 46 → 47; `zabbix_retention` — `maintenance`, `30 4 * * *`, 600 с."""
+    """FR-1211, FR-1212: cron 47 → 48; `zabbix_retention` — `maintenance`, `30 4 * * *`, 600 с; срез 037 добавил `platform_heartbeat`."""
     calls = cron_calls()
-    assert len(calls) == 47, f"вызовов register {len(calls)}"
+    assert len(calls) == 48, f"вызовов register {len(calls)}"
     found = [node for node in calls if cron_options(node).get("name") == "zabbix_retention"]
     assert len(found) == 1, "нет ровно одной записи zabbix_retention"
     node = found[0]

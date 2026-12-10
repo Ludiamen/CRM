@@ -185,3 +185,23 @@ def purge_search_stats() -> int:
     from apps.core.services import search_stats
 
     return search_stats.purge(PortalSettings.objects.get().search_stats_days)
+
+
+def heartbeat_connection():
+    """Соединение Valkey для heartbeat (отдельная функция — тесты подменяют её)."""
+    import django_rq
+
+    return django_rq.get_connection()
+
+
+def platform_heartbeat() -> None:
+    """Отметка живущего планировщика (срез 037, FR-1228).
+
+    Пишет только ключ `scheduler`: ключ `notify_poller` пишет сам поллер, иначе
+    зависший поллер выглядел бы живым.
+    """
+    from django.utils import timezone
+
+    from apps.core.services import health
+
+    heartbeat_connection().set(health.SCHEDULER_KEY, timezone.now().isoformat(), ex=health.HEARTBEAT_TTL)
