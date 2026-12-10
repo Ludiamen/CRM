@@ -82,7 +82,7 @@ services:
       gunicorn config.asgi:application --bind 0.0.0.0:8000
       --worker-class uvicorn_worker.UvicornWorker
       --workers ${WEB_WORKERS:-4} --timeout 60 --graceful-timeout 30
-      --keep-alive 30 --error-logfile - --no-control-socket
+      --keep-alive 30 --error-logfile - --log-level warning --no-control-socket
     volumes:
       - media:/app/media
       - protected:/app/protected
@@ -126,7 +126,7 @@ services:
       gunicorn config.asgi:application --bind 0.0.0.0:8000
       --worker-class uvicorn_worker.UvicornWorker
       --workers ${WEB_HEAVY_WORKERS:-4} --timeout 60 --graceful-timeout 30
-      --keep-alive 30 --error-logfile - --no-control-socket
+      --keep-alive 30 --error-logfile - --log-level warning --no-control-socket
     volumes:
       - media:/app/media
       - protected:/app/protected

@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 TAG=${IMAGE_TAG:-$(git -C .. rev-parse --short HEAD 2>/dev/null || echo local)}
 export IMAGE_TAG="$TAG"
-HEALTH_URL=${NGINX_HEALTH_URL:-https://127.0.0.1:8443/health/}
+HEALTH_URL=${NGINX_HEALTH_URL:-http://127.0.0.1:8031/health/}
 JOURNAL="../docs/ops/releases.md"
 
 record() {

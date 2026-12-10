@@ -12,7 +12,7 @@ if [ -z "$TAG" ]; then
     exit 2
 fi
 export IMAGE_TAG="$TAG"
-HEALTH_URL=${NGINX_HEALTH_URL:-https://127.0.0.1:8443/health/}
+HEALTH_URL=${NGINX_HEALTH_URL:-http://127.0.0.1:8031/health/}
 JOURNAL="../docs/ops/releases.md"
 
 record() {
