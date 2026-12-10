@@ -277,6 +277,20 @@ def test_no_path_prefix_stylesheets():
     assert not bad, f"стили по request.path: {bad}"
 
 
+def test_page_css_block_is_top_level():
+    """FR-1222: блок стилей страницы объявлен вне content, иначе <link> рендерится дважды."""
+    bad = []
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        text = read(path)
+        block = text.find("{% block page_css %}")
+        if block == -1:
+            continue
+        content = text.find("{% block content %}")
+        if content != -1 and block > content:
+            bad.append(str(path.relative_to(BACKEND)))
+    assert not bad, f"page_css внутри content: {bad}"
+
+
 def test_no_duplicate_component_selectors():
     """FR-1221: у общих компонентов одно определение."""
     css = theme()

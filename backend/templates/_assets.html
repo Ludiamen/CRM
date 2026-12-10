@@ -1,14 +1,14 @@
 {% load static %}<link rel="icon" href="{% if portal.logo_url %}{{ portal.logo_url }}{% else %}{% static 'theme/logo-default.svg' %}{% endif %}">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.8.min.css' %}">
 <link rel="stylesheet" href="{% static 'theme/portal.css' %}">
-{% with ns=request.resolver_match.namespace view=request.resolver_match.view_name %}
+{% with ns=request.resolver_match.namespace view=request.resolver_match.view_name route=request.resolver_match.route %}
 {% if ns == "messenger" %}<link rel="stylesheet" href="{% static 'messenger/messenger.css' %}">{% endif %}
 {% if ns == "disk" or ns == "documents" %}<link rel="stylesheet" href="{% static 'disk/disk.css' %}">{% endif %}
 {% if ns == "tasks" %}<link rel="stylesheet" href="{% static 'tasks/tasks.css' %}">{% endif %}
 {% if ns == "groups" %}<link rel="stylesheet" href="{% static 'groups/groups.css' %}">{% endif %}
 {% if ns == "approvals" %}<link rel="stylesheet" href="{% static 'approvals/approvals.css' %}">{% endif %}
-{% if view == "absences" %}<link rel="stylesheet" href="{% static 'org/absences.css' %}">{% endif %}
-{% if view == "reports" %}<link rel="stylesheet" href="{% static 'org/reports.css' %}">{% endif %}
+{% if route|slice:":9" == "absences/" or view == "absence-settings" %}<link rel="stylesheet" href="{% static 'org/absences.css' %}">{% endif %}
+{% if route|slice:":8" == "reports/" or view == "report-settings" %}<link rel="stylesheet" href="{% static 'org/reports.css' %}">{% endif %}
 {% if view == "structure-schema" %}<link rel="stylesheet" href="{% static 'org/schema.css' %}">{% endif %}
 {% if ns == "calendar" %}<link rel="stylesheet" href="{% static 'calendar/calendar.css' %}">{% endif %}
 {% if ns == "instructions" %}<link rel="stylesheet" href="{% static 'instructions/instructions.css' %}">{% endif %}

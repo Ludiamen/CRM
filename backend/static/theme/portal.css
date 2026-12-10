@@ -209,7 +209,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .public-card { border: 1px solid var(--portal-border); }
 .public-footer { text-align: center; margin-top: 0.75rem; }
 .wizard-steps { display: flex; gap: 0.35rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: 0.8125rem; color: var(--portal-muted); flex-wrap: wrap; }
-.wizard-steps li { padding: 0.15rem 0.55rem; border-radius: 1rem; background: var(--portal-sunken); }
+.wizard-steps li { padding: 0.15rem 0.55rem; border-radius: var(--portal-radius-pill); background: var(--portal-sunken); }
 .wizard-steps li[aria-current="step"] { background: var(--portal-primary); color: #fff; font-weight: 600; }
 .totp-secret { color: var(--portal-text); display: block; word-break: break-all; font-size: 1rem; letter-spacing: 0.08em; padding: 0.5rem 0.75rem; background: var(--portal-sunken); border-radius: var(--portal-radius-sm); }
 .totp-qr { display: block; max-width: 100%; height: auto; margin: 0 auto; image-rendering: pixelated; }
@@ -229,7 +229,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .slider-header h2 { font-size: 1.25rem; margin: 0; }
 .slider-close { font-size: 1.5rem; line-height: 1; text-decoration: none; color: var(--portal-muted); padding: 0 0.4rem; }
 .slider-body { padding: 1.1rem; min-width: 0; }
-.slider-section { border: 1px solid var(--portal-border); border-radius: 0.6rem; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }
+.slider-section { border: 1px solid var(--portal-border); border-radius: var(--portal-radius-lg); padding: 0.9rem 1rem; margin-bottom: 0.85rem; }
 .slider-section h3 { font-size: 1rem; margin-bottom: 0.4rem; }
 .table-wrap { overflow-x: auto; }
 
@@ -263,7 +263,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .sd-priority-warn { background: var(--portal-warn-bg); border-color: var(--portal-warn-line); color: var(--portal-warn); }
 .sd-priority-danger { background: var(--portal-danger-bg); border-color: var(--portal-danger-line); color: var(--portal-danger); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; margin: 0 0 0.75rem; }
-.chip { display: inline-block; padding: 0.25rem 0.8rem; border-radius: 1rem; background: var(--portal-sunken); color: var(--portal-primary); text-decoration: none; font-size: 0.875rem; }
+.chip { display: inline-block; padding: 0.25rem 0.8rem; border-radius: var(--portal-radius-pill); background: var(--portal-sunken); color: var(--portal-primary); text-decoration: none; font-size: 0.875rem; }
 .chip:hover { background: var(--portal-border); }
 .chip.active { background: var(--portal-primary); color: #fff; }
 .results-bar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 1rem; }
@@ -334,7 +334,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .dialog-title { font-size: 1.25rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 .dialog-consequences { padding-left: 1.2rem; margin: 0 0 1rem; }
 .dialog-consequences li { margin-bottom: 0.35rem; }
-@media (max-width: 767.98px) { .dialog-backdrop { align-items: flex-end; padding: 0; } .dialog-panel { width: 100%; border-radius: 0.6rem 0.6rem 0 0; } }
+@media (max-width: 767.98px) { .dialog-backdrop { align-items: flex-end; padding: 0; } .dialog-panel { width: 100%; border-radius: var(--portal-radius-lg) var(--portal-radius-lg) 0 0; } }
 
 /* --- участники, отметки и роли узла в карточке (T-2232) --- */
 .member-row .member-text { flex: 1 1 auto; }
@@ -392,7 +392,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .cal-year-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
 .cal-year-form .form-select { width: auto; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; list-style: none; padding: 0; margin: 0 0 1rem; }
-.cal-swatch { display: inline-block; min-width: 1.6rem; text-align: center; border-radius: 0.25rem; padding: 0 0.3rem; }
+.cal-swatch { display: inline-block; min-width: 1.6rem; text-align: center; border-radius: var(--portal-radius-sm); padding: 0 0.3rem; }
 .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .cal-month-title { font-size: 1rem; margin: 0 0 0.25rem; }
 .cal-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
@@ -491,7 +491,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .ticket-card .card-field-value { flex: 1 1 10rem; min-width: 0; }
 .ticket-card .card-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .ticket-card .card-field[data-empty="true"] .card-field-value { color: var(--portal-muted); }
-.ticket-card .card-form { border: 1px solid var(--portal-border); border-radius: 0.6rem; padding: 0.6rem 0.75rem; margin-bottom: 0.6rem; }
+.ticket-card .card-form { border: 1px solid var(--portal-border); border-radius: var(--portal-radius-lg); padding: 0.6rem 0.75rem; margin-bottom: 0.6rem; }
 .ticket-card .card-section { margin-top: 0.85rem; }
 .ticket-card .card-section-title { font-size: 1rem; }
 .ticket-card .card-list { padding-left: 1.1rem; margin: 0; }

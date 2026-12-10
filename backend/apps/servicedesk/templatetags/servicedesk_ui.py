@@ -25,7 +25,8 @@ def _orders() -> tuple[int, ...]:
         cached = None
     if cached is not None:
         return tuple(cached)
-    orders = tuple(Priority.objects.order_by("order").values_list("order", flat=True).distinct())
+    orders = tuple(Priority.objects.filter(archived=False).order_by("order")
+                   .values_list("order", flat=True).distinct())
     try:
         cache.set(CACHE_KEY, orders, CACHE_SECONDS)
     except DatabaseError:
