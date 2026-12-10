@@ -85,3 +85,78 @@ def test_settings_parse_health_and_backup_paths(settings):
     assert isinstance(settings.HEALTH_ALLOWED_IPS, list)
     assert settings.HEALTH_ALLOWED_IPS == [] or all(isinstance(item, str) for item in settings.HEALTH_ALLOWED_IPS)
     assert str(settings.BACKUP_STATUS_DIR).endswith("backup-status")
+
+# --- Этап 3: копии (T-37008…T-37010, FR-1230…FR-1237) ---------------------------------
+
+
+def backup_script(name: str) -> str:
+    return deploy_text("backup/" + name)
+
+
+def test_backup_writes_checksums_and_marker():
+    """FR-1230, FR-1231: sha256, атомарный маркер в backup-status."""
+    text = backup_script("backup.sh")
+    assert "sha256sum" in text
+    assert "last-backup.json" in text and "/backup-status" in text
+    assert "mktemp" in text and "mv " in text, "маркер пишется атомарно"
+    for name in ("crm-", "protected-", "media-"):
+        assert name in text, f"нет артефакта {name}"
+
+
+def test_backup_keeps_14_days():
+    """FR-1230: локальное хранение 14 дней не меняется."""
+    assert "-mtime +14" in backup_script("backup.sh")
+
+
+def test_verify_script_checks_dump_and_archives():
+    """FR-1235: еженедельная проверка дампа и архивов, результат в маркере."""
+    text = backup_script("verify.sh")
+    assert "pg_restore --list" in text
+    assert "tar -tzf" in text
+    assert "last-verify.json" in text and "/backup-status" in text
+
+
+def test_crontab_has_weekly_verify():
+    """FR-1235: проверка раз в неделю, воскресенье 03:00 MSK."""
+    text = deploy_text("backup/crontab")
+    assert "0 3 * * 0" in text and "verify.sh" in text
+    assert "30 1 * * *" in text and "backup.sh" in text, "ночная копия 01:30 не сломана"
+
+
+def test_export_requires_age_key():
+    """FR-1233: без ключа age вывоз не выполняется."""
+    text = export_script()
+    assert "BACKUP_AGE_KEY_FILE" in text
+    assert "age -R" in text or "age --recipients-file" in text
+    assert "exit 1" in text
+
+
+def test_export_retention_90_days_and_keeps_latest():
+    """FR-1234: 90 дней; последняя успешная копия не удаляется."""
+    text = export_script()
+    assert "-mtime +90" in text
+    assert "NEWEST_DATE" in text, "самая свежая копия защищена от ротации"
+
+
+def test_backup_service_builds_custom_image():
+    """FR-1233: образ backup с age, служба собирается из deploy/backup."""
+    block = compose_services()["backup"]
+    assert "build:" in block and "backup" in block
+    dockerfile = deploy_text("backup/Dockerfile")
+    assert "postgres:17-alpine" in dockerfile and "age" in dockerfile
+
+
+def export_script() -> str:
+    return backup_script("export.sh")
+
+
+def test_shell_scripts_are_valid():
+    """Синтаксис скриптов копий проверяется интерпретатором."""
+    import subprocess
+
+    from tests.support import repo_file
+
+    for name in ("backup.sh", "verify.sh", "export.sh"):
+        result = subprocess.run(["sh", "-n", str(repo_file("deploy", "backup", name))],
+                                capture_output=True, text=True)
+        assert result.returncode == 0, f"{name}: {result.stderr}"

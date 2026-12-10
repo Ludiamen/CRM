@@ -272,7 +272,10 @@ services:
   # поэтому расписание ставится командой crontab, а не копированием в /etc/crontabs.
   # Из файла окружения берётся только адрес DATABASE_MIGRATE_URL (env_file не подключается).
   backup:
-    image: postgres:17-alpine
+    build:
+      context: ./backup
+      network: host   # apk add age ходит в сеть с хоста (VPN/MTU)
+    image: crm-backup:${IMAGE_TAG:-local}
     restart: unless-stopped
     logging: *default-logging
     environment:
