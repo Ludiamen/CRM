@@ -92,8 +92,10 @@ def _check_queues() -> bool:
 
 
 def _check_workers() -> bool:
+    """Живой рабочий процесс есть у каждой очереди: смерть службы видна (FR-1228)."""
     connection = queue_connection()
     now = dt.datetime.now(dt.timezone.utc)
+    live_queues = set()
     for worker in rq.Worker.all(connection=connection):
         heartbeat = worker.last_heartbeat
         if heartbeat is None:
@@ -101,8 +103,8 @@ def _check_workers() -> bool:
         if heartbeat.tzinfo is None:
             heartbeat = heartbeat.replace(tzinfo=dt.timezone.utc)
         if now - heartbeat <= WORKER_FRESH:
-            return True
-    return False
+            live_queues.update(worker.queue_names())
+    return set(settings.RQ_QUEUES) <= live_queues
 
 
 def _key_fresh(key: str) -> bool:
@@ -187,8 +189,12 @@ def _check_export() -> bool:
         return False
     now = _now()
     today = now.date()
-    if _is_working_day(today) and now.time() >= EXPORT_DEADLINE:
-        required = today
+    if day == today:
+        # Вывоз за сегодня уже сделан: календарь не нужен
+        return True
+    if _is_working_day(today):
+        # До 10:00 достаточно вывоза за предыдущий рабочий день
+        required = today if now.time() >= EXPORT_DEADLINE else _last_working_day(today - dt.timedelta(days=1))
     else:
         required = _last_working_day(today)
     return day >= required

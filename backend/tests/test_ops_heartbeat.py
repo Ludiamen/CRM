@@ -47,3 +47,27 @@ def test_notify_poll_updates_own_heartbeat(monkeypatch):
     monkeypatch.setattr(notify_poll.bots, "PAUSE_IDLE", 0)
     notify_poll.run_loop("telegram", Stop())
     assert written and written[0] == "notify_poller"
+
+def test_notify_poll_survives_heartbeat_failure(monkeypatch):
+    """FR-1228: отказ Valkey при heartbeat не убивает опрос ботов."""
+    def boom(name):
+        raise RuntimeError("valkey down")
+
+    monkeypatch.setattr(health, "touch_heartbeat", boom)
+
+    class Stop:
+        def __init__(self):
+            self.calls = 0
+
+        def is_set(self):
+            self.calls += 1
+            return self.calls > 1
+
+        def wait(self, pause):
+            return None
+
+    called = []
+    monkeypatch.setattr(notify_poll.bots, "active", lambda channel: called.append(channel) or False)
+    monkeypatch.setattr(notify_poll.bots, "PAUSE_IDLE", 0)
+    notify_poll.run_loop("telegram", Stop())
+    assert called == ["telegram"]

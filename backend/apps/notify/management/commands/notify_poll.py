@@ -26,6 +26,9 @@ def run_loop(channel: str, stop: threading.Event) -> None:
     while not stop.is_set():
         try:
             health.touch_heartbeat("notify_poller")
+        except Exception as error:  # noqa: BLE001 — отказ Valkey не должен останавливать опрос
+            logger.warning("Heartbeat поллера не записан: %s", type(error).__name__)
+        try:
             if not bots.active(channel):
                 started = False
                 pause = bots.PAUSE_IDLE

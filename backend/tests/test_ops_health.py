@@ -117,3 +117,44 @@ def test_queue_connection_uses_existing_queue(monkeypatch, settings):
     monkeypatch.setattr(health.django_rq, "get_connection", lambda name: used.setdefault("name", name))
     health.queue_connection()
     assert used["name"] in settings.RQ_QUEUES
+
+
+def test_export_before_10_on_working_day_uses_previous_day(markers, monkeypatch):
+    """FR-1236: в рабочий день до 10:00 достаточно вывоза за прошлый рабочий день."""
+    monday = dt.datetime(2026, 12, 14, 9, 0)
+    marker(markers, "last-export.json", dt.date(2026, 12, 11))
+    monkeypatch.setattr(health, "_now", lambda: monday)
+    monkeypatch.setattr(health, "_is_working_day", lambda day: day.weekday() < 5)
+    assert health._check_export() is True
+
+
+class FakeWorker:
+    def __init__(self, queues, heartbeat):
+        self._queues = queues
+        self.last_heartbeat = heartbeat
+
+    def queue_names(self):
+        return self._queues
+
+
+def test_workers_require_each_queue(monkeypatch, settings):
+    """FR-1228: смерть службы одной очереди видна, а не маскируется живым воркером."""
+    moment = dt.datetime.now(dt.timezone.utc)
+    workers = [FakeWorker(["mail", "maintenance"], moment),
+               FakeWorker(["files"], moment),
+               FakeWorker(["notify"], moment)]
+    monkeypatch.setattr(health.rq.Worker, "all", staticmethod(lambda connection=None: workers))
+    monkeypatch.setattr(health, "queue_connection", lambda: object())
+    assert health._check_workers() is False, "очередь inbox без живого воркера"
+    workers.append(FakeWorker(["inbox"], moment))
+    assert health._check_workers() is True
+
+
+def test_view_returns_503_when_check_fails(settings, client, monkeypatch):
+    """FR-1225: отказ проверки даёт 503 на самом адресе."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    all_checks(monkeypatch)
+    monkeypatch.setattr(health, "_check_db", lambda: False)
+    response = client.get("/health/deep/", REMOTE_ADDR="10.1.2.3")
+    assert response.status_code == 503
+    assert response.json()["checks"]["db"] is False
