@@ -2,6 +2,7 @@
 {% load portal %}
 {% block title %}{{ record.title }} — {{ lst.name }}{% endblock %}
 {% block content %}
+{% include "lists/_assets.html" %}
 <div data-lists-page="record" class="lists-page">
   <article data-lists-record data-record-number="{{ record.number }}" class="lists-record">{# корень карточки (11.5): название, действия и значения #}
   <div class="page-head">

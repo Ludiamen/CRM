@@ -1,6 +1,7 @@
 {% extends layout %}
 {% block title %}{{ lst.name }}{% endblock %}
 {% block content %}
+{% include "lists/_assets.html" %}
 <div data-lists-page="grid" class="lists-page" data-list-id="{{ lst.pk }}">
   <div class="page-head">
     <h1 class="page-title">{{ lst.name }}</h1>

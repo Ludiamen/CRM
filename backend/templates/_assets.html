@@ -14,8 +14,6 @@
 {% if ns == "instructions" %}<link rel="stylesheet" href="{% static 'instructions/instructions.css' %}">{% endif %}
 {% if ns == "polls" %}<link rel="stylesheet" href="{% static 'polls/polls.css' %}">{% endif %}
 {% if view|slice:":7" == "collab-" %}<link rel="stylesheet" href="{% static 'collab/collab.css' %}">{% endif %}
-{% if ns == "lists" %}<link rel="stylesheet" href="{% static 'lists/lists.css' %}">{% endif %}
-{% if ns == "feed" or view == "home" %}<link rel="stylesheet" href="{% static 'feed/feed.css' %}">{% endif %}
 {% if view|slice:":3" == "sd-" %}<link rel="stylesheet" href="{% static 'servicedesk/lists.css' %}">{% endif %}
 <script src="{% static 'js/shell-init.js' %}"></script>
 <script src="{% static 'js/shell.js' %}" defer></script>
@@ -28,7 +26,6 @@
 {% if "messenger" in request.path %}<script src="{% static 'messenger/messenger.js' %}" defer></script>{% endif %}
 {% if "/tasks/" in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'tasks/tasks.js' %}" defer></script>{% endif %}
-{% if ns == "lists" %}<script src="{% static 'lists/lists.js' %}" defer></script>{% endif %}
 {% if '/me/menu/' in request.path %}<script src="{% static 'vendor/Sortable-1.15.6.min.js' %}" defer></script>
 <script src="{% static 'js/menu-settings.js' %}" defer></script>{% endif %}
 {% if '/instructions/' in request.path %}<script src="{% static 'instructions/instructions.js' %}" defer></script>{% endif %}

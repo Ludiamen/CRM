@@ -1,6 +1,7 @@
 {% extends layout %}
 {% block title %}{% if mode == "edit" %}{{ record.title }} — правка{% else %}Новая запись — {{ lst.name }}{% endif %}{% endblock %}
 {% block content %}
+{% include "lists/_assets.html" %}
 <div data-lists-page="{{ mode }}" class="lists-page">
   <div class="page-head">
     <h1 class="page-title">{% if mode == "edit" %}Изменить запись{% else %}Добавить запись{% endif %}</h1>

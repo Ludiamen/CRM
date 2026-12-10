@@ -1,6 +1,7 @@
 {% extends layout %}
 {% block title %}{{ lst.name }} — настройка{% endblock %}
 {% block content %}
+{% include "lists/_assets.html" %}
 <div data-lists-page="settings" class="lists-page">
   {% include "lists/_settings_head.html" %}
   {% if alert %}{% include "lists/_alert.html" %}{% endif %}

@@ -1,6 +1,7 @@
 {% extends layout %}
 {% block title %}{% if field %}{{ field.name }}{% else %}Новое поле{% endif %} — {{ lst.name }}{% endblock %}
 {% block content %}
+{% include "lists/_assets.html" %}
 <div data-lists-page="field" class="lists-page">
   {% include "lists/_settings_head.html" %}
   <h2 class="h5">{% if field %}Поле «{{ field.name }}»{% else %}Новое поле{% endif %}</h2>
