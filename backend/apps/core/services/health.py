@@ -88,9 +88,10 @@ def _check_valkey() -> bool:
 
 
 def _check_queues() -> bool:
-    """Очереди доступны: обращение к каждой очереди идёт в Valkey."""
+    """Очереди доступны: обращение к каждой идёт в Valkey с теми же таймаутами."""
+    connection = queue_connection()
     for name in settings.RQ_QUEUES:
-        django_rq.get_queue(name).count
+        rq.Queue(name, connection=connection).count
     return True
 
 
@@ -213,9 +214,10 @@ def _check_verify() -> bool:
 
 
 def _queue_metrics() -> dict:
+    connection = queue_connection()
     depths, failed = {}, 0
     for name in settings.RQ_QUEUES:
-        queue = django_rq.get_queue(name)
+        queue = rq.Queue(name, connection=connection)
         depths[name] = queue.count
         failed += queue.failed_job_registry.count
     return {"queues": depths, "failed_jobs": failed}

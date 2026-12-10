@@ -169,3 +169,9 @@ def test_verify_marker_is_visible_to_monitoring(markers, monkeypatch):
     assert health._check_verify() is True
     marker(markers, "last-verify.json", dt.date(2026, 12, 1))
     assert health._check_verify() is False
+
+
+def test_empty_allowlist_view_is_404(settings, client):
+    """FR-1226: пустой список выключает адрес."""
+    settings.HEALTH_ALLOWED_IPS = []
+    assert client.get("/health/deep/", REMOTE_ADDR="10.1.2.3").status_code == 404

@@ -114,6 +114,7 @@ def test_verify_script_checks_dump_and_archives():
     assert "pg_restore --list" in text
     assert "tar -tzf" in text
     assert "last-verify.json" in text and "/backup-status" in text
+    assert '"ok":%s' in text and "false" in text, "провал проверки тоже пишется в маркер"
 
 
 def test_crontab_has_weekly_verify():
@@ -169,4 +170,57 @@ def test_shell_scripts_are_valid():
     for name in ("backup.sh", "verify.sh", "export.sh"):
         result = subprocess.run(["sh", "-n", str(repo_file("deploy", "backup", name))],
                                 capture_output=True, text=True)
+        assert result.returncode == 0, f"{name}: {result.stderr}"
+
+
+# --- Этап 5: выпуск и откат (T-37015, FR-1240…FR-1242) ---------------------------------
+
+
+def release_script(name: str) -> str:
+    return deploy_text(name)
+
+
+def test_release_runs_migrate_before_services():
+    """FR-1240: миграции до пересоздания служб, health-gate, журнал выкладок."""
+    text = release_script("release.sh")
+    assert "migrate" in text
+    assert text.index("migrate") < text.index("up -d"), "миграции до запуска служб"
+    assert "restart nginx" in text
+    assert "releases.md" in text
+
+
+def test_release_uses_image_tag_and_health_gate():
+    """FR-1240: тег версии и проверка /health/ после выпуска."""
+    text = release_script("release.sh")
+    assert "IMAGE_TAG" in text
+    assert "/health/" in text
+    assert "exit 1" in text, "отказ health-gate должен быть виден"
+
+
+def test_rollback_uses_given_tag_and_records():
+    """FR-1241, FR-1242: откат на переданный тег без миграций, с записью."""
+    text = release_script("rollback.sh")
+    assert "IMAGE_TAG" in text and "releases.md" in text
+    assert "restart nginx" in text
+    assert "migrate" not in text, "миграции назад не откатываются"
+    assert "exit" in text
+
+
+def test_ops_journals_exist():
+    """FR-1242: журналы выкладок и эксплуатации ведутся и дополняются."""
+    from tests.support import repo_file
+
+    for name in ("releases.md", "incidents.md"):
+        text = repo_file("docs", "ops", name).read_text(encoding="utf-8")
+        assert "дополняется" in text.lower(), f"{name}: правило «только дополняется»"
+
+
+def test_release_scripts_are_valid():
+    """Синтаксис скриптов выпуска проверяется интерпретатором."""
+    import subprocess
+
+    from tests.support import repo_file
+
+    for name in ("release.sh", "rollback.sh"):
+        result = subprocess.run(["sh", "-n", str(repo_file("deploy", name))], capture_output=True, text=True)
         assert result.returncode == 0, f"{name}: {result.stderr}"

@@ -489,6 +489,7 @@ services:
       - ../backend:/app/backend
       - ../deploy:/app/deploy:ro   # тесты каркаса и развёртывания (T-100, T-118) читают deploy/
       - ../tools:/app/tools:ro     # проверки vendor/секретов (T-9211, T-9303)
+      - ../docs:/app/docs:ro       # журналы эксплуатации среза 037 (FR-1242)
       - ./run-tests.sh:/run-tests.sh:ro
       - test-venv:/opt/venv
     entrypoint: ["sh", "/run-tests.sh"]
