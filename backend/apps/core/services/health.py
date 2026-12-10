@@ -56,9 +56,14 @@ def is_allowed(ip: str) -> bool:
     return any(address in network for network in networks)
 
 
+def queue_connection():
+    """Соединение Valkey по первой очереди RQ (у django_rq нет ключа `default`)."""
+    return django_rq.get_connection(next(iter(settings.RQ_QUEUES)))
+
+
 def touch_heartbeat(name: str) -> None:
     """Записать ключ heartbeat с TTL; имя — `scheduler` или `notify_poller`."""
-    django_rq.get_connection().set(
+    queue_connection().set(
         f"crm:heartbeat:{name}", timezone.now().isoformat(), ex=HEARTBEAT_TTL
     )
 
@@ -76,7 +81,7 @@ def _check_db() -> bool:
 
 
 def _check_valkey() -> bool:
-    return bool(django_rq.get_connection().ping())
+    return bool(queue_connection().ping())
 
 
 def _check_queues() -> bool:
@@ -87,7 +92,7 @@ def _check_queues() -> bool:
 
 
 def _check_workers() -> bool:
-    connection = django_rq.get_connection()
+    connection = queue_connection()
     now = dt.datetime.now(dt.timezone.utc)
     for worker in rq.Worker.all(connection=connection):
         heartbeat = worker.last_heartbeat
@@ -101,7 +106,7 @@ def _check_workers() -> bool:
 
 
 def _key_fresh(key: str) -> bool:
-    return bool(django_rq.get_connection().get(key))
+    return bool(queue_connection().get(key))
 
 
 def _check_scheduler() -> bool:

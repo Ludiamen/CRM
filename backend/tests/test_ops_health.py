@@ -110,3 +110,10 @@ def test_export_required_after_10_on_working_day(markers, monkeypatch):
     monkeypatch.setattr(health, "_now", lambda: monday)
     monkeypatch.setattr(health, "_is_working_day", lambda day: day.weekday() < 5)
     assert health._check_export() is False
+
+def test_queue_connection_uses_existing_queue(monkeypatch, settings):
+    """Регресс: у django_rq нет ключа `default`; соединение берётся по реальной очереди."""
+    used = {}
+    monkeypatch.setattr(health.django_rq, "get_connection", lambda name: used.setdefault("name", name))
+    health.queue_connection()
+    assert used["name"] in settings.RQ_QUEUES

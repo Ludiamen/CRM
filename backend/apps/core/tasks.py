@@ -189,9 +189,9 @@ def purge_search_stats() -> int:
 
 def heartbeat_connection():
     """Соединение Valkey для heartbeat (отдельная функция — тесты подменяют её)."""
-    import django_rq
+    from apps.core.services import health
 
-    return django_rq.get_connection()
+    return health.queue_connection()
 
 
 def platform_heartbeat() -> None:
