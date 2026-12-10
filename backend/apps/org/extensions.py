@@ -15,6 +15,13 @@ def menu_items() -> list[dict]:
     ]
 
 
+def working_day(day) -> bool:
+    """Рабочий ли день по календарю (точка ядра `working_day`, срез 037)."""
+    from apps.org.services import calendar
+
+    return calendar.day_kind(day) == "work"
+
+
 def register_all() -> None:
     """Регистрирует функции `org` в девяти точках среза 002 и в `search_providers` (вызывается из `OrgConfig.ready()`).
 
@@ -38,3 +45,4 @@ def register_all() -> None:
     extensions.register("day_marks", calendar.month_marks)
     extensions.register("stand_reset", stand.stand_reset)
     extensions.register("search_providers", search_provider.search_providers)
+    extensions.register("working_day", working_day)

@@ -522,11 +522,11 @@ def test_points_are_19_and_unit_form_parts_last():
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts",
             "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards")
-    assert len(extensions.POINTS) == len(POINTS_19) + len(auto) + 3
-    assert extensions.POINTS[-1] == "group_delete_guards" and extensions.POINTS[-4] == "task_source_brief" and extensions.POINTS.index("unit_form_parts") == 18
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day")
+    assert len(extensions.POINTS) == len(POINTS_19) + len(auto) + 4
+    assert extensions.POINTS[-1] == "working_day" and extensions.POINTS[-2] == "group_delete_guards" and extensions.POINTS[-5] == "task_source_brief" and extensions.POINTS.index("unit_form_parts") == 18
     assert tuple(extensions.POINTS[:18]) == POINTS_18, "прежние точки изменили порядок"
-    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards"))
+    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day"))
     assert dataclasses.is_dataclass(extensions.UnitFormPart)
     assert [field.name for field in dataclasses.fields(extensions.UnitFormPart)] == ["key", "order", "render", "on_saved"]
     sample = extensions.UnitFormPart(key="проба", order=5, render=lambda request, unit: "",

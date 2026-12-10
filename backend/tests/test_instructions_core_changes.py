@@ -140,8 +140,8 @@ def test_points_stay_19_and_instructions_register_expected_points():
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts",
             "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards") and len(extensions.POINTS) == len(POINTS_19) + len(auto) + 3
-    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards"))
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day") and len(extensions.POINTS) == len(POINTS_19) + len(auto) + 4
+    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day"))
     for point, (module, name) in REGISTRATIONS.items():
         own = _own(point)
         assert [(func.__module__, func.__name__) for func in own] == [(module, name)], point

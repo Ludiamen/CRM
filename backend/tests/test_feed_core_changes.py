@@ -90,10 +90,10 @@ def test_points_end_with_home_body_as_eighteenth_point():
     from apps.core import extensions
     from tests.support_messenger import POINTS_008
 
-    assert len(extensions.POINTS) == 34
+    assert len(extensions.POINTS) == 35
     assert tuple(extensions.POINTS[23:27]) == ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients")
-    assert tuple(extensions.POINTS[-5:-3]) == ("task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS[-3:]) == ("favorite_targets", "custom_field_entities", "group_delete_guards")
+    assert tuple(extensions.POINTS[-6:-4]) == ("task_source_seed", "task_source_brief")
+    assert tuple(extensions.POINTS[-4:]) == ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day")
     assert tuple(extensions.POINTS[18:23]) == POINTS_008
     assert set(extensions._registry) == set(extensions.POINTS)
 

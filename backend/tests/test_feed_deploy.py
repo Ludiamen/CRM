@@ -59,7 +59,8 @@ PREVIOUS_PACKAGES = (
     "markdown-it-py", "mdurl", "nh3")
 
 NGINX_PROTECTED = ["/protected/attachments/", "/protected/inbound/", "/protected/"]
-COMPOSE_VOLUMES = ["postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups"]
+COMPOSE_VOLUMES = ["postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups",
+                   "backup-status"]
 
 
 # --- помощники чтения файлов (свои: общие файлы тестов не правятся) -------------------------------------------------
@@ -261,7 +262,7 @@ def test_previous_eighteen_cron_entries_keep_names_and_minutes():
             assert item["interval"] == expected and item["cron"] is None, f"{name}: интервал {item['interval']}"
         else:
             assert item["cron"] == expected and item["interval"] is None, f"{name}: cron {item['cron']!r}"
-    assert len(entries) - len(PREVIOUS_CRON) == 29, (
+    assert len(entries) - len(PREVIOUS_CRON) == 30, (
         "кроме прежних: две записи ленты, две мессенджера (срок хранения и напоминания), два ботов среза 032, "
         "три задач, три поручений, две сроков заявок и очистка Zabbix среза 034")
 

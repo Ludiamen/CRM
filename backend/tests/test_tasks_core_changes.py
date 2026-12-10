@@ -239,7 +239,7 @@ def test_cron_has_27_registers_and_three_guarded_tasks_jobs():
                 aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
              and isinstance(node.func, ast.Name) and node.func.id == "register"]
-    assert len(calls) == 47, (f"вызовов register {len(calls)}, ожидается 47 "
+    assert len(calls) == 48, (f"вызовов register {len(calls)}, ожидается 47 "
                               "(срез 032 добавил два задания ботов, срез 034 — очистку Zabbix)")
     found = {}
     for node in calls:
@@ -269,8 +269,9 @@ def test_points_stay_19_and_tasks_registers_seven_points_with_stand_reset_last()
 
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards") and len(extensions.POINTS) == len(POINTS_19) + len(auto) + 3
-    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards"))
+    tail = ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day")
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + tail and len(extensions.POINTS) == len(POINTS_19) + len(auto) + len(tail)
+    assert set(extensions._registry) == set(POINTS_19 + auto + tail)
     for point, module, name in REGISTRATIONS:
         own = _own(point)
         assert [(func.__module__, func.__name__) for func in own] == [(module, name)], f"точка {point}: {own}"

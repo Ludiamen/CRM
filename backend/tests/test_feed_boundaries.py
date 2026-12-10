@@ -269,9 +269,9 @@ def test_points_tuple_has_eighteen_names_and_feed_uses_home_body_last():
         "unit_form_parts", "ticket_task_seed", "ticket_task_brief", "ticket_task_create", "ticket_task_list",
         "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
         "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief",
-        "favorite_targets", "custom_field_entities", "group_delete_guards")
-    assert len(extensions.POINTS) == 34 and extensions.POINTS[18] == "unit_form_parts"
-    assert extensions.POINTS[-1] == "group_delete_guards"
+        "favorite_targets", "custom_field_entities", "group_delete_guards", "working_day")
+    assert len(extensions.POINTS) == 35 and extensions.POINTS[18] == "unit_form_parts"
+    assert extensions.POINTS[-1] == "working_day" and extensions.POINTS[-2] == "group_delete_guards"
     assert set(extensions._registry) == set(extensions.POINTS)
     own = _own("home_body")
     assert [(f.__module__, f.__name__) for f in own] == [("apps.feed.views.home", "body")]

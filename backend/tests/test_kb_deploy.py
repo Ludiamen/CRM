@@ -450,7 +450,8 @@ def test_article_files_live_in_protected_volume_and_backup_script_is_unchanged(p
     volumes = re.search(r"^volumes:\s*\n((?:  \S.*\n)+)", compose, re.M)
     assert volumes
     assert re.findall(r"^  ([A-Za-z0-9_-]+):", volumes.group(1), re.M) == [
-        "postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups"]
+        "postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups",
+        "backup-status"]
     for name in (("backup", "backup.sh"), ("RESTORE.md",)):
         text = deploy_text(*name)
         assert not re.search(r"(?i)\b(knowledge|kb)\b", text), f"{'/'.join(name)}: упоминание базы знаний"

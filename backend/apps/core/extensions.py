@@ -23,7 +23,7 @@ POINTS = ("menu_items", "role_sources", "role_usage", "audit_labels", "staff_dir
           "ticket_task_seed", "ticket_task_brief", "ticket_task_create", "ticket_task_list",
           "automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
           "approval_subjects", "task_card_parts", "task_source_seed", "task_source_brief",
-          "favorite_targets", "custom_field_entities", "group_delete_guards")
+          "favorite_targets", "custom_field_entities", "group_delete_guards", "working_day")
 
 _registry: dict[str, list] = {point: [] for point in POINTS}
 

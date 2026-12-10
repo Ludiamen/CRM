@@ -98,6 +98,6 @@ def test_unchanged_exact_numbers_cron_points_notifications_and_file_purposes():
     from apps.notify.services import kinds as notify_kinds
 
     assert cron_register_count() == 48
-    assert len(extensions.POINTS) == 34
+    assert len(extensions.POINTS) == 35
     assert len(notify_kinds.catalog()) == 66
     assert len(tuple(StoredFile.Purpose.values)) == 11

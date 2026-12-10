@@ -362,9 +362,9 @@ def test_points_has_seventeen_names():
     auto = ("automation_subjects", "automation_triggers", "automation_actions", "automation_recipients",
             "approval_subjects", "task_card_parts",
             "task_source_seed", "task_source_brief")
-    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards")
-    assert len(extensions.POINTS) == len(POINTS_19) + len(auto) + 3
-    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards"))
+    assert tuple(extensions.POINTS) == POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day")
+    assert len(extensions.POINTS) == len(POINTS_19) + len(auto) + 4
+    assert set(extensions._registry) == set(POINTS_19 + auto + ("favorite_targets", "custom_field_entities", "group_delete_guards", "working_day"))
 
 
 def test_points_new_names_search_providers_and_ticket_card_parts_are_last_two():

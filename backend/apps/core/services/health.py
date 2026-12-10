@@ -155,9 +155,12 @@ def _marker_moment(marker: dict) -> dt.datetime | None:
 
 
 def _is_working_day(day: dt.date) -> bool:
-    from apps.org.services import calendar
+    """Рабочий день из точки расширения `working_day`; без неё — по дням недели."""
+    from apps.core import extensions
 
-    return calendar.day_kind(day) == "work"
+    for func in extensions.registered("working_day"):
+        return bool(func(day))
+    return day.weekday() < 5
 
 
 def _last_working_day(day: dt.date) -> dt.date:

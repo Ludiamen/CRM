@@ -72,7 +72,8 @@ PRIOR_PACKAGES = (
     "markdown-it-py", "mdurl", "nh3")
 
 # тома и службы `docker-compose.yml` на момент среза 007: срез не добавляет ни одного (план, «Запуск»)
-COMPOSE_VOLUMES = ["postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups"]
+COMPOSE_VOLUMES = ["postgres-data", "valkey-data", "clamav-db", "test-venv", "media", "protected", "backups",
+                   "backup-status"]
 COMPOSE_SERVICES = ("postgres", "valkey", "web", "web-heavy", "migrate", "worker", "worker-mail", "worker-inbox",
                     "worker-notify", "notify-poller", "backup", "clamav", "scheduler", "nginx", "standtools",
                     "mailpit", "dovecot", "fakebots", "test")
@@ -369,7 +370,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
         else:
             assert row["cron"] == expected and row["interval"] is None, f"{name}: cron {row['cron']!r}"
         assert not row["guarded"], f"прежняя запись {name} оказалась под проверкой apps.messenger"
-    assert len(entries) - len(PREVIOUS_CRON) == 27, (
+    assert len(entries) - len(PREVIOUS_CRON) == 28, (
         "кроме прежних: две записи мессенджера (срок хранения и напоминания), два задания ботов среза 032, "
         "три задач среза 009, три поручений среза 010, две сроков заявок и очистка Zabbix среза 034")
 
@@ -478,7 +479,7 @@ def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61()
     from apps.core.models.files import StoredFile
     from apps.notify.services import kinds as notify_kinds
 
-    assert len(extensions.POINTS) == 34, f"точек расширения {len(extensions.POINTS)}"
+    assert len(extensions.POINTS) == 35, f"точек расширения {len(extensions.POINTS)}"
     assert tuple(extensions.POINTS[18:23]) == messenger.POINTS_008
     assert set(extensions._registry) == set(extensions.POINTS)
     purposes = tuple(StoredFile.Purpose.values)

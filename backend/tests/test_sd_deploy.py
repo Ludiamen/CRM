@@ -316,7 +316,8 @@ def test_backup_service_on_postgres_alpine_with_crond_and_moscow_tz():
     """NFR-210: `backup` на `postgres:17-alpine`, `entrypoint` и `command` запускают `crond -f`, `TZ: Europe/Moscow`;
     `deploy/backup/crontab` — строка `30 1 * * *` с вызовом `/backup/backup.sh`."""
     service = block("backup")
-    assert re.search(r"^    image:\s*postgres:17-alpine\s*$", service, re.M)
+    assert re.search(r"^    build:", service, re.M), "служба backup собирается из deploy/backup"
+    assert "postgres:17-alpine" in deploy_text("backup", "Dockerfile")
     assert re.search(r"^    entrypoint:", service, re.M) and re.search(r"^    command:", service, re.M)
     assert re.search(r"\bcrond\b.*-f", command_of(service)), f"command: {command_of(service)!r}"
     entry = re.search(r"^    entrypoint:(.*(?:\n      .*)*)", service, re.M).group(1)
@@ -421,8 +422,8 @@ def test_cron_has_eight_new_jobs_with_expected_queues_and_poll_mailbox_every_min
         assert registered[name]["interval"] == interval, f"{name}: interval={registered[name]['interval']!r}"
         assert registered[name]["cron"] == cron, f"{name}: cron={registered[name]['cron']!r}"
         assert registered[name]["job_timeout"] == timeout, f"{name}: job_timeout={registered[name]['job_timeout']!r}"
-    assert len(cron_registrations()) == 47, (
-        "прежние 44 и два задания ботов среза 032")
+    assert len(cron_registrations()) == 48, (
+        "прежние 44, два задания ботов среза 032, очистка Zabbix и platform_heartbeat среза 037")
     source = (BACKEND_DIR / "config" / "cron.py").read_text(encoding="utf-8")
     assert re.search(r"from apps\.servicedesk\.tasks import", source)
     scheduler = block("scheduler")
