@@ -20,11 +20,11 @@ id: TASKS-036
 
 ## Этап 1. Подготовка и падающие тесты
 
-- [ ] T-36001 [code] Снимки «до» восьми страниц (вход, Главная, список
+- [x] T-36001 [code] Снимки «до» восьми страниц (вход, Главная, список
   заявок, карточка заявки, канбан, задачи, база знаний, оргструктура) на
   1440 и 360 px; замеры CONTRAST и списка литералов в
   `crm-work/slice036/before/` — (NFR-877, NFR-878).
-- [ ] T-36002 [code] `backend/tests/test_theme.py`: каркас из четырнадцати
+- [x] T-36002 [code] `backend/tests/test_theme.py`: каркас из четырнадцати
   проверок плана — `test_tokens_are_declared`, `test_text_pairs_meet_aa`,
   `test_menu_badge_contrast`, `test_bootstrap_variables_remapped`,
   `test_bootstrap_secondary_button_uses_tokens`,
@@ -38,12 +38,12 @@ id: TASKS-036
   тринадцать из четырнадцати сейчас падают; `test_shadow_budget` — сторожевой,
   зелёный и до, и после (фильтров и тяжёлых теней сегодня нет) —
   (FR-1213, FR-1214, FR-1219, FR-1220, FR-1222, NFR-875, NFR-878, NFR-880).
-- [ ] T-36003 [review] Независимое ревью этапа 1 —
+- [x] T-36003 [review] Независимое ревью этапа 1 —
   `docs/reviews/CODE-036-stage1.md`.
 
 ## Этап 2. Шаг 1 — токены, без правки шаблонов
 
-- [ ] T-36004 [code] `backend/static/theme/portal.css:5-30`: слой токенов
+- [x] T-36004 [code] `backend/static/theme/portal.css:5-30`: слой токенов
   из плана (нейтрали, бренд, четыре семантические тройки, радиусы, тени,
   `z-index`) и перекраска переменных Bootstrap: `--bs-card-bg`,
   `--bs-border-color-translucent`, `--bs-secondary-color`,
@@ -55,19 +55,19 @@ id: TASKS-036
   (FR-1213, FR-1214, NFR-879); `test_tokens_are_declared`,
   `test_text_pairs_meet_aa`, `test_bootstrap_variables_remapped`,
   `test_bootstrap_secondary_button_uses_tokens`.
-- [ ] T-36005 [code] Перевести правила файла на токены по таблице «было →
+- [x] T-36005 [code] Перевести правила файла на токены по таблице «было →
   стало»: `.btn-primary`, `.btn-outline-primary`, фокус полей, `.chip`,
   `.wizard-steps`, `.totp-secret`, `.invite-link`, `.grid-table thead th`,
   `.empty-state` (два определения — одно), `.person-photo` и
   `.person-initials`, `.card-tab`, `.cal-*`, `.kb-diff-*`,
   `.search-row[data-selected]`, датапикер — (FR-1213, FR-1215, FR-1218).
-- [ ] T-36006 [code] Меню и счётчик: активный пункт — подложка
+- [x] T-36006 [code] Меню и счётчик: активный пункт — подложка
   `rgba(255,255,255,.10)` и `inset`-полоска `--portal-accent`;
   `.app-menu .badge.text-bg-primary` — подложка `--portal-accent`, текст
   `--portal-navy-900`, `!important` из-за `.text-bg-primary`; проверка
   «99+» не ломает ширину — (FR-1215, FR-1216); `test_menu_badge_contrast`,
   `test_menu_active_uses_accent_bar`, `test_no_bootstrap_blue`.
-- [ ] T-36007 [code] Тени и `z-index` на токены: слайдер, диалог,
+- [x] T-36007 [code] Тени и `z-index` на токены: слайдер, диалог,
   датапикер, верхняя панель, колокольчик, окно поиска; прежний порядок
   уровней сохраняется — (FR-1220, NFR-880); `test_shadow_budget`.
 - [ ] T-36008 [review] Независимое ревью шага 1 —
@@ -78,10 +78,10 @@ id: TASKS-036
 
 ## Этап 3. Шаг 2 — видимые правки
 
-- [ ] T-36010 [code] Поверхность: `.portal-surface` и белые карточки;
+- [x] T-36010 [code] Поверхность: `.portal-surface` и белые карточки;
   слайдер, колонка канбана, пустое состояние — один класс; печатные
   `7pt`/`8pt` — только в `@media print` — (FR-1217, FR-1219, FR-1221).
-- [ ] T-36011 [code] Плашки критичности: уровни списка и карточки заявки
+- [x] T-36011 [code] Плашки критичности: уровни списка и карточки заявки
   получают класс состояния по настраиваемому уровню; соответствие «уровень →
   класс» — в теге шаблона, не в CSS; цвет не единственный носитель —
   (FR-1218); `backend/templates/servicedesk/list/_grid.html`,
@@ -91,14 +91,14 @@ id: TASKS-036
 
 ## Этап 4. Шаг 3 — компоненты и гигиена
 
-- [ ] T-36013 [code] Один канбан: слить `backend/static/lists/board.css` и
+- [x] T-36013 [code] Один канбан: слить `backend/static/lists/board.css` и
   `backend/static/servicedesk/board.css` в общий блок темы, в фичевых файлах
   оставить отличия; колонка — `--portal-sunken` с рамкой, карточка — белая —
   (FR-1221).
 - [ ] T-36014 [code] Один мобильный переход «таблица → карточка»: общий
   блок `[data-narrow="cards"]`/`[data-label]` вместо восьми копий; страницы
   получают общий атрибут разметки — (FR-1221, NFR-877).
-- [ ] T-36015 [code] Гигиена CSS и CSP: убрать `style=` из
+- [x] T-36015 [code] Гигиена CSS и CSP: убрать `style=` из
   `backend/templates/servicedesk/reports/page.html:3` и
   `backend/templates/disk/settings.html:7`; вторую ссылку на `disk.css` —
   `backend/templates/_assets.html:23`; подключения стилей из `<body>` — в
@@ -114,7 +114,7 @@ id: TASKS-036
 
 ## Этап 5. Шаг 4 — шкалы и экраны
 
-- [ ] T-36017 [code] Типографика и отступы: шесть ступеней вместо россыпи
+- [x] T-36017 [code] Типографика и отступы: шесть ступеней вместо россыпи
   размеров; `.app-main` 24/16 px, карточка 16 px, секции 24 px; размеры вне
   шкалы удалены из экранных стилей — (FR-1219, FR-1220); `test_type_and_space_scales`.
 - [ ] T-36018 [code] Главная: блок «Требует меня» (назначенные заявки и
