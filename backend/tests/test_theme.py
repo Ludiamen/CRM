@@ -12,7 +12,11 @@ TEMPLATES = BACKEND / "templates"
 THEME = STATIC / "theme" / "portal.css"
 ASSETS = TEMPLATES / "_assets.html"
 
-COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)")
+COLOR = re.compile(
+    r"#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)|\bhwb\([^)]*\)|"
+    r"\blab\([^)]*\)|\blch\([^)]*\)|\boklab\([^)]*\)|\boklch\([^)]*\)",
+    re.IGNORECASE,
+)
 PRINT_BLOCK = re.compile(r"@media[^{]*print[^{]*\{", re.IGNORECASE)
 
 TYPE_SCALE = {0.75, 0.8125, 0.875, 1.0, 1.25, 1.5}
@@ -81,7 +85,7 @@ def app_css_files() -> list[Path]:
 
 
 def strip_print(css: str) -> str:
-    """Удаляет блоки @media print (счётчик фигурных скобок)."""
+    """Удаляет блоки @media print, сохраняя число строк (для номеров в ошибках)."""
     out, i = [], 0
     while True:
         match = PRINT_BLOCK.search(css, i)
@@ -96,13 +100,15 @@ def strip_print(css: str) -> str:
             elif css[j] == "}":
                 depth -= 1
             j += 1
+        out.append("\n" * css.count("\n", match.start(), j))
         i = j
 
 
 def root_values(css: str) -> dict[str, str]:
-    block = css.split(":root {", 1)[1].split("}", 1)[0]
+    block = re.search(r":root\s*\{(.*?)\}", css, flags=re.S)
+    assert block, "нет блока :root"
     values = {}
-    for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block):
+    for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block.group(1)):
         values[name.strip()] = value.strip()
     return values
 
@@ -196,7 +202,7 @@ def test_bootstrap_variables_remapped():
 def test_bootstrap_secondary_button_uses_tokens():
     """FR-1214: вариант, который Bootstrap задаёт литералом, перекрашен правилом."""
     css = strip_print(theme())
-    block = re.search(r"\.btn-outline-secondary\s*\{([^}]*)\}", css)
+    block = re.search(r"^\.btn-outline-secondary\s*\{([^}]*)\}", css, flags=re.M)
     assert block, "нет правила .btn-outline-secondary"
     body = block.group(1)
     assert "--bs-btn-color: var(--portal-ink-2)" in body
@@ -207,32 +213,36 @@ def test_bootstrap_secondary_button_uses_tokens():
 
 def test_no_literal_colors_outside_theme():
     """FR-1213, NFR-878: вне theme/ и vendor/ литеральных цветов нет."""
-    allowed = {"transparent", "currentcolor", "inherit", "none"}
     bad = []
     for path in app_css_files():
         if path == THEME:
             continue
         css = strip_print(read(path))
         for match in COLOR.finditer(css):
-            if match.group(0).lower() not in allowed:
-                line = css.count("\n", 0, match.start()) + 1
-                bad.append(f"{path.relative_to(BACKEND)}:{line} {match.group(0)}")
+            line = css.count("\n", 0, match.start()) + 1
+            bad.append(f"{path.relative_to(BACKEND)}:{line} {match.group(0)}")
     assert not bad, "литеральные цвета вне темы: " + "; ".join(bad[:10])
 
 
 def test_no_bootstrap_blue():
     """FR-1215: чужого синего Bootstrap нет."""
-    bad = [str(p.relative_to(BACKEND)) for p in app_css_files() if "#0d6efd" in read(p).lower()]
-    assert not bad, f"#0d6efd остался: {bad}"
+    forbidden = ("#0d6efd", "#0d4fb3")
+    bad = [
+        f"{p.relative_to(BACKEND)}: {value}"
+        for p in app_css_files()
+        for value in forbidden
+        if value in read(p).lower()
+    ]
+    assert not bad, f"чужой синий остался: {bad}"
 
 
 def test_menu_active_uses_accent_bar():
     """FR-1215: активный пункт — полупрозрачная подложка и полоска accent."""
     css = theme()
-    block = re.search(r"\.menu-item\.active\s*\{([^}]*)\}", css)
+    block = re.search(r"^\.menu-item\.active\s*\{([^}]*)\}", css, flags=re.M)
     assert block, "нет правила .menu-item.active"
     body = re.sub(r"\s+", " ", block.group(1))
-    assert "rgba(255, 255, 255, 0.1)" in body or "rgba(255,255,255,.1)" in body
+    assert re.search(r"background: rgba\(255, 255, 255, 0?\.10?\)", body), body
     assert "inset 3px 0 0 var(--portal-accent)" in body
     assert "var(--portal-navy-600)" not in body
 
@@ -272,22 +282,26 @@ def test_no_duplicate_component_selectors():
     css = theme()
     duplicates = []
     for selector in (r"\.empty-state", r"\.person-photo", r"\.top-link", r"\.grid-table thead th"):
-        starts = re.findall(rf"^{selector}\s*\{{", css, flags=re.M)
+        starts = re.findall(rf"^\s*{selector}\s*\{{", css, flags=re.M)
         if len(starts) > 1:
             duplicates.append((selector, len(starts)))
     assert not duplicates, f"повторные определения: {duplicates}"
 
 
 def test_type_and_space_scales():
-    """FR-1219, FR-1220: размеры шрифта — только из шкалы."""
+    """FR-1219, FR-1220: размеры шрифта — только из шкалы, шкала отступов объявлена."""
+    values = root_values(theme())
+    for name in ("--portal-space-1", "--portal-space-2", "--portal-space-3",
+                 "--portal-space-4", "--portal-space-6", "--portal-space-8"):
+        assert name in values, f"нет {name}"
     bad = []
     for path in app_css_files():
         css = strip_print(read(path))
-        for match in re.finditer(r"font-size:\s*([0-9.]+)rem", css):
-            size = float(match.group(1))
-            if size not in TYPE_SCALE:
+        for match in re.finditer(r"font-size:\s*([0-9.]+)(rem|px|em)", css):
+            size, unit = float(match.group(1)), match.group(2)
+            if unit != "rem" or size not in TYPE_SCALE:
                 line = css.count("\n", 0, match.start()) + 1
-                bad.append(f"{path.relative_to(BACKEND)}:{line} {match.group(1)}rem")
+                bad.append(f"{path.relative_to(BACKEND)}:{line} {match.group(1)}{unit}")
     assert not bad, "размеры вне шкалы: " + "; ".join(bad[:10])
 
 
@@ -298,7 +312,8 @@ def test_shadow_budget():
         for prop in ("filter:", "backdrop-filter:", "background-image:"):
             assert prop not in css, f"{path.relative_to(BACKEND)}: {prop}"
         for shadow in re.findall(r"box-shadow:\s*([^;]+);", css):
-            assert shadow.count("rgba") + shadow.count("rgb") <= 2, f"слоёв тени больше двух: {shadow}"
+            layers = len(re.findall(r"rgba?\(", shadow))
+            assert layers <= 2, f"слоёв тени больше двух ({layers}): {shadow}"
             for blur in re.findall(r"([0-9.]+)(rem|px)", shadow):
                 size = float(blur[0]) * (16 if blur[1] == "rem" else 1)
                 assert size <= 48 or "inset" in shadow, f"размытие больше 48 px: {shadow}"
