@@ -1,0 +1,108 @@
+---
+id: TASKS-037
+вид: задачи
+статус: черновик
+версия: 1
+зависит_от: PLAN-037
+основан_на: PLAN-037 sha256:d22db89cf783017c65c09924e89df1c5db301f3a4d5f3186f18124fe3afcb36c
+---
+
+# Задачи среза 037
+
+Этапы идут последовательно; следующий этап не начинается, пока предыдущий не
+закрыт независимым ревью. Внутри этапа сначала падающие тесты (RED), затем
+реализация до зелёного (GREEN). Общие файлы
+`deploy/docker-compose.yml`, `backend/config/settings.py` и
+`backend/config/cron.py` — один автор за раз. Прогоны с общей базой — под
+замком `crm-work/slice037/test.lock`; долгие — `systemd-run --user`. Стенд не
+сбрасывается без решения владельца; ключи и секреты в отчётах — `***`.
+
+## Этап 1 — подготовка окружения
+
+- [ ] T-37001 [code] `deploy/.env.example`: `HEALTH_ALLOWED_IPS`,
+  `BACKUP_EXPORT_DIR`, `BACKUP_AGE_KEY_FILE`, комментарий к `IMAGE_TAG`;
+  `deploy/docker-compose.yml`: якорь `x-logging` у всех служб, образы
+  `crm-portal:${IMAGE_TAG:-local}` и `crm-portal-nginx:${IMAGE_TAG:-local}`,
+  том `backups` в `web`/`web-heavy` только для чтения; `settings.py`:
+  разбор `HEALTH_ALLOWED_IPS` — `backend/tests/test_ops_deploy.py`
+  (`test_env_example_has_health_and_backup_vars`, `test_compose_has_logging_limits_for_every_service`, `test_images_use_image_tag`)
+  — (FR-1224, FR-1239, FR-1240).
+- [ ] T-37002 [code] `backend/tests/test_ops_deploy.py`: каркас проверок
+  конфигурации и скриптов (падают до реализации) — тот же файл —
+  (FR-1226, FR-1230…FR-1242).
+- [ ] T-37003 [review] Независимое ревью этапа 1 —
+  `docs/reviews/CODE-037-stage1.md` — (FR-1224, FR-1239, FR-1240).
+
+## Этап 2 — наблюдение и heartbeat
+
+- [ ] T-37004 [code] `backend/tests/test_ops_health.py`: allowlist
+  (свой/чужой адрес, подделка `X-Forwarded-For` с недоверенного адреса),
+  404 при пустом списке, 200 при норме, 503 при отказе каждой проверки,
+  отсутствие секретов и адресов служб, `no-store` — (RED) —
+  (FR-1224…FR-1227).
+- [ ] T-37005 [code] `backend/apps/core/services/health.py`, `health_deep`
+  в `views/pages.py`, маршрут в `urls.py`: проверки БД, Valkey, очередей,
+  heartbeat, маркеров, JSON, таймауты — `test_ops_health.py` (GREEN) —
+  (FR-1224…FR-1227, FR-1229).
+- [ ] T-37006 [code] `platform_heartbeat` в `apps/core/tasks.py`, cron 47 →
+  48, обновление `crm:heartbeat:notify_poller` в `notify_poll`;
+  `backend/tests/test_ops_heartbeat.py` — (FR-1228).
+- [ ] T-37007 [review] Независимое ревью этапа 2 —
+  `docs/reviews/CODE-037-stage2.md` — (FR-1224…FR-1229).
+
+## Этап 3 — копии
+
+- [ ] T-37008 [code] `deploy/backup/backup.sh`: sha256 и атомарный
+  `last-backup.json`, успех только при трёх файлах — `test_ops_deploy.py`
+  (`test_backup_writes_checksums_and_marker`, `test_backup_keeps_14_days`)
+  — (FR-1230, FR-1231).
+- [ ] T-37009 [code] `deploy/backup/verify.sh` и строка crontab
+  `0 3 * * 0`: `pg_restore --list`, `tar -tzf`, `last-verify.json` —
+  `test_ops_deploy.py` (`test_verify_script_checks_dump_and_archives`,
+  `test_crontab_has_weekly_verify`) — (FR-1235, NFR-882).
+- [ ] T-37010 [code] `deploy/backup/export.sh`, `deploy/backup/Dockerfile`
+  (`postgres:17-alpine` + `age`), сборка службы `backup` в compose:
+  проверка sha256, шифрование, атомарная запись, маркер, ротация 90 дней,
+  отказ без ключа — `test_ops_deploy.py`
+  (`test_export_requires_age_key`, `test_export_retention_90_days`,
+  `test_backup_service_builds_custom_image`) — (FR-1232…FR-1234, FR-1237).
+- [ ] T-37011 [code] Прогон на стенде с временным ключом: ночная копия,
+  `verify.sh`, `export.sh` в `crm-work/slice037/export-check/`; проверить
+  маркеры и расшифровку — `crm-work/slice037/backup-check.log` —
+  (FR-1230…FR-1237).
+- [ ] T-37012 [review] Независимое ревью этапа 3 —
+  `docs/reviews/CODE-037-stage3.md` — (FR-1230…FR-1237).
+
+## Этап 4 — журналы
+
+- [ ] T-37013 [code] `JsonFormatter` в `config/log_format.py` и `LOGGING`,
+  `escape=json` в `deploy/nginx.conf` и `deploy/nginx.prod.conf` с `$uri`
+  и без запрещённых переменных; `backend/tests/test_ops_logs.py` —
+  (FR-1238, FR-1239).
+- [ ] T-37014 [review] Независимое ревью этапа 4 —
+  `docs/reviews/CODE-037-stage4.md` — (FR-1238, FR-1239).
+
+## Этап 5 — выпуск и откат
+
+- [ ] T-37015 [code] `deploy/release.sh`, `deploy/rollback.sh`,
+  `docs/ops/releases.md`, `docs/ops/incidents.md` — `test_ops_deploy.py`
+  (`test_release_runs_migrate_before_services`, `test_release_restarts_nginx_and_records`,
+  `test_rollback_uses_given_tag_and_records`) — (FR-1240…FR-1242).
+- [ ] T-37016 [code] Прогон на стенде двумя тегами: выпуск, отказ
+  health-gate, откат; запись в журнале — `crm-work/slice037/release.log` —
+  (FR-1240…FR-1242, NFR-885).
+- [ ] T-37017 [review] Независимое ревью этапа 5 —
+  `docs/reviews/CODE-037-stage5.md` — (FR-1240…FR-1242).
+
+## Этап 6 — документы и приёмка
+
+- [ ] T-37018 [code] `docs/ops/runbook.md`: команды выпуска/отката,
+  соответствие алертов проверкам, работа с ключом `age`;
+  `deploy/RESTORE.md`: вывезенные копии и восстановление из
+  зашифрованной копии — (FR-1237, FR-1243).
+- [ ] T-37019 [code] Финальная проверка: `sdd.py проверить`, тесты
+  инструментов, полный pytest на PostgreSQL, дымовой Playwright (вход,
+  список заявок, `/health/`), отчёт
+  `specs/037-operations/acceptance.md` — (все FR, NFR-881…NFR-886).
+- [ ] T-37020 [review] Независимое ревью приёмки —
+  `docs/reviews/ACCEPT-037.md` — (SPEC-037).
