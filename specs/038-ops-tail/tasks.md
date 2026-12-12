@@ -83,9 +83,9 @@ id: TASKS-038
 
 ## Этап 4 — приёмка
 
-- [ ] T-38010 [code] Финальная проверка: `sdd.py проверить`, тесты
+- [x] T-38010 [code] Финальная проверка: `sdd.py проверить`, тесты
   инструментов, полный pytest на PostgreSQL под замком, дымовой проход
   `/health/` и `/health/deep/?scope=core`, отчёт
   `specs/038-ops-tail/acceptance.md` — (все FR, NFR-887…888).
-- [ ] T-38011 [review] Независимое ревью приёмки —
+- [x] T-38011 [review] Независимое ревью приёмки —
   `docs/reviews/ACCEPT-038.md` — (SPEC-038).
