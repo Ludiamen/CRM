@@ -21,7 +21,7 @@ def test_env_example_has_health_and_backup_vars():
     for name in ("HEALTH_ALLOWED_IPS", "BACKUP_EXPORT_DIR", "BACKUP_AGE_KEY_FILE"):
         assert name in text, f"в .env.example нет {name}"
     assert "IMAGE_TAG" in deploy_text("docker-compose.yml"), "тег образа не описан"
-    assert "HEALTH_ALLOWED_IPS=127.0.0.1" in text
+    assert "HEALTH_ALLOWED_IPS=127.0.0.1,172.31.77.0/24" in text
     assert "BACKUP_EXPORT_DIR=/mnt/backup/crm" in text
     assert "BACKUP_AGE_KEY_FILE=/etc/crm/backup-age.key" in text
     assert re.search(r"#\s*IMAGE_TAG", text), "нет комментария про IMAGE_TAG"
@@ -190,11 +190,13 @@ def test_release_runs_migrate_before_services():
 
 
 def test_release_uses_image_tag_and_health_gate():
-    """FR-1240: тег версии и проверка /health/ после выпуска."""
+    """FR-1240, FR-1245: тег версии и глубокий health-gate ядра."""
     text = release_script("release.sh")
     assert "IMAGE_TAG" in text
-    assert "/health/" in text
-    assert "grep -qx ok" in text and "curl -ksfL" in text, "health-gate проверяет тело ответа, а не только код"
+    assert "RELEASE_HEALTH_URL" in text and "/health/deep/?scope=core" in text
+    assert "NGINX_HEALTH_URL" not in text, "гейт не должен зависеть от адреса healthcheck nginx"
+    assert "%{http_code}" in text and '"200"' in text, "гейт проверяет код 200"
+    assert "date +%s" in text, "нужен дедлайн, а не только счётчик попыток"
     assert "exit 1" in text, "отказ health-gate должен быть виден"
 
 
@@ -205,6 +207,85 @@ def test_rollback_uses_given_tag_and_records():
     assert "restart nginx" in text
     assert "migrate" not in text, "миграции назад не откатываются"
     assert "exit" in text
+
+
+def test_env_example_has_release_gate():
+    """FR-1245, FR-1249: сеть моста compose в allowlist и отдельный адрес гейта."""
+    text = env_example()
+    assert "HEALTH_ALLOWED_IPS=127.0.0.1,172.31.77.0/24" in text
+    assert "CRM_SUBNET" in text, "комментарий про смену подсети"
+    assert "RELEASE_HEALTH_URL" in text and "health/deep/?scope=core" in text
+
+
+def test_release_scripts_use_journal_override():
+    """FR-1245, FR-1246: оба скрипта берут Release URL и путь журнала из окружения."""
+    for name in ("release.sh", "rollback.sh"):
+        text = release_script(name)
+        assert "RELEASE_HEALTH_URL" in text
+        assert "RELEASES_JOURNAL" in text
+        assert "NGINX_HEALTH_URL" not in text
+
+
+def _write_stub(folder, name, body):
+    import stat
+
+    path = folder / name
+    path.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return path
+
+
+def _run_script(tmp_path, script, args, code):
+    """Запускает скрипт с подставными docker/curl и временным журналом."""
+    import os
+    import subprocess
+
+    from tests.support import repo_file
+
+    stubs = tmp_path / "bin"
+    stubs.mkdir(exist_ok=True)
+    _write_stub(stubs, "docker", "exit 0")
+    _write_stub(stubs, "curl", f"printf '%s' '{code}'; exit 0")
+    journal = tmp_path / "releases.md"
+    if not journal.exists():
+        journal.write_text("# журнал\n\n| Время | Версия | Кто | Действие | Результат |\n|---|---|---|---|---|\n",
+                           encoding="utf-8")
+    env = {
+        **os.environ,
+        "PATH": f"{stubs}:{os.environ['PATH']}",
+        "IMAGE_TAG": "test038",
+        "RELEASE_HEALTH_URL": "http://127.0.0.1:8031/health/deep/?scope=core",
+        "RELEASES_JOURNAL": str(journal),
+        "RELEASE_GATE_SECONDS": "1",
+    }
+    result = subprocess.run(["sh", script, *args], cwd=str(repo_file("deploy")),
+                            env=env, capture_output=True, text=True, timeout=30)
+    return result, journal.read_text(encoding="utf-8")
+
+
+def test_release_and_rollback_write_journal(tmp_path):
+    """FR-1246, FR-1247: строки успеха и отказа дописываются во временный журнал."""
+    result, journal = _run_script(tmp_path, "release.sh", [], "200")
+    assert result.returncode == 0, result.stderr
+    assert "| `test038` |" in journal and "| выпуск | здоров |" in journal
+
+    result, journal = _run_script(tmp_path, "rollback.sh", ["test038"], "200")
+    assert result.returncode == 0, result.stderr
+    assert "| откат | здоров |" in journal
+
+
+def test_release_refuses_and_records_when_gate_fails(tmp_path):
+    """FR-1245, FR-1247: 503 — код 1 и строка отказа в журнале."""
+    result, journal = _run_script(tmp_path, "release.sh", [], "503")
+    assert result.returncode == 1
+    assert "| выпуск | health-gate не прошёл |" in journal
+
+
+def test_release_gate_rejects_bad_request(tmp_path):
+    """FR-1245: 400 (неизвестный scope) также блокирует выпуск."""
+    result, journal = _run_script(tmp_path, "release.sh", [], "400")
+    assert result.returncode == 1
+    assert "| выпуск | health-gate не прошёл |" in journal
 
 
 def test_ops_journals_exist():
