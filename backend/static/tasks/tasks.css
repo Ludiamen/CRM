@@ -14,17 +14,20 @@
   color: var(--bs-secondary-color);
 }
 
-[data-board] {
-  display: flex;
-  gap: 1rem;
-  overflow-x: auto;
-  padding-bottom: 0.5rem;
-}
+[data-board] { min-width: 0; }
 
 [data-column] {
-  flex: 1 1 0;
-  min-width: 14rem;
+  flex: 0 0 18rem;
+  min-width: 18rem;
 }
+
+.tasks-column header { margin-bottom: var(--portal-space-2); }
+
+/* карточка задачи на доске: общая поверхность .board-card, без нижней линии списка */
+.tasks-column .board-card { display: block; padding: var(--portal-space-2); border-bottom: 0; }
+.tasks-column .board-card a { display: block; }
+.tasks-column .board-card [data-task-title] { display: block; }
+.board-card-empty { border-style: dashed; background: transparent; }
 
 [data-task-card] {
   cursor: grab;

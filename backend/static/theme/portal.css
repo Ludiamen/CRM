@@ -256,6 +256,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 /* одна поверхность на карточку, панель, диалог и колонку; фон переопределяется на месте */
 .portal-surface { background: var(--portal-surface-bg, var(--portal-card)); border: 1px solid var(--portal-border); border-radius: var(--portal-radius); }
 .board-column { flex: 0 0 18rem; background: var(--portal-sunken); border: 1px solid var(--portal-border); border-radius: var(--portal-radius); padding: var(--portal-space-2); }
+.board { display: flex; gap: var(--portal-space-3); align-items: flex-start; overflow-x: auto; padding-bottom: var(--portal-space-2); }
 .board-card { background: var(--portal-card); border: 1px solid var(--portal-border); border-radius: var(--portal-radius-sm); padding: var(--portal-space-2); }
 .sd-priority { display: inline-block; align-self: flex-start; padding: 0.05rem 0.5rem; border: 1px solid transparent; border-radius: var(--portal-radius-pill); font-size: var(--portal-text-xs); font-weight: 600; white-space: nowrap; }
 .sd-priority-neutral { background: var(--portal-sunken); border-color: var(--portal-border); color: var(--portal-ink-2); }

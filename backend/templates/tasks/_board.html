@@ -1,17 +1,19 @@
 {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
-<div data-board="{{ board }}" data-move-url="/tasks/{id}/move/"{% if plan_readonly %} data-plan-readonly="1"{% endif %}>
+<div class="board" data-board="{{ board }}" data-move-url="/tasks/{id}/move/"{% if plan_readonly %} data-plan-readonly="1"{% endif %}>
   {% for column in columns %}
-  <section data-column="{{ column.key }}"{% if move %} hx-swap-oob="true"{% endif %}{% if board == "plan" %} data-plan-column="{{ column.key }}"{% endif %} class="tasks-column">
+  <section data-column="{{ column.key }}"{% if move %} hx-swap-oob="true"{% endif %}{% if board == "plan" %} data-plan-column="{{ column.key }}"{% endif %} class="tasks-column board-column">
     <header class="d-flex justify-content-between align-items-center">
       <h2 class="h6 mb-0" data-column-title>{{ column.title }}</h2>
       <span data-column-count>{{ column.count }}</span>
     </header>
     <ol class="list-unstyled">
       {% for task in column.tasks %}
-      <li data-task-card data-task-id="{{ task.pk }}" data-task-status="{{ task.status }}" draggable="true">
+      <li class="board-card" data-task-card data-task-id="{{ task.pk }}" data-task-status="{{ task.status }}" draggable="true">
         <a href="/tasks/{{ task.pk }}/" draggable="false"><span data-task-number>#{{ task.pk }}</span> <span data-task-title>{{ task.title }}</span></a>
         <div class="text-muted small">{{ task.assignee.display_name }} · {{ task.deadline|date:"d.m.Y"|default:"без срока" }}</div>
       </li>
+      {% empty %}
+      <li class="board-card board-card-empty text-muted small">Пусто</li>
       {% endfor %}
     </ol>
     {% if board == "plan" and not plan_readonly %}

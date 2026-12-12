@@ -1,4 +1,4 @@
-.lists-board { display: flex; gap: .75rem; overflow-x: auto; padding-bottom: .5rem; }
+.lists-board { width: 100%; max-width: 100%; min-width: 0; }
 .lists-board-column { flex-basis: 18rem; }
 .lists-board-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
 .lists-board-cards { display: flex; flex-direction: column; gap: .5rem; min-height: 2rem; }

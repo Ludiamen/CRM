@@ -1,6 +1,6 @@
 .app-shell { overflow-x: clip; }
 html, body { overflow-x: clip; }
-.ticket-board-columns { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: .5rem; align-items: flex-start; min-width: 0; max-width: 100%; }
+.ticket-board-columns { min-width: 0; max-width: 100%; }
 .ticket-board-column { flex-basis: 18rem; }
 .ticket-board-column-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
 .ticket-board-title { font-weight: 600; }
