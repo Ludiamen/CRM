@@ -43,7 +43,7 @@ id: TASKS-038
 
 ## Этап 2 — гейт выпуска и проверяемый журнал
 
-- [ ] T-38004 [code] `backend/tests/test_ops_deploy.py` (RED): `.env.example`
+- [x] T-38004 [code] `backend/tests/test_ops_deploy.py` (RED): `.env.example`
   содержит `HEALTH_ALLOWED_IPS=127.0.0.1,172.31.77.0/24` и пример
   `RELEASE_HEALTH_URL`; скрипты содержат `RELEASE_HEALTH_URL`, дедлайн 60 с,
   проверку кода 200 и `RELEASES_JOURNAL`; тест исполняет `release.sh` и
@@ -54,7 +54,7 @@ id: TASKS-038
   `test_release_uses_release_health_url_and_deadline`,
   `test_release_and_rollback_write_journal`) — (FR-1245, FR-1246, FR-1247,
   NFR-887, NFR-888).
-- [ ] T-38005 [code] `deploy/release.sh`, `deploy/rollback.sh`: гейт по
+- [x] T-38005 [code] `deploy/release.sh`, `deploy/rollback.sh`: гейт по
   `RELEASE_HEALTH_URL` (`200` — успех; `503`, `400`, `000`, таймаут — отказ),
   дедлайн 60 с с паузой 2 с и `--max-time 5`; журнал
   `JOURNAL=${RELEASES_JOURNAL:-../docs/ops/releases.md}`; строка пишется до
@@ -63,7 +63,7 @@ id: TASKS-038
   healthcheck nginx — GREEN к T-38004 — (`deploy/release.sh:9-38`,
   `deploy/rollback.sh:13-43`, `deploy/.env.example:88-96`) — (FR-1245,
   FR-1246, NFR-887, NFR-888).
-- [ ] T-38006 [review] Независимое ревью этапа 2 —
+- [x] T-38006 [review] Независимое ревью этапа 2 —
   `docs/reviews/CODE-038-stage2.md` — (FR-1245…FR-1247, NFR-887, NFR-888).
 
 ## Этап 3 — документы и живой прогон

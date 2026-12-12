@@ -227,6 +227,7 @@ def test_release_scripts_use_journal_override():
         assert "RELEASE_HEALTH_URL" in text
         assert "RELEASES_JOURNAL" in text
         assert "NGINX_HEALTH_URL" not in text
+        assert "-ksL" in text and "--max-time 5" in text
 
 
 def _write_stub(folder, name, body):
