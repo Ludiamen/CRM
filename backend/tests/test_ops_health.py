@@ -175,3 +175,84 @@ def test_empty_allowlist_view_is_404(settings, client):
     """FR-1226: пустой список выключает адрес."""
     settings.HEALTH_ALLOWED_IPS = []
     assert client.get("/health/deep/", REMOTE_ADDR="10.1.2.3").status_code == 404
+
+
+# --- Срез 038: ядерный набор scope=core (FR-1244, NFR-887, NFR-888) ---
+
+CORE_NAMES = {"db", "valkey", "queues", "workers", "scheduler", "notify_poller"}
+ALL_NAMES = CORE_NAMES | {"backup", "backup_today", "export_ok", "verify"}
+
+
+def test_default_scope_has_all_ten_checks(settings, client, monkeypatch):
+    """FR-1244: без параметра — прежний полный набор из десяти проверок."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    all_checks(monkeypatch)
+    data = client.get("/health/deep/", REMOTE_ADDR="10.1.2.3").json()
+    assert set(data["checks"]) == ALL_NAMES
+
+
+def test_scope_core_has_six_checks(settings, client, monkeypatch):
+    """FR-1244: scope=core — ровно шесть проверок ядра, no-store."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    all_checks(monkeypatch)
+    response = client.get("/health/deep/?scope=core", REMOTE_ADDR="10.1.2.3")
+    assert response.status_code == 200
+    assert response["Cache-Control"] == "no-store"
+    data = response.json()
+    assert data["status"] == "ok"
+    assert set(data["checks"]) == CORE_NAMES
+
+
+def test_scope_core_returns_503_when_core_check_fails(settings, client, monkeypatch):
+    """FR-1244: отказ одной ядерной проверки — 503, набор всё равно шесть ключей."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    all_checks(monkeypatch)
+    monkeypatch.setattr(health, "_check_valkey", lambda: False)
+    response = client.get("/health/deep/?scope=core", REMOTE_ADDR="10.1.2.3")
+    assert response.status_code == 503
+    data = response.json()
+    assert data["status"] == "fail"
+    assert data["checks"]["valkey"] is False
+    assert set(data["checks"]) == CORE_NAMES
+
+
+def test_scope_full_is_rejected(settings, client):
+    """FR-1244: допустимы только отсутствие параметра и core; full — 400."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    response = client.get("/health/deep/?scope=full", REMOTE_ADDR="10.1.2.3")
+    assert response.status_code == 400
+    assert response["Cache-Control"] == "no-store"
+    assert "checks" not in response.json()
+
+
+def test_scope_unknown_is_400(settings, client):
+    """FR-1244: мусор в scope — 400 без подробностей."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    response = client.get("/health/deep/?scope=all", REMOTE_ADDR="10.1.2.3")
+    assert response.status_code == 400
+    body = response.content.decode()
+    assert "db" not in body and "valkey" not in body.lower()
+
+
+def test_scope_core_disallowed_is_404(settings, client):
+    """FR-1244: allowlist проверяется до scope; чужой адрес — 404, не 400."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    response = client.get("/health/deep/?scope=all", REMOTE_ADDR="203.0.113.10")
+    assert response.status_code == 404
+
+
+def test_scope_core_has_no_secrets(settings, client, monkeypatch):
+    """NFR-888: в ответе ядерного набора нет секретов и адресов служб."""
+    settings.HEALTH_ALLOWED_IPS = ["10.0.0.0/8"]
+    all_checks(monkeypatch)
+    response = client.get("/health/deep/?scope=core", REMOTE_ADDR="10.1.2.3")
+    body = response.content.decode()
+    for secret in ("VALKEY", "DATABASE", "127.0.0.1", "postgres"):
+        assert secret not in body
+
+
+def test_deep_report_rejects_unknown_scope(monkeypatch):
+    """FR-1244: служба не угадывает scope, неизвестное значение — ошибка."""
+    all_checks(monkeypatch)
+    with pytest.raises(ValueError):
+        health.deep_report("all")

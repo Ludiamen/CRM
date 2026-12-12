@@ -45,11 +45,22 @@ def health(request):
 
 @require_GET
 def health_deep(request):
-    """Глубокая проверка здоровья (срез 037): только адресам из HEALTH_ALLOWED_IPS."""
+    """Глубокая проверка здоровья (срез 037): только адресам из HEALTH_ALLOWED_IPS.
+
+    Срез 038: `?scope=core` — шесть проверок ядра для гейта выпуска; без
+    параметра — полный набор для Zabbix; иное значение — 400 без подробностей.
+    """
     if not health_checks.is_allowed(getattr(request, "client_ip", "")):
         raise Http404
-    ok, payload = health_checks.deep_report()
-    response = JsonResponse(payload, status=200 if ok else 503)
+    scope = request.GET.get("scope")
+    if scope is None:
+        ok, payload = health_checks.deep_report("full")
+        response = JsonResponse(payload, status=200 if ok else 503)
+    elif scope == "core":
+        ok, payload = health_checks.deep_report("core")
+        response = JsonResponse(payload, status=200 if ok else 503)
+    else:
+        response = JsonResponse({"status": "fail"}, status=400)
     response["Cache-Control"] = "no-store"
     return response
 

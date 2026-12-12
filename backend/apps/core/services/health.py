@@ -251,11 +251,24 @@ CHECKS = (
     ("verify", "_check_verify"),
 )
 
+# Ядерный набор для гейта выпуска (срез 038): только то, от чего зависит работа
+# портала сейчас. Копии и вывоз остаются в полном наборе для Zabbix.
+CORE_CHECKS = CHECKS[:6]
 
-def deep_report() -> tuple[bool, dict]:
-    """(ok, JSON-словарь) для `/health/deep/`."""
+
+def _checks_for(scope: str) -> tuple:
+    if scope == "full":
+        return CHECKS
+    if scope == "core":
+        return CORE_CHECKS
+    raise ValueError(f"неизвестный scope: {scope!r}")
+
+
+def deep_report(scope: str = "full") -> tuple[bool, dict]:
+    """(ok, JSON-словарь) для `/health/deep/`; scope — `full` или `core`."""
+    selected = _checks_for(scope)
     checks = {}
-    for name, attribute in CHECKS:
+    for name, attribute in selected:
         try:
             checks[name] = bool(globals()[attribute]())
         except Exception as error:  # noqa: BLE001 — отказ любой проверки значит «не здоров»
