@@ -1,9 +1,10 @@
 """FR-928, FR-932: задача из пункта повестки (этап 5)."""
-from datetime import date, datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
 
+from apps.core.widgets import moscow_today
 from tests import support
 
 pytestmark = pytest.mark.django_db
@@ -19,7 +20,8 @@ def _item(responsible=None):
                                 end_at=start.replace(hour=11))
     meeting = meetings.ensure(owner, event)
     item = meetings.save_agenda_item(owner, meeting.pk, title="Вопрос", description="Детали",
-                                     responsible=responsible, due_date=date(2026, 12, 10))
+                                     responsible=responsible,
+                                     due_date=moscow_today() + timedelta(days=7))
     return owner, event, meeting, item
 
 
