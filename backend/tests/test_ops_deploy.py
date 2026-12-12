@@ -196,6 +196,9 @@ def test_release_uses_image_tag_and_health_gate():
     assert "RELEASE_HEALTH_URL" in text and "/health/deep/?scope=core" in text
     assert "NGINX_HEALTH_URL" not in text, "гейт не должен зависеть от адреса healthcheck nginx"
     assert "%{http_code}" in text and '"200"' in text, "гейт проверяет код 200"
+    assert "-ksL" in text, "редирект 301→https на стенде должен проходиться"
+    assert "--max-time 5" in text
+    assert "RELEASE_GATE_SECONDS:-60" in text
     assert "date +%s" in text, "нужен дедлайн, а не только счётчик попыток"
     assert "exit 1" in text, "отказ health-gate должен быть виден"
 
@@ -235,7 +238,7 @@ def _write_stub(folder, name, body):
     return path
 
 
-def _run_script(tmp_path, script, args, code):
+def _run_script(tmp_path, script, args, code, gate_seconds="1"):
     """Запускает скрипт с подставными docker/curl и временным журналом."""
     import os
     import subprocess
@@ -256,7 +259,7 @@ def _run_script(tmp_path, script, args, code):
         "IMAGE_TAG": "test038",
         "RELEASE_HEALTH_URL": "http://127.0.0.1:8031/health/deep/?scope=core",
         "RELEASES_JOURNAL": str(journal),
-        "RELEASE_GATE_SECONDS": "1",
+        "RELEASE_GATE_SECONDS": gate_seconds,
     }
     result = subprocess.run(["sh", script, *args], cwd=str(repo_file("deploy")),
                             env=env, capture_output=True, text=True, timeout=30)
@@ -295,6 +298,13 @@ def test_ops_journals_exist():
     for name in ("releases.md", "incidents.md"):
         text = repo_file("docs", "ops", name).read_text(encoding="utf-8")
         assert "дополняется" in text.lower(), f"{name}: правило «только дополняется»"
+
+
+def test_release_gate_ignores_bad_timeout_value(tmp_path):
+    """NFR-887: нечислое RELEASE_GATE_SECONDS не роняет скрипт до записи."""
+    result, journal = _run_script(tmp_path, "release.sh", [], "200", gate_seconds="abc")
+    assert result.returncode == 0, result.stderr
+    assert "| выпуск | здоров |" in journal
 
 
 def test_release_scripts_are_valid():

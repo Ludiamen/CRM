@@ -9,6 +9,10 @@ TAG=${IMAGE_TAG:-$(git -C .. rev-parse --short HEAD 2>/dev/null || echo local)}
 export IMAGE_TAG="$TAG"
 HEALTH_URL=${RELEASE_HEALTH_URL:-http://127.0.0.1:8031/health/deep/?scope=core}
 GATE_SECONDS=${RELEASE_GATE_SECONDS:-60}
+case "$GATE_SECONDS" in
+    ''|*[!0-9]*) GATE_SECONDS=60 ;;
+esac
+[ "$GATE_SECONDS" -ge 1 ] || GATE_SECONDS=1
 JOURNAL=${RELEASES_JOURNAL:-../docs/ops/releases.md}
 
 record() {
@@ -20,14 +24,14 @@ record() {
 # Дедлайн по времени, чтобы общий отказ был ограничен GATE_SECONDS.
 gate() {
     deadline=$(( $(date +%s) + GATE_SECONDS ))
-    while [ "$(date +%s)" -lt "$deadline" ]; do
-        code=$(curl -ks -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || true)
+    while :; do
+        code=$(curl -ksL -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || true)
         if [ "$code" = "200" ]; then
             return 0
         fi
+        [ "$(date +%s)" -ge "$((deadline - 5))" ] && return 1
         sleep 2
     done
-    return 1
 }
 
 docker compose build web nginx
