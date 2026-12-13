@@ -3,11 +3,15 @@
 Глубина не больше 3; ни правило, ни робот не выполняются повторно в своей
 цепочке; действий на цепочку — не больше 20 (FR-806). Ключ цепочки — пара
 `(вид, номер)`: `("rule", pk)` или `("robot", pk)`.
+
+Бюджет действий хранится в изменяемом списке `spent` и переживает входы в
+`child()`: `replace` копирует ссылку, поэтому все уровни цепочки видят один
+счётчик. Иначе выход из `child()` откатывал бы бюджет к родительскому.
 """
 import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 MAX_DEPTH = 3
 MAX_ACTIONS = 20
@@ -20,12 +24,12 @@ class Chain:
     depth: int
     keys: frozenset
     root_run_id: uuid.UUID | None = None
-    actions: int = 0
+    spent: list[int] = field(default_factory=lambda: [0])
 
 
 def start(subject_type: str, subject_id: int, *, root_run_id=None) -> object:
     """Начать цепочку; вернуть токен для `reset`."""
-    return _ctx.set(Chain(uuid.uuid4(), 1, frozenset(), root_run_id, 0))
+    return _ctx.set(Chain(uuid.uuid4(), 1, frozenset(), root_run_id, [0]))
 
 
 def reset(token) -> None:
@@ -77,15 +81,15 @@ def mark(kind: str, key: int) -> None:
 def can_action() -> bool:
     """Есть ли ещё бюджет действий в цепочке."""
     chain = _ctx.get()
-    return chain is None or chain.actions < MAX_ACTIONS
+    return chain is None or chain.spent[0] < MAX_ACTIONS
 
 
 def count_action() -> None:
     chain = _ctx.get()
     if chain is not None:
-        _ctx.set(replace(chain, actions=chain.actions + 1))
+        chain.spent[0] += 1
 
 
 def action_budget() -> int:
     chain = _ctx.get()
-    return MAX_ACTIONS - (chain.actions if chain is not None else 0)
+    return MAX_ACTIONS - (chain.spent[0] if chain is not None else 0)

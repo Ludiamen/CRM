@@ -172,6 +172,10 @@ class StageRobot(models.Model):
     class Subject(models.TextChoices):
         TASK = "task", "Задача"
 
+    class Scope(models.TextChoices):
+        GLOBAL = "global", "Все"
+        TASK_AUTHOR = "task_author", "Задачи автора"
+
     class Stage(models.TextChoices):
         NEW = "new", "Новая"
         IN_PROGRESS = "in_progress", "В работе"
@@ -180,7 +184,7 @@ class StageRobot(models.Model):
 
     name = models.CharField("название", max_length=150)
     subject_type = models.CharField("субъект", max_length=16, choices=Subject.choices, default=Subject.TASK)
-    scope = models.CharField("область", max_length=16, choices=Rule.Scope.choices, default=Rule.Scope.GLOBAL)
+    scope = models.CharField("область", max_length=16, choices=Scope.choices, default=Scope.GLOBAL)
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                related_name="stage_robots", verbose_name="автор")
     stage = models.CharField("стадия", max_length=16, choices=Stage.choices)

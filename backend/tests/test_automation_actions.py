@@ -99,3 +99,21 @@ def test_rule_stops_after_twenty_actions_and_logs_skip():
     skipped = runs.get(status="skipped")
     assert skipped.order == 21
     assert skipped.reason == "предел 20 действий"
+
+
+def test_two_rules_share_one_twenty_action_budget():
+    """FR-1267: два правила в одной цепочке вместе не выполняют больше 20 действий."""
+    from apps.automation.models import RuleActionRun
+    from apps.automation.services import rules
+
+    author = support.make_admin()
+    ticket = sd.make_ticket(queue=sd.make_queue())
+    first = make_rule(author, trigger="ticket_created", enabled=True, priority=10)
+    second = make_rule(author, trigger="ticket_created", enabled=True, priority=20)
+    for order in range(1, 13):
+        make_action(first, order, "comment", {"text": f"первое {order}"})
+        make_action(second, order, "comment", {"text": f"второе {order}"})
+    rules.on_event("ticket", ticket.pk, "ticket_created", f"created:{ticket.number}")
+    runs = RuleActionRun.objects.filter(run__rule__in=(first, second))
+    assert runs.filter(status="done").count() == 20
+    assert runs.filter(status="skipped", reason="предел 20 действий").count() == 4

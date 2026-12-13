@@ -77,3 +77,27 @@ def test_rule_action_formset_limits_twenty():
 
     assert RuleActionFormSet.max_num == 20
     assert RuleActionFormSet.validate_max is True
+
+def test_stage_migration_is_additive_only():
+    """T-39002/FR-1262: миграция 0002 только добавляет таблицы, индексы и ограничения."""
+    from django.db.migrations.loader import MigrationLoader
+
+    loader = MigrationLoader(None, ignore_no_migrations=True)
+    migration = loader.disk_migrations[("automation", "0002_stage_robots")]
+    kinds = {operation.__class__.__name__ for operation in migration.operations}
+    assert kinds <= {"CreateModel", "AddIndex", "AddConstraint"}
+
+
+def test_rule_action_formset_rejects_twenty_one_forms():
+    """FR-1267: форма не принимает больше 20 действий."""
+    from apps.automation.forms import RuleActionFormSet
+
+    data = {"actions-TOTAL_FORMS": "21", "actions-INITIAL_FORMS": "0",
+            "actions-MIN_NUM_FORMS": "0", "actions-MAX_NUM_FORMS": "20"}
+    for index in range(21):
+        data[f"actions-{index}-order"] = str(index + 1)
+        data[f"actions-{index}-kind"] = "comment"
+        data[f"actions-{index}-params_text"] = '{"text": "шаг"}'
+        data[f"actions-{index}-delay_seconds"] = "0"
+    formset = RuleActionFormSet(data)
+    assert formset.is_valid() is False

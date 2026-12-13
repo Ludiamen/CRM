@@ -63,3 +63,21 @@ def test_action_budget_resets_in_new_chain():
         assert chain.can_action() is True
     finally:
         chain.reset(token)
+
+def test_action_budget_survives_leaving_child():
+    """Бюджет общий на цепочку: выход из `child()` не возвращает счётчик."""
+    from apps.automation.services import chain
+
+    token = chain.start("task", 1)
+    try:
+        with chain.child("rule", 1):
+            for _ in range(12):
+                chain.count_action()
+        with chain.child("rule", 2):
+            for _ in range(8):
+                assert chain.can_action() is True
+                chain.count_action()
+            assert chain.can_action() is False
+        assert chain.action_budget() == 0
+    finally:
+        chain.reset(token)
