@@ -101,3 +101,106 @@ def test_rule_action_formset_rejects_twenty_one_forms():
         data[f"actions-{index}-delay_seconds"] = "0"
     formset = RuleActionFormSet(data)
     assert formset.is_valid() is False
+    assert formset.non_form_errors()
+
+
+def _task_with_robot(stage="waiting", *, action_kind="comment", params=None, enabled=True, scope="global",
+                     author=None):
+    from tests import support_tasks
+
+    author = author or support.make_admin()
+    task = support_tasks.make_task(author=author, assignee=author)
+    robot = make_robot(author, stage=stage, enabled=enabled, scope=scope)
+    make_robot_action(robot, 1, action_kind, params or {"text": "робот сработал"})
+    return author, task, robot
+
+
+def test_robot_runs_only_on_entering_its_stage(django_capture_on_commit_callbacks):
+    from apps.automation.models import StageRobotRun
+    from apps.tasks.models import TaskComment
+    from apps.tasks.services import tasks
+
+    author, task, robot = _task_with_robot()
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks.change_status(author, task, "in_progress")
+    assert StageRobotRun.objects.filter(robot=robot).count() == 0
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks.change_status(author, task, "waiting")
+    assert StageRobotRun.objects.filter(robot=robot, status="done", subject_id=task.pk).count() == 1
+    assert TaskComment.objects.filter(task=task, text="робот сработал").exists()
+
+
+def test_disabled_robot_does_not_run(django_capture_on_commit_callbacks):
+    from apps.automation.models import StageRobotRun
+    from apps.tasks.services import tasks
+
+    author, task, robot = _task_with_robot(enabled=False)
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks.change_status(author, task, "waiting")
+    assert StageRobotRun.objects.filter(robot=robot).count() == 0
+
+
+def test_duplicate_event_creates_one_run():
+    from apps.automation.models import StageRobotRun
+    from apps.automation.services import dispatch
+
+    _, task, robot = _task_with_robot()
+    data = {"after": "waiting", "before": "new"}
+    assert dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:42", data) == 0
+    dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:42", data)
+    assert StageRobotRun.objects.filter(robot=robot, event_id="task-status:42").count() == 1
+
+
+def test_robot_runs_before_rule_on_same_event(django_capture_on_commit_callbacks):
+    from apps.automation.models import StageRobotRun
+    from apps.tasks.models import TaskComment
+    from apps.tasks.services import tasks
+    from tests.support_automation import make_action, make_rule
+
+    author, task, robot = _task_with_robot(params={"text": "робот"})
+    rule = make_rule(author, subject_type="task", trigger="task_status_changed", enabled=True, priority=1,
+                     conditions=[{"field": "status", "op": "=", "value": "waiting"}])
+    make_action(rule, 1, "comment", {"text": "правило"})
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks.change_status(author, task, "waiting")
+    assert StageRobotRun.objects.filter(robot=robot, status="done").exists()
+    texts = list(TaskComment.objects.filter(task=task).order_by("pk").values_list("text", flat=True))
+    assert texts == ["робот", "правило"]
+
+
+def test_delayed_robot_action_runs_and_is_cancelled_on_disable():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.automation.models import StageRobotActionRun
+    from apps.automation.services import dispatch, tick
+
+    _, task, robot = _task_with_robot(params={"text": "позже"})
+    robot.actions.all().update(delay_seconds=3600)
+    data = {"after": "waiting", "before": "new"}
+    dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:50", data)
+    row = StageRobotActionRun.objects.get(run__robot=robot)
+    assert row.status == "pending"
+    assert tick.run_due(now=timezone.now() + timedelta(hours=2)) == 1
+    row.refresh_from_db()
+    assert row.status == "done"
+
+    _, task2, robot2 = _task_with_robot(params={"text": "отмена"})
+    robot2.actions.all().update(delay_seconds=3600)
+    dispatch.dispatch("task", task2.pk, "task_status_changed", "task-status:51", {"after": "waiting"})
+    tick.cancel_robot(robot2)
+    assert StageRobotActionRun.objects.get(run__robot=robot2).status == "skipped"
+
+
+def test_robot_notification_has_no_task_text():
+    from apps.automation.services import dispatch
+    from apps.notify.models import Notification
+
+    _, task, robot = _task_with_robot(action_kind="notify",
+                                      params={"recipients": ["author"], "text": "Задача {number} вошла в стадию"})
+    task.title = "Секретное название"
+    task.save(update_fields=["title"])
+    dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:60", {"after": "waiting"})
+    notice = Notification.objects.get(kind="automation.rule_notice")
+    assert "Секретное" not in notice.text

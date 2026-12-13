@@ -1,7 +1,7 @@
 """Подписки автоматизации на события шины (PLAN-013, T-13021/T-13023/T-13024)."""
 from apps.core import events
 
-from .services import rules
+from .services import dispatch
 
 MAPPING = {
     "servicedesk.ticket_created": ("ticket", "ticket_created"),
@@ -24,7 +24,7 @@ def _handler(subject_type: str, trigger: str):
         event_id = data.get("event_id") or f"{trigger}:{subject_id}"
         if trigger == "sla_threshold" and "deadline" in data:
             data = {**data, "sla_deadline": data["deadline"]}
-        rules.on_event(subject_type, subject_id, trigger, event_id, data)
+        dispatch.dispatch(subject_type, subject_id, trigger, event_id, data)
 
     handle.__name__ = f"automation_{subject_type}_{trigger}"
     return handle

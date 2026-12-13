@@ -25,12 +25,12 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
 
 ## Этап 1 — модели, цепочка, предел 20 действий
 
-- [ ] T-39001 [code] RED: тесты моделей и ограничений `StageRobot` (поля,
+- [x] T-39001 [code] RED: тесты моделей и ограничений `StageRobot` (поля,
   стадия из четырёх, приоритет 1…999, задержка ≤ 30 дней, уникальность
   `(robot, event_id)`); тесты цепочки на парах ключей и бюджете 20 действий;
   тест формы: больше 20 действий не принимается — `backend/tests/test_stage_robots.py`,
   `backend/tests/test_automation_chain.py` — (FR-1251, FR-1267).
-- [ ] T-39002 [code] Модели `StageRobot`, `StageRobotAction`, `StageRobotRun`,
+- [x] T-39002 [code] Модели `StageRobot`, `StageRobotAction`, `StageRobotRun`,
   `StageRobotActionRun` и миграция `automation 0002`; индексы и CHECK по
   PLAN-039; тесты: сверка `StageRobot.Stage` с `Task.Status.values`,
   идемпотентность миграции на пустой базе и на базе с данными; контроль, что
@@ -38,20 +38,20 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
   `backend/apps/automation/migrations/0002_stage_robots.py`,
   `backend/tests/test_stage_robots.py`,
   `backend/tests/test_permissions.py` — (FR-1251, FR-1262).
-- [ ] T-39003 [code] Цепочка: ключи `("rule", pk)` / `("robot", pk)`, счётчик
+- [x] T-39003 [code] Цепочка: ключи `("rule", pk)` / `("robot", pk)`, счётчик
   действий, `can_action()`/`count_action()`, `child(kind, pk)`; правило
   проверяет бюджет перед каждым действием и пишет пропуск остатка с причиной;
   `rule_id`-вызовы обновлены — `backend/apps/automation/services/chain.py`,
   `backend/apps/automation/services/rules.py` — (FR-1257, FR-1267).
-- [ ] T-39004 [code] Формсет правила: `max_num=20`, `validate_max=True`;
+- [x] T-39004 [code] Формсет правила: `max_num=20`, `validate_max=True`;
   служба проверки отклоняет больше 20 действий — `backend/apps/automation/forms.py`,
   `backend/apps/automation/services/validation.py` — (FR-1267).
-- [ ] T-39005 [review] Независимое ревью этапа 1 —
+- [x] T-39005 [review] Независимое ревью этапа 1 —
   `docs/reviews/CODE-039-stage1.md` — (FR-1251, FR-1257, FR-1267).
 
 ## Этап 2 — движок робота стадии
 
-- [ ] T-39006 [code] RED: запуск только при входе в стадию; чужая стадия,
+- [x] T-39006 [code] RED: запуск только при входе в стадию; чужая стадия,
   выключенный робот, создание и правка задачи запуска не дают; повторная
   доставка не создаёт второй запуск; порядок «роботы → правила»; общая
   глубина 3; задержка и отмена; ошибка действия не останавливает следующие;
@@ -59,20 +59,20 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
   без роботов поведение прежнее — `backend/tests/test_stage_robots.py` —
   (FR-1252, FR-1253, FR-1254, FR-1255, FR-1257, FR-1261, FR-1262, FR-1266,
   NFR-892).
-- [ ] T-39007 [code] `services/stage_robots.py`: выбор роботов по событию и
+- [x] T-39007 [code] `services/stage_robots.py`: выбор роботов по событию и
   стадии, `StageRobotRun` с `event_id`, отмена при выключении, аудит —
   `backend/apps/automation/services/stage_robots.py` — (FR-1252, FR-1253,
   FR-1258).
-- [ ] T-39008 [code] Общий исполнитель действий принимает модель строки и
+- [x] T-39008 [code] Общий исполнитель действий принимает модель строки и
   владельца (`Rule` или `StageRobot`); `run_rule` — тонкая обёртка; обработчики
   не копируются; тесты правил и действий обновлены под общий исполнитель —
   `backend/apps/automation/services/actions/__init__.py`,
   `backend/tests/test_automation_rules.py`,
   `backend/tests/test_automation_actions.py` — (FR-1254, FR-1266).
-- [ ] T-39009 [code] `tick.run_due` обрабатывает отложенные строки правил и
+- [x] T-39009 [code] `tick.run_due` обрабатывает отложенные строки правил и
   роботов; `cancel_robot`; зависшие строки обоих видов — `failed` —
   `backend/apps/automation/services/tick.py` — (FR-1255).
-- [ ] T-39010 [code] Диспетчер события: одна цепочка, сначала роботы, затем
+- [x] T-39010 [code] Диспетчер события: одна цепочка, сначала роботы, затем
   правила, для остальных событий — только правила; `subscriptions.py`
   вызывает диспетчер — `backend/apps/automation/services/dispatch.py`,
   `backend/apps/automation/subscriptions.py` — (FR-1257).
