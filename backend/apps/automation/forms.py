@@ -121,4 +121,5 @@ class RuleActionForm(forms.ModelForm):
         return action
 
 
-RuleActionFormSet = inlineformset_factory(Rule, RuleAction, form=RuleActionForm, extra=1, can_delete=True)
+RuleActionFormSet = inlineformset_factory(Rule, RuleAction, form=RuleActionForm, extra=1, can_delete=True,
+                                          max_num=20, validate_max=True)

@@ -71,6 +71,8 @@ def validate_rule(rule, *, actions: dict | None = None) -> None:
     for condition in rule.conditions:
         _validate_condition(condition, rule, fields, subject)
     registered = registered_actions() if actions is None else actions
+    if hasattr(rule, "actions") and rule.actions.count() > 20:
+        raise RuleError("actions_limit", "Не больше 20 действий на запуск")
     for action in rule.actions.all() if hasattr(rule, "actions") else ():
         _validate_action(action, registered)
 

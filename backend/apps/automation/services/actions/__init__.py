@@ -51,6 +51,12 @@ def execute(row: RuleActionRun, subject, obj, rule=None) -> None:
 
 
 def _execute(row: RuleActionRun, kind: str, params: dict, obj, subject, rule, handlers: dict) -> None:
+    from .. import chain
+
+    if not chain.can_action():
+        _finish(row, RuleActionRun.Status.SKIPPED, "предел 20 действий")
+        return
+    chain.count_action()
     row.status = RuleActionRun.Status.RUNNING
     row.started_at = timezone.now()
     row.save(update_fields=["status", "started_at"])

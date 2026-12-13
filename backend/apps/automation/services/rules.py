@@ -51,7 +51,7 @@ def on_event(subject_type: str, subject_id: int, event: str, event_id: str, data
         current = chain.current()
         root = (current.root_run_id or current.id) if current is not None else None
         for rule in matching_rules(subject, event, obj):
-            if not chain.can_run(rule.pk):
+            if not chain.can_run("rule", rule.pk):
                 continue
             if not conditions.match(values, rule.conditions):
                 skipped.append(RuleRun(
@@ -63,11 +63,11 @@ def on_event(subject_type: str, subject_id: int, event: str, event_id: str, data
             run = _claim(rule, subject_type, subject_id, event, event_id)
             if run is None:
                 continue
-            chain.mark(rule.pk)
+            chain.mark("rule", rule.pk)
             from . import actions as action_service
 
             try:
-                with chain.child(rule.pk), transaction.atomic():
+                with chain.child("rule", rule.pk), transaction.atomic():
                     action_service.run_rule(run, rule, obj, subject)
             except Exception:
                 logger.exception("Ошибка правила %s", rule.pk)

@@ -164,3 +164,148 @@ class RuleActionRun(models.Model):
 
     def __str__(self) -> str:
         return f"{self.run_id}:{self.order} {self.kind}"
+
+
+class StageRobot(models.Model):
+    """Робот стадии задачи: стадия входа, приоритет, действия (PLAN-039)."""
+
+    class Subject(models.TextChoices):
+        TASK = "task", "Задача"
+
+    class Stage(models.TextChoices):
+        NEW = "new", "Новая"
+        IN_PROGRESS = "in_progress", "В работе"
+        WAITING = "waiting", "Ждёт"
+        DONE = "done", "Готово"
+
+    name = models.CharField("название", max_length=150)
+    subject_type = models.CharField("субъект", max_length=16, choices=Subject.choices, default=Subject.TASK)
+    scope = models.CharField("область", max_length=16, choices=Rule.Scope.choices, default=Rule.Scope.GLOBAL)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                               related_name="stage_robots", verbose_name="автор")
+    stage = models.CharField("стадия", max_length=16, choices=Stage.choices)
+    priority = models.PositiveSmallIntegerField("приоритет", default=100)
+    enabled = models.BooleanField("включено", default=False)
+    created_at = models.DateTimeField("создано", default=now)
+    updated_at = models.DateTimeField("изменено", auto_now=True)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "робот стадии"
+        verbose_name_plural = "роботы стадий"
+        ordering = ["priority", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=Q(priority__gte=1) & Q(priority__lte=999),
+                                   name="automation_stage_robot_priority_range"),
+            models.CheckConstraint(
+                condition=Q(subject_type="task") & Q(scope__in=("global", "task_author")),
+                name="automation_stage_robot_subject_scope"),
+        ]
+        indexes = [
+            models.Index(fields=["subject_type", "stage", "enabled"], name="automation_stage_robot_lookup"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class StageRobotAction(models.Model):
+    """Действие робота: порядок, код, параметры и задержка."""
+
+    robot = models.ForeignKey(StageRobot, on_delete=models.CASCADE, related_name="actions")
+    order = models.PositiveSmallIntegerField("порядок")
+    kind = models.CharField("действие", max_length=24)
+    params = models.JSONField("параметры", default=dict, blank=True)
+    delay_seconds = models.PositiveIntegerField("задержка, секунд", default=0)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "действие робота стадии"
+        verbose_name_plural = "действия роботов стадий"
+        ordering = ["robot", "order"]
+        constraints = [
+            models.UniqueConstraint(fields=["robot", "order"], name="automation_stage_action_robot_order_uniq"),
+            models.CheckConstraint(condition=Q(order__gte=1), name="automation_stage_action_order_positive"),
+            models.CheckConstraint(condition=Q(delay_seconds__lte=2_592_000),
+                                   name="automation_stage_action_delay_range"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.robot_id}:{self.order} {self.kind}"
+
+
+class StageRobotRun(models.Model):
+    """Запуск робота по переходу в стадию; уникален по `(robot, event_id)`."""
+
+    class Status(models.TextChoices):
+        RUNNING = "running", "выполняется"
+        DONE = "done", "выполнено"
+        SKIPPED = "skipped", "пропущено"
+        FAILED = "failed", "ошибка"
+
+    robot = models.ForeignKey(StageRobot, on_delete=models.PROTECT, related_name="runs")
+    subject_type = models.CharField("субъект", max_length=16, choices=Rule.Subject.choices)
+    subject_id = models.PositiveBigIntegerField("номер субъекта")
+    event = models.CharField("событие", max_length=40)
+    event_id = models.CharField("идентификатор события", max_length=120)
+    chain_id = models.UUIDField("цепочка", default=uuid.uuid4)
+    root_run_id = models.UUIDField("корневой запуск", null=True, blank=True)
+    depth = models.PositiveSmallIntegerField("глубина", default=1)
+    status = models.CharField("состояние", max_length=16, choices=Status.choices, default=Status.RUNNING)
+    reason = models.CharField("причина", max_length=255, blank=True, default="")
+    created_at = models.DateTimeField("создан", default=now)
+    finished_at = models.DateTimeField("завершён", null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "запуск робота стадии"
+        verbose_name_plural = "запуски роботов стадий"
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["robot", "event_id"], name="automation_stage_run_robot_event_uniq"),
+            models.CheckConstraint(condition=Q(depth__gte=1), name="automation_stage_run_depth_positive"),
+        ]
+        indexes = [
+            models.Index(fields=["subject_type", "subject_id", "created_at"], name="automation_stage_run_subject"),
+            models.Index(fields=["status", "created_at"], name="automation_stage_run_status"),
+            models.Index(fields=["chain_id"], name="automation_stage_run_chain"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.robot_id} {self.event} {self.event_id}"
+
+
+class StageRobotActionRun(models.Model):
+    """Запуск действия робота: журнал и очередь отложенных действий."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "ждёт срока"
+        RUNNING = "running", "выполняется"
+        DONE = "done", "выполнено"
+        SKIPPED = "skipped", "пропущено"
+        FAILED = "failed", "ошибка"
+
+    run = models.ForeignKey(StageRobotRun, on_delete=models.CASCADE, related_name="actions")
+    action = models.ForeignKey(StageRobotAction, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    order = models.PositiveSmallIntegerField("порядок")
+    kind = models.CharField("действие", max_length=24)
+    status = models.CharField("состояние", max_length=16, choices=Status.choices, default=Status.PENDING)
+    reason = models.CharField("причина", max_length=255, blank=True, default="")
+    due_at = models.DateTimeField("срок", null=True, blank=True)
+    started_at = models.DateTimeField("начато", null=True, blank=True)
+    finished_at = models.DateTimeField("завершено", null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "запуск действия робота стадии"
+        verbose_name_plural = "запуски действий роботов стадий"
+        ordering = ["run", "order"]
+        constraints = [
+            models.UniqueConstraint(fields=["run", "order"], name="automation_stage_action_run_order_uniq"),
+        ]
+        indexes = [
+            models.Index(fields=["status", "due_at"], name="automation_stage_action_due"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.run_id}:{self.order} {self.kind}"

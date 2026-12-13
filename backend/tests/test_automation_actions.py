@@ -81,3 +81,21 @@ def test_employee_recipient_and_long_text_are_supported():
     note = Notification.objects.get(kind="automation.rule_notice")
     assert note.user_id == chosen.pk and len(note.text) == 400
     assert rule.runs.count() == 1
+
+
+def test_rule_stops_after_twenty_actions_and_logs_skip():
+    """FR-806/FR-1267: не больше 20 действий на цепочку, остаток — с причиной."""
+    from apps.automation.models import RuleActionRun
+    from apps.automation.services import rules
+
+    author = support.make_admin()
+    ticket = sd.make_ticket(queue=sd.make_queue())
+    rule = make_rule(author, trigger="ticket_created", enabled=True)
+    for order in range(1, 22):
+        make_action(rule, order, "comment", {"text": f"шаг {order}"})
+    rules.on_event("ticket", ticket.pk, "ticket_created", f"created:{ticket.number}")
+    runs = RuleActionRun.objects.filter(run__rule=rule).order_by("order")
+    assert runs.filter(status="done").count() == 20
+    skipped = runs.get(status="skipped")
+    assert skipped.order == 21
+    assert skipped.reason == "предел 20 действий"
