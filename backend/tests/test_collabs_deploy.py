@@ -3,7 +3,7 @@
 После среза: право `collabs.use` (36 → 37), пунктов меню администратора
 35 → 36, строка модуля `collabs` с префиксом `/collab/`, `apps.collabs` сразу
 после `apps.documents`; nginx отдаёт 105m для загрузки на диск коллабы.
-Прежние числа не меняются: cron 48, `POINTS` 34, виды уведомлений 66,
+Прежние числа не меняются: cron 49, `POINTS` 34, виды уведомлений 66,
 назначения `StoredFile` 11.
 """
 import ast
@@ -92,7 +92,7 @@ def test_nginx_gives_105m_to_collab_disk_upload(name):
 
 
 def test_unchanged_exact_numbers_cron_points_notifications_and_file_purposes():
-    """FR-1200: cron 48, `POINTS` 34, виды уведомлений 66, назначения `StoredFile` 11 — без изменений."""
+    """FR-1200: cron 49, `POINTS` 34, виды уведомлений 66, назначения `StoredFile` 11 — без изменений."""
     from apps.core import extensions
     from apps.core.models.files import StoredFile
     from apps.notify.services import kinds as notify_kinds

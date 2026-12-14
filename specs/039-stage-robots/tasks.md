@@ -114,7 +114,7 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
 - [x] T-39019 [code] `automation_retention()` удаляет порциями; регистрация в
   04:45 UTC, cron 49; тест счётчика cron обновлён —
   `backend/apps/automation/tasks.py`, `backend/config/cron.py` — (FR-1260).
-- [ ] T-39020 [review] Независимое ревью этапа 4 —
+- [x] T-39020 [review] Независимое ревью этапа 4 —
   `docs/reviews/CODE-039-stage4.md` — (FR-1260).
 
 ## Этап 5 — карта, приёмка, браузер

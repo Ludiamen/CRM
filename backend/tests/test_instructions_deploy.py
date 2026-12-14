@@ -183,7 +183,7 @@ def test_urls_include_is_guarded_after_tasks():
 
 def test_cron_has_27_registers_and_three_instructions_jobs():
     """План: три задания — `*/5`, `*/15`, `43 23`, очередь `maintenance`, таймауты 300/300/600, под проверкой
-    установки; всего 29 вызовов (два задания среза 011)."""
+    установки; всего 49 вызовов (прежние 48 и очистка автоматизации среза 039)."""
     entries = cron_registrations()
     assert len(entries) == 49, f"вызовов register {len(entries)} (срез 039 добавил очистку автоматизации)"
     by_name = cron_by_name()

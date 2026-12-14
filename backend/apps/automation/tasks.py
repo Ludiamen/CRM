@@ -1,5 +1,9 @@
-"""Минутное задание отложенных действий автоматизации (PLAN-013, T-13034)."""
+"""Задания автоматизации: отложенные действия и очистка журнала (PLAN-039)."""
+import logging
+
 from apps.automation.services import tick
+
+logger = logging.getLogger(__name__)
 
 
 def automation_tick() -> int:
@@ -30,4 +34,5 @@ def automation_retention(now=None) -> int:
             if not ids:
                 break
             removed += model.objects.filter(pk__in=ids).delete()[0]
+    logger.info("automation_retention: удалено строк %s", removed)
     return removed

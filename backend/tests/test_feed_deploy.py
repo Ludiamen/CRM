@@ -243,7 +243,7 @@ def test_cron_has_no_other_entry_at_23_35():
 
 
 def test_cron_module_has_twenty_seven_register_calls():
-    """FR-618, FR-638: в `config/cron.py` тридцать два вызовов `register` (восемнадцать прежних, `feed_reminders`,
+    """FR-618, FR-638: в `config/cron.py` сорок девять вызовов `register` (восемнадцать прежних, `feed_reminders`,
     `feed_retention`, `messenger_retention` среза 008, три задания среза 009, три среза 010 и два среза 011)."""
     entries = cron_registrations()
     assert len(entries) == 49, (
