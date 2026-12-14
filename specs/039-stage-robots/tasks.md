@@ -119,18 +119,18 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
 
 ## Этап 5 — карта, приёмка, браузер
 
-- [ ] T-39021 [code] Карта: CAP-74 → MVP; CAP-72 остаётся «позже» до приёмки
+- [x] T-39021 [code] Карта: CAP-74 → MVP; CAP-72 остаётся «позже» до приёмки
   (в строке — пометка об исключённом внешнем вызове); абзац о закрытии строк;
   ворота и счётчики сверены — `docs/reference/capabilities.md` — (FR-1263).
-- [ ] T-39022 [arch] Минимальный браузерный проход: доска заявок, правило со
+- [x] T-39022 [arch] Минимальный браузерный проход: доска заявок, правило со
   сменой статуса, страница роботов и журнал, 360 px; артефакты —
   `crm-work/slice039/browser/` — (FR-1264, NFR-891).
-- [ ] T-39023 [arch] Полный серверный прогон `systemd-run --user` и замеры
+- [x] T-39023 [arch] Полный серверный прогон `systemd-run --user` и замеры
   NFR-889/893, SQL досок (`backend/tests/test_sd_board_queries.py`,
   `backend/tests/test_tasks_boards.py`, NFR-890), проверка миграций и логов на
   секреты/ПДн (NFR-894) — `crm-work/slice039/full.*`,
   `crm-work/slice039/load/` — (NFR-889, NFR-890, NFR-893, NFR-894).
-- [ ] T-39024 [code] Отчёт приёмки — `specs/039-stage-robots/acceptance.md` —
+- [x] T-39024 [code] Отчёт приёмки — `specs/039-stage-robots/acceptance.md` —
   (все FR/NFR).
 - [ ] T-39025 [review] Независимое ревью приёмки —
   `docs/reviews/ACCEPT-039.md` — (все).
