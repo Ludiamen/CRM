@@ -200,10 +200,15 @@ def test_robot_notification_has_no_task_text():
     _, task, robot = _task_with_robot(action_kind="notify",
                                       params={"recipients": ["author"], "text": "Задача {number} вошла в стадию"})
     task.title = "Секретное название"
-    task.save(update_fields=["title"])
+    task.description = "Секретное описание"
+    task.save(update_fields=["title", "description"])
+    from apps.tasks.models import TaskComment
+
+    TaskComment.objects.create(task=task, author=robot.author, text="Секретный комментарий")
     dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:60", {"after": "waiting"})
     notice = Notification.objects.get(kind="automation.rule_notice")
     assert "Секретное" not in notice.text
+    assert "Секретный" not in notice.text
 
 
 def test_robot_and_rule_share_twenty_action_budget():

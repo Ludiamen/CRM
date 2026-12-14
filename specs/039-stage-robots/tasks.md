@@ -132,9 +132,9 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
   `crm-work/slice039/load/` — (NFR-889, NFR-890, NFR-893, NFR-894).
 - [x] T-39024 [code] Отчёт приёмки — `specs/039-stage-robots/acceptance.md` —
   (все FR/NFR).
-- [ ] T-39025 [review] Независимое ревью приёмки —
+- [x] T-39025 [review] Независимое ревью приёмки —
   `docs/reviews/ACCEPT-039.md` — (все).
-- [ ] T-39026 [code] После ревью приёмки: CAP-72 → MVP в карте, ворота и
+- [x] T-39026 [code] После ревью приёмки: CAP-72 → MVP в карте, ворота и
   счётчики сверены — `docs/reference/capabilities.md` — (FR-1263).
 
 ## Точные числа и границы
