@@ -108,10 +108,10 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
 
 ## Этап 4 — очистка журнала
 
-- [ ] T-39018 [code] RED: строки старше трёх лет удаляются для правил и
+- [x] T-39018 [code] RED: строки старше трёх лет удаляются для правил и
   роботов; свежие остаются; аудит цел; повторный запуск идемпотентен —
   `backend/tests/test_automation_retention.py` — (FR-1260).
-- [ ] T-39019 [code] `automation_retention()` удаляет порциями; регистрация в
+- [x] T-39019 [code] `automation_retention()` удаляет порциями; регистрация в
   04:45 UTC, cron 49; тест счётчика cron обновлён —
   `backend/apps/automation/tasks.py`, `backend/config/cron.py` — (FR-1260).
 - [ ] T-39020 [review] Независимое ревью этапа 4 —

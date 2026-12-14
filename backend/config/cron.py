@@ -142,11 +142,14 @@ register(sla_digest, queue_name="maintenance", cron="10 * * * *", name="serviced
 # Автоматизация (срез 013): отложенные действия — каждую минуту в `notify`, пороги задач — каждые 5 минут в
 # `maintenance`. Модуль отключаемый: без `apps.automation` расписание прежних заданий не меняется.
 if apps.is_installed("apps.automation"):
-    from apps.automation.tasks import automation_tick, tasks_automation_tick  # noqa: E402
+    from apps.automation.tasks import automation_retention, automation_tick, tasks_automation_tick  # noqa: E402
 
     register(automation_tick, queue_name="notify", cron="* * * * *", name="automation_tick", job_timeout=120)
     register(tasks_automation_tick, queue_name="maintenance", cron="*/5 * * * *", name="tasks_automation_tick",
              job_timeout=300)
+    # Срез 039: запуски и действия старше трёх лет — 04:45 UTC (07:45 МСК).
+    register(automation_retention, queue_name="maintenance", cron="45 4 * * *", name="automation_retention",
+             job_timeout=600)
 
 # Согласования (срез 014): напоминания о сроке и выбывшие участники — каждую минуту в `notify`.
 if apps.is_installed("apps.approvals"):

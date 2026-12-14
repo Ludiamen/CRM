@@ -104,6 +104,11 @@ def test_dismissal_disables_robot_and_cancels_pending(django_capture_on_commit_c
                                        status="pending", due_at=run.created_at)
     with django_capture_on_commit_callbacks(execute=True):
         people.dismiss(author, actor=admin)
+    from apps.core.models import AuditEvent
+
+    event = AuditEvent.objects.filter(action="automation.stage_robot_disabled",
+                                      object_id=str(robot.pk)).latest("pk")
+    assert event.actor_id is None
     robot.refresh_from_db()
     assert robot.enabled is False
     assert StageRobotActionRun.objects.get(run=run).status == "skipped"
@@ -170,6 +175,9 @@ def test_toggle_writes_audit_event():
     response = support.logged_in(admin).post(f"/automation/robots/{robot.pk}/toggle/")
     assert response.status_code == 302
     assert AuditEvent.objects.filter(action="automation.stage_robot_disabled",
+                                     object_id=str(robot.pk)).exists()
+    support.logged_in(admin).post(f"/automation/robots/{robot.pk}/toggle/")
+    assert AuditEvent.objects.filter(action="automation.stage_robot_enabled",
                                      object_id=str(robot.pk)).exists()
 
 
