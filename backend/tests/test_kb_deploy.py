@@ -131,8 +131,8 @@ def test_purge_trash_is_registered_in_cron_with_45_23_maintenance_timeout_600():
     двадцать первая — `messenger_retention` среза 008 (CONTRACT-008, раздел 1.2), двадцать вторая…двадцать
     четвёртая — задания задач среза 009, двадцать пятая…двадцать седьмая — задания поручений среза 010."""
     registrations = cron_registrations()
-    assert len(registrations) == 48, (
-        f"вызовов register {len(registrations)}, ожидается 47 (прежние 44, два задания ботов среза 032 и очистка Zabbix)")
+    assert len(registrations) == 49, (
+        f"вызовов register {len(registrations)}, ожидается 49 (прежние 48 и очистка журнала автоматизации среза 039)")
     by_name = {item["name"]: item for item in registrations}
     assert "lists_reminders" in by_name, "нет задания lists_reminders среза 006"
     item = by_name.get("purge_trash")

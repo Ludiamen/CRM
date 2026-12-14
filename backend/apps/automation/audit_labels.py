@@ -21,7 +21,7 @@ FIELDS = {
     "scope": "область",
     "stage": "стадия",
     "enabled": "включено",
-    "priority": "приоритет",
+    "priority": "критичность",
 }
 OBJECT_TYPES = {"automation.rule": "правило автоматизации",
                 "automation.stage_robot": "робот стадии"}

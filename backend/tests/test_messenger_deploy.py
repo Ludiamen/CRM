@@ -338,8 +338,8 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
     прежних записей, одна мессенджера и три задач среза 009 — те же имена и минуты (CONTRACT-008, 1.2, 1.4;
     CONTRACT-009, 1.2)."""
     entries = cron_registrations()
-    assert len(entries) == 48, (
-        f"вызовов register {len(entries)}, ожидается 47 (прежние 44, два задания ботов среза 032 и очистка Zabbix)")
+    assert len(entries) == 49, (
+        f"вызовов register {len(entries)}, ожидается 49 (прежние 48 и очистка журнала автоматизации среза 039)")
     function, queue, interval, cron, timeout = messenger.JOBS_008["messenger_retention"]
     item = cron_by_name().get("messenger_retention")
     assert item, "нет задания messenger_retention"
@@ -370,9 +370,10 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
         else:
             assert row["cron"] == expected and row["interval"] is None, f"{name}: cron {row['cron']!r}"
         assert not row["guarded"], f"прежняя запись {name} оказалась под проверкой apps.messenger"
-    assert len(entries) - len(PREVIOUS_CRON) == 28, (
+    assert len(entries) - len(PREVIOUS_CRON) == 29, (
         "кроме прежних: две записи мессенджера (срок хранения и напоминания), два задания ботов среза 032, "
-        "три задач среза 009, три поручений среза 010, две сроков заявок и очистка Zabbix среза 034")
+        "три задач среза 009, три поручений среза 010, две сроков заявок, очистка Zabbix среза 034 "
+        "и очистка журнала автоматизации среза 039")
 
 
 # --- nginx (CONTRACT-008, 1.2, 1.4) --------------------------------------------------------------------------------

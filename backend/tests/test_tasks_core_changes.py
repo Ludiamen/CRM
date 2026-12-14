@@ -239,7 +239,7 @@ def test_cron_has_27_registers_and_three_guarded_tasks_jobs():
                 aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
              and isinstance(node.func, ast.Name) and node.func.id == "register"]
-    assert len(calls) == 48, (f"вызовов register {len(calls)}, ожидается 47 "
+    assert len(calls) == 49, (f"вызовов register {len(calls)}, ожидается 49 "
                               "(срез 032 добавил два задания ботов, срез 034 — очистку Zabbix)")
     found = {}
     for node in calls:
