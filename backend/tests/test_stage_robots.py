@@ -316,3 +316,24 @@ def test_dispatch_stops_at_depth_limit_for_robot_and_rule():
         chain.reset(token)
     assert StageRobotRun.objects.filter(robot=robot).count() == 0
     assert rule.runs.count() == 0
+
+
+def test_atomic_requests_stays_disabled_for_chain_context():
+    """Защита цепочки опирается на on_commit при выходе атомика внутри child()."""
+    from django.conf import settings
+
+    assert settings.DATABASES["default"].get("ATOMIC_REQUESTS", False) is False
+
+
+def test_task_author_scope_runs_on_own_task(django_capture_on_commit_callbacks):
+    from apps.automation.models import StageRobotRun
+    from apps.tasks.services import tasks
+    from tests import support_tasks
+
+    author = support.make_employee()
+    task = support_tasks.make_task(author=author, assignee=author)
+    own = make_robot(author, stage="waiting", enabled=True, scope="task_author")
+    make_robot_action(own, 1, "comment", {"text": "свой"})
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks.change_status(author, task, "waiting")
+    assert StageRobotRun.objects.filter(robot=own, status="done").count() == 1
