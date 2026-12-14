@@ -16,3 +16,7 @@ class AutomationConfig(AppConfig):
         extensions.register("notification_kinds", notify_kinds.notification_kinds)
         extensions.register("stand_reset", stand.stand_reset)
         subscriptions.register()
+        from apps.core import events
+        from apps.automation.services import stage_robots
+
+        events.subscribe("core.user_dismissed", stage_robots.on_user_dismissed)

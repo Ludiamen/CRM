@@ -159,3 +159,28 @@ def _validate_placeholders(text: str) -> None:
     for found in re.findall(r"\{([^{}]+)\}", text):
         if found not in PLACEHOLDERS:
             raise RuleError("unknown_placeholder", "Неизвестная подстановка в тексте")
+
+
+def validate_robot(robot, *, actions: dict | None = None) -> None:
+    """Проверить робота стадии, его стадию и действия (PLAN-039, T-39014; FR-1251/1265)."""
+    from ..extensions import actions as registered_actions
+    from ..models import StageRobot
+
+    name = (robot.name or "").strip()
+    if not 1 <= len(name) <= 150:
+        raise RuleError("rule_invalid", "Название робота — от 1 до 150 знаков")
+    if robot.subject_type != StageRobot.Subject.TASK:
+        raise RuleError("rule_invalid", "Робот стадии поддерживает только задачу")
+    if robot.scope not in (StageRobot.Scope.GLOBAL, StageRobot.Scope.TASK_AUTHOR):
+        raise RuleError("rule_invalid", "Область робота — «Все» или «Задачи автора»")
+    if robot.stage not in StageRobot.Stage.values:
+        raise RuleError("rule_invalid", "Неизвестная стадия задачи")
+    if not _active(robot.author):
+        raise RuleError("rule_invalid", "Автор робота уволен")
+    if not PRIORITY_MIN <= robot.priority <= PRIORITY_MAX:
+        raise RuleError("priority_range", "Приоритет — от 1 до 999")
+    if robot.actions.count() > 20:
+        raise RuleError("actions_limit", "Не больше 20 действий на запуск")
+    registered = registered_actions() if actions is None else actions
+    for action in robot.actions.all():
+        _validate_action(action, registered)

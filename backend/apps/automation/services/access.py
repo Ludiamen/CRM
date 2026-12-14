@@ -49,3 +49,27 @@ def visible_rules(user):
     if managed:
         condition |= Q(scope=Rule.Scope.QUEUE, queue_id__in=managed)
     return Rule.objects.filter(condition)
+
+
+def can_manage_robot(user, robot) -> bool:
+    """Глобальные роботы — `automation.manage`; роботы автора — автор задачи."""
+    if getattr(user, "state", "") == "dismissed":
+        return False
+    if _permission(user, "automation.manage"):
+        return True
+    from ..models import StageRobot
+
+    if robot.scope == StageRobot.Scope.TASK_AUTHOR:
+        return robot.author_id == user.pk and _permission(user, "tasks.use")
+    return False
+
+
+def visible_robots(user):
+    """Роботы, видимые пользователю: все у администратора, свои — у автора задачи."""
+    from ..models import StageRobot
+
+    if getattr(user, "state", "") == "dismissed":
+        return StageRobot.objects.none()
+    if _permission(user, "automation.manage"):
+        return StageRobot.objects.all()
+    return StageRobot.objects.filter(scope=StageRobot.Scope.TASK_AUTHOR, author=user)

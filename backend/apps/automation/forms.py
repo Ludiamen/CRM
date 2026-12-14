@@ -5,7 +5,7 @@ from django import forms
 from django.forms import inlineformset_factory
 
 from .action_registry import ACTIONS
-from .models import Rule, RuleAction
+from .models import Rule, RuleAction, StageRobot, StageRobotAction
 from .services.validation import TRIGGERS
 
 
@@ -123,3 +123,59 @@ class RuleActionForm(forms.ModelForm):
 
 RuleActionFormSet = inlineformset_factory(Rule, RuleAction, form=RuleActionForm, extra=1, can_delete=True,
                                           max_num=20, validate_max=True)
+
+
+class StageRobotForm(forms.ModelForm):
+    """Форма робота стадии: субъект всегда задача, стадия — из четырёх."""
+
+    class Meta:
+        from .models import StageRobot
+
+        model = StageRobot
+        fields = ("name", "scope", "stage", "priority", "enabled")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _bootstrap(self)
+
+
+class StageRobotActionForm(forms.ModelForm):
+    kind = forms.ChoiceField(label="Действие", choices=[(code, title) for code, title in ACTION_LABELS.items()])
+    params_text = forms.CharField(label="Параметры (JSON)", required=False,
+                                  widget=forms.Textarea(attrs={"rows": 2}))
+
+    class Meta:
+        from .models import StageRobotAction
+
+        model = StageRobotAction
+        fields = ("order", "kind", "delay_seconds")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].choices = _action_choices()
+        _bootstrap(self)
+        if self.instance and self.instance.pk and not self.is_bound:
+            self.fields["params_text"].initial = json.dumps(self.instance.params, ensure_ascii=False)
+
+    def clean_params_text(self):
+        raw = (self.cleaned_data.get("params_text") or "").strip()
+        if not raw:
+            return {}
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError:
+            raise forms.ValidationError("Параметры должны быть JSON-объектом")
+        if not isinstance(value, dict):
+            raise forms.ValidationError("Параметры должны быть объектом")
+        return value
+
+    def save(self, commit=True):
+        action = super().save(commit=False)
+        action.params = self.cleaned_data.get("params_text") or {}
+        if commit:
+            action.save()
+        return action
+
+
+StageRobotActionFormSet = inlineformset_factory(StageRobot, StageRobotAction, form=StageRobotActionForm,
+                                                extra=1, can_delete=True, max_num=20, validate_max=True)

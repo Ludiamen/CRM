@@ -1,0 +1,38 @@
+{% extends layout %}
+{% block title %}Роботы стадий{% endblock %}
+{% block content %}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link" href="/automation/">Правила</a></li>
+  <li class="nav-item"><a class="nav-link active" href="/automation/robots/">Роботы стадий</a></li>
+</ul>
+<div class="page-head d-flex justify-content-between align-items-center">
+  <h1 class="page-title">Роботы стадий</h1>
+  <a class="btn btn-primary" href="/automation/robots/new/">Новый робот</a>
+</div>
+{% if robots %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Название</th><th>Стадия</th><th>Область</th><th>Приоритет</th><th>Состояние</th><th></th></tr></thead>
+    <tbody>
+      {% for robot in robots %}
+      <tr>
+        <td><a href="/automation/robots/{{ robot.pk }}/edit/">{{ robot.name }}</a></td>
+        <td>{{ robot.get_stage_display }}</td>
+        <td>{{ robot.get_scope_display }}</td>
+        <td>{{ robot.priority }}</td>
+        <td>{% if robot.enabled %}<span class="badge text-bg-success">включено</span>{% else %}<span class="badge text-bg-secondary">выключено</span>{% endif %}</td>
+        <td class="text-end">
+          <form method="post" action="/automation/robots/{{ robot.pk }}/toggle/" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary" type="submit">{% if robot.enabled %}Выключить{% else %}Включить{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-muted">Роботов пока нет. Создайте первого.</p>
+{% endif %}
+<p><a href="/automation/robots/runs/">Журнал роботов</a></p>
+{% endblock %}

@@ -76,3 +76,19 @@ def _finish(run, status: str, reason: str) -> None:
     run.finished_at = timezone.now()
     run.save(update_fields=["status", "reason", "finished_at"])
 
+
+
+def on_user_dismissed(user_id=None, **kwargs) -> int:
+    """Выключить роботов уволенного автора и отменить их отложенные действия."""
+    if not user_id:
+        return 0
+    from . import journal, tick
+
+    count = 0
+    for robot in StageRobot.objects.filter(author_id=user_id, enabled=True):
+        robot.enabled = False
+        robot.save(update_fields=["enabled", "updated_at"])
+        tick.cancel_robot(robot)
+        journal.stage_robot_changed(robot, "automation.stage_robot_disabled")
+        count += 1
+    return count

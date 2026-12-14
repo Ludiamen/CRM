@@ -76,32 +76,32 @@ T-39019; `docs/reference/capabilities.md` — T-39021 и T-39026. Прогоны
   правила, для остальных событий — только правила; `subscriptions.py`
   вызывает диспетчер — `backend/apps/automation/services/dispatch.py`,
   `backend/apps/automation/subscriptions.py` — (FR-1257).
-- [ ] T-39011 [review] Независимое ревью этапа 2 —
+- [x] T-39011 [review] Независимое ревью этапа 2 —
   `docs/reviews/CODE-039-stage2.md` — (FR-1252…1258, FR-1266).
 
 ## Этап 3 — права, форма, страницы, журнал
 
-- [ ] T-39012 [code] RED: доступ (администратор, автор задачи, наблюдатель,
+- [x] T-39012 [code] RED: доступ (администратор, автор задачи, наблюдатель,
   уволенный автор, прямой адрес), вкладки, список, форма, журнал, отсутствие
   нового пункта меню — `backend/tests/test_stage_robots_access.py`,
   `backend/tests/test_stage_robots_pages.py` — (FR-1256, FR-1259).
-- [ ] T-39013 [code] `access.can_manage_robot`, `visible_robots`; новая
+- [x] T-39013 [code] `access.can_manage_robot`, `visible_robots`; новая
   подписка на `core.user_dismissed` (образец — `apps/knowledge/apps.py:23`)
   выключает роботов уволенного автора и отменяет их отложенные действия;
   правила не трогаются: FR-812 в части правил — известный дефект CAP-66 вне
   среза (записано в `crm-work/slice039/facts.md` §4) —
   `backend/apps/automation/services/access.py`, `backend/apps/automation/apps.py` —
   (FR-1256).
-- [ ] T-39014 [code] `validate_robot`: субъект `task`, область, стадия,
+- [x] T-39014 [code] `validate_robot`: субъект `task`, область, стадия,
   приоритет, задержка, действия, подстановки FR-817; отклонения с понятным
   сообщением — `backend/apps/automation/services/validation.py` — (FR-1251,
   FR-1265).
-- [ ] T-39015 [code] `StageRobotForm`, `StageRobotActionFormSet` (`max_num=20`),
+- [x] T-39015 [code] `StageRobotForm`, `StageRobotActionFormSet` (`max_num=20`),
   вкладки «Правила» / «Роботы стадий», список, форма, переключение, журнал;
   меню order 66 не меняется — `backend/apps/automation/forms.py`,
   `backend/apps/automation/views.py`, `backend/apps/automation/urls.py`,
   `backend/templates/automation/` — (FR-1259).
-- [ ] T-39016 [code] Русские подписи новых событий аудита —
+- [x] T-39016 [code] Русские подписи новых событий аудита —
   `backend/apps/automation/audit_labels.py` — (FR-1258).
 - [ ] T-39017 [review] Независимое ревью этапа 3 —
   `docs/reviews/CODE-039-stage3.md` — (FR-1256, FR-1259, FR-1265).
