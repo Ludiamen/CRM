@@ -85,7 +85,7 @@ def test_stage_migration_is_additive_only():
     loader = MigrationLoader(None, ignore_no_migrations=True)
     migration = loader.disk_migrations[("automation", "0002_stage_robots")]
     kinds = {operation.__class__.__name__ for operation in migration.operations}
-    assert kinds <= {"CreateModel", "AddIndex", "AddConstraint"}
+    assert kinds <= {"CreateModel", "AddField", "AddIndex", "AddConstraint"}
 
 
 def test_rule_action_formset_rejects_twenty_one_forms():

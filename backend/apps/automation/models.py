@@ -124,6 +124,7 @@ class RuleRun(models.Model):
             models.Index(fields=["subject_type", "subject_id", "created_at"], name="automation_run_subject"),
             models.Index(fields=["status", "created_at"], name="automation_run_status"),
             models.Index(fields=["chain_id"], name="automation_run_chain"),
+            models.Index(fields=["created_at"], name="automation_run_created"),
         ]
 
     def __str__(self) -> str:
@@ -273,6 +274,7 @@ class StageRobotRun(models.Model):
             models.Index(fields=["subject_type", "subject_id", "created_at"], name="automation_stage_run_subject"),
             models.Index(fields=["status", "created_at"], name="automation_stage_run_status"),
             models.Index(fields=["chain_id"], name="automation_stage_run_chain"),
+            models.Index(fields=["created_at"], name="automation_stage_run_created"),
         ]
 
     def __str__(self) -> str:

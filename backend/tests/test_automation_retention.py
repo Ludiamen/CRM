@@ -36,13 +36,15 @@ def test_retention_removes_old_runs_and_actions_for_both_engines():
     fresh_robot_run = make_robot_run(robot, event_id="task-status:2", created_at=moment)
 
     removed = automation_retention(now=moment)
-    assert removed >= 2
+    assert removed == 4
     assert not RuleActionRun.objects.filter(run=old_run).exists()
     assert not StageRobotActionRun.objects.filter(run=old_robot_run).exists()
     assert not type(old_run).objects.filter(pk=old_run.pk).exists()
     assert not type(old_robot_run).objects.filter(pk=old_robot_run.pk).exists()
     assert type(fresh_run).objects.filter(pk=fresh_run.pk).exists()
     assert type(fresh_robot_run).objects.filter(pk=fresh_robot_run.pk).exists()
+    assert type(rule).objects.filter(pk=rule.pk).exists()
+    assert type(robot).objects.filter(pk=robot.pk).exists()
     assert automation_retention(now=moment) == 0
 
 
