@@ -54,8 +54,10 @@ def test_robot_creation_is_audited():
     admin = support.make_admin()
     client = support.logged_in(admin)
     data = {"name": "Аудит", "scope": "global", "stage": "waiting", "priority": "100",
-            "actions-TOTAL_FORMS": "0", "actions-INITIAL_FORMS": "0",
-            "actions-MIN_NUM_FORMS": "0", "actions-MAX_NUM_FORMS": "20"}
+            "actions-TOTAL_FORMS": "1", "actions-INITIAL_FORMS": "0",
+            "actions-MIN_NUM_FORMS": "0", "actions-MAX_NUM_FORMS": "20",
+            "actions-0-order": "1", "actions-0-kind": "comment",
+            "actions-0-params_text": '{"text": "шаг"}', "actions-0-delay_seconds": "0"}
     assert client.post("/automation/robots/new/", data).status_code == 302
     event = AuditEvent.objects.filter(action="automation.stage_robot_created").latest("pk")
     assert event.object_type == "automation.stage_robot"

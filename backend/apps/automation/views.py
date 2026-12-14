@@ -70,6 +70,8 @@ def rule_edit(request, pk: int):
         try:
             with transaction.atomic():
                 rule = form.save()
+                if not access.can_manage(request.user, rule):
+                    raise validation.RuleError("no_access", "Нельзя настроить правило этой области")
                 formset.instance = rule
                 formset.save()
                 validation.validate_rule(rule)
@@ -175,6 +177,8 @@ def robot_edit(request, pk: int):
         try:
             with transaction.atomic():
                 robot = form.save()
+                if not access.can_manage_robot(request.user, robot):
+                    raise validation.RuleError("no_access", "Нельзя настроить робота этой области")
                 formset.instance = robot
                 formset.save()
                 validation.validate_robot(robot)

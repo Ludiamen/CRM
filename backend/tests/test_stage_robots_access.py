@@ -107,3 +107,81 @@ def test_dismissal_disables_robot_and_cancels_pending(django_capture_on_commit_c
     robot.refresh_from_db()
     assert robot.enabled is False
     assert StageRobotActionRun.objects.get(run=run).status == "skipped"
+
+def _robot_form_data(scope="task_author"):
+    return {"name": "Мой робот", "scope": scope, "stage": "waiting", "priority": "100",
+            "actions-TOTAL_FORMS": "1", "actions-INITIAL_FORMS": "0",
+            "actions-MIN_NUM_FORMS": "0", "actions-MAX_NUM_FORMS": "20",
+            "actions-0-order": "1", "actions-0-kind": "comment",
+            "actions-0-params_text": '{"text": "шаг"}', "actions-0-delay_seconds": "0"}
+
+
+def test_author_cannot_escalate_own_robot_scope_to_global():
+    """FR-1256: edit не даёт поднять область робота в обход automation.manage."""
+    from apps.automation.models import StageRobot
+
+    author = support.make_with_permissions("tasks.use")
+    robot = make_robot(author, scope=StageRobot.Scope.TASK_AUTHOR)
+    make_robot_action(robot, 1, "comment", {"text": "шаг"})
+    client = support.logged_in(author)
+    data = _robot_form_data("global")
+    data["name"] = robot.name
+    response = client.post(f"/automation/robots/{robot.pk}/edit/", data)
+    assert response.status_code == 200
+    robot.refresh_from_db()
+    assert robot.scope == "task_author"
+
+
+def test_author_cannot_escalate_own_rule_scope_to_global():
+    """Та же эскалация в rule_edit из 013 закрыта вместе с роботами."""
+    from apps.automation.models import Rule
+    from tests.support_automation import make_rule
+
+    author = support.make_with_permissions("tasks.use")
+    rule = make_rule(author, subject_type="task", scope="task_author", trigger="task_status_changed")
+    client = support.logged_in(author)
+    data = {"name": rule.name, "subject_type": "task", "scope": "global", "queue": "",
+            "trigger": "task_status_changed", "priority": "100",
+            "actions-TOTAL_FORMS": "0", "actions-INITIAL_FORMS": "0",
+            "actions-MIN_NUM_FORMS": "0", "actions-MAX_NUM_FORMS": "20"}
+    response = client.post(f"/automation/{rule.pk}/edit/", data)
+    assert response.status_code == 200
+    rule.refresh_from_db()
+    assert rule.scope == "task_author"
+
+
+def test_foreign_robot_edit_and_toggle_are_denied():
+    from apps.automation.models import StageRobot
+
+    author = support.make_with_permissions("tasks.use")
+    robot = make_robot(author, scope=StageRobot.Scope.TASK_AUTHOR)
+    make_robot_action(robot, 1, "comment", {"text": "шаг"})
+    stranger = support.make_with_permissions("tasks.use")
+    client = support.logged_in(stranger)
+    assert client.get(f"/automation/robots/{robot.pk}/edit/").status_code == 403
+    assert client.post(f"/automation/robots/{robot.pk}/toggle/").status_code == 403
+
+
+def test_toggle_writes_audit_event():
+    from apps.core.models import AuditEvent
+
+    admin = support.make_admin()
+    robot = make_robot(admin, enabled=True)
+    response = support.logged_in(admin).post(f"/automation/robots/{robot.pk}/toggle/")
+    assert response.status_code == 302
+    assert AuditEvent.objects.filter(action="automation.stage_robot_disabled",
+                                     object_id=str(robot.pk)).exists()
+
+
+def test_robot_without_actions_is_rejected():
+    from apps.automation.models import StageRobot
+
+    admin = support.make_admin()
+    client = support.logged_in(admin)
+    data = {"name": "Пустой", "scope": "global", "stage": "waiting", "priority": "100",
+            "actions-TOTAL_FORMS": "0", "actions-INITIAL_FORMS": "0",
+            "actions-MIN_NUM_FORMS": "0", "actions-MAX_NUM_FORMS": "20"}
+    response = client.post("/automation/robots/new/", data)
+    assert response.status_code == 200
+    assert "хотя бы одно действие" in response.content.decode()
+    assert StageRobot.objects.filter(name="Пустой").exists() is False

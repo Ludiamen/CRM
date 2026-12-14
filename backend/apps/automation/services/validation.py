@@ -179,7 +179,10 @@ def validate_robot(robot, *, actions: dict | None = None) -> None:
         raise RuleError("rule_invalid", "Автор робота уволен")
     if not PRIORITY_MIN <= robot.priority <= PRIORITY_MAX:
         raise RuleError("priority_range", "Приоритет — от 1 до 999")
-    if robot.actions.count() > 20:
+    count = robot.actions.count()
+    if count < 1:
+        raise RuleError("rule_invalid", "Добавьте хотя бы одно действие")
+    if count > 20:
         raise RuleError("actions_limit", "Не больше 20 действий на запуск")
     registered = registered_actions() if actions is None else actions
     for action in robot.actions.all():
