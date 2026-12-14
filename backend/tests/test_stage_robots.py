@@ -204,3 +204,115 @@ def test_robot_notification_has_no_task_text():
     dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:60", {"after": "waiting"})
     notice = Notification.objects.get(kind="automation.rule_notice")
     assert "Секретное" not in notice.text
+
+
+def test_robot_and_rule_share_twenty_action_budget():
+    """FR-1257/1267: робот и правило в одной цепочке вместе не больше 20 действий."""
+    from apps.automation.models import StageRobotActionRun
+    from apps.automation.services import dispatch
+    from tests.support_automation import make_action, make_rule
+
+    author, task, robot = _task_with_robot()
+    task.status = "waiting"
+    task.save(update_fields=["status"])
+    robot.actions.all().delete()
+    for order in range(1, 13):
+        make_robot_action(robot, order, "comment", {"text": f"робот {order}"})
+    rule = make_rule(author, subject_type="task", trigger="task_status_changed", enabled=True, priority=1,
+                     conditions=[{"field": "status", "op": "=", "value": "waiting"}])
+    for order in range(1, 13):
+        make_action(rule, order, "comment", {"text": f"правило {order}"})
+    dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:70", {"after": "waiting"})
+    rows = StageRobotActionRun.objects.filter(run__robot=robot)
+    rule_actions = rule.runs.get().actions
+    assert rows.filter(status="done").count() + rule_actions.filter(status="done").count() == 20
+    assert rule_actions.filter(status="skipped", reason="предел 20 действий").count() == 4
+
+
+def test_task_creation_and_field_change_do_not_run_robot(django_capture_on_commit_callbacks):
+    from apps.automation.models import StageRobotRun
+    from apps.tasks.services import tasks
+    from tests import support_tasks
+
+    author, _, robot = _task_with_robot()
+    with django_capture_on_commit_callbacks(execute=True):
+        task = support_tasks.make_task(author=author, assignee=author)
+        tasks.update(author, task, title="Новое название")
+    assert StageRobotRun.objects.filter(robot=robot).count() == 0
+
+
+def test_task_author_scope_limits_robot_to_own_tasks(django_capture_on_commit_callbacks):
+    from apps.automation.models import StageRobotRun
+    from apps.tasks.services import tasks
+    from tests import support_tasks
+
+    author = support.make_admin()
+    other = support.make_employee()
+    task = support_tasks.make_task(author=author, assignee=author)
+    foreign = make_robot(other, stage="waiting", enabled=True, scope="task_author")
+    make_robot_action(foreign, 1, "comment", {"text": "чужой"})
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks.change_status(author, task, "waiting")
+    assert StageRobotRun.objects.filter(robot=foreign).count() == 0
+
+
+def test_robot_action_error_does_not_stop_next_action():
+    from apps.automation.models import StageRobotActionRun
+    from apps.automation.services import dispatch
+    from apps.tasks.models import TaskComment
+
+    _, task, robot = _task_with_robot()
+    robot.actions.all().delete()
+    make_robot_action(robot, 1, "assign", {"mode": "employee", "employee": 999999})
+    make_robot_action(robot, 2, "comment", {"text": "после ошибки"})
+    dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:80", {"after": "waiting"})
+    rows = StageRobotActionRun.objects.filter(run__robot=robot).order_by("order")
+    assert [row.status for row in rows] == ["skipped", "done"]
+    assert TaskComment.objects.filter(task=task, text="после ошибки").exists()
+
+
+def test_stale_robot_rows_are_failed():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.automation.models import StageRobotActionRun
+    from apps.automation.services import tick
+    from tests.support_stage_robots import make_robot_run
+
+    robot = make_robot()
+    edge = timezone.now() - timedelta(minutes=20)
+    run = make_robot_run(robot, created_at=edge)
+    row = StageRobotActionRun.objects.create(run=run, order=1, kind="comment", status="running",
+                                             started_at=edge)
+    tick.run_due()
+    row.refresh_from_db()
+    run.refresh_from_db()
+    assert row.status == "failed"
+    assert run.status == "failed"
+
+
+def test_dispatch_stops_at_depth_limit_for_robot_and_rule():
+    """FR-1257: общая глубина 3 — на глубине 4 не запускаются ни робот, ни правило."""
+    from apps.automation.models import StageRobotRun
+    from apps.automation.services import chain, dispatch
+    from tests.support_automation import make_action, make_rule
+
+    author, task, robot = _task_with_robot()
+    task.status = "waiting"
+    task.save(update_fields=["status"])
+    rule = make_rule(author, subject_type="task", trigger="task_status_changed", enabled=True, priority=1,
+                     conditions=[{"field": "status", "op": "=", "value": "waiting"}])
+    make_action(rule, 1, "comment", {"text": "не должно"})
+    token = chain.start("task", task.pk)
+    try:
+        with chain.child("rule", 1):
+            with chain.child("rule", 2):
+                with chain.child("rule", 3):
+                    assert chain.depth() == 4
+                    dispatch.dispatch("task", task.pk, "task_status_changed", "task-status:90",
+                                      {"after": "waiting"})
+    finally:
+        chain.reset(token)
+    assert StageRobotRun.objects.filter(robot=robot).count() == 0
+    assert rule.runs.count() == 0
