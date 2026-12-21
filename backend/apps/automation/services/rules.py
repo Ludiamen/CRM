@@ -104,3 +104,19 @@ def _finish(run, status: str, reason: str) -> None:
     run.reason = reason[:255]
     run.finished_at = timezone.now()
     run.save(update_fields=["status", "reason", "finished_at"])
+
+
+def on_user_dismissed(user_id=None, **kwargs) -> int:
+    """Выключить правила уволенного автора и отменить их отложенные действия."""
+    if not user_id:
+        return 0
+    from . import journal, tick
+
+    count = 0
+    for rule in Rule.objects.filter(author_id=user_id, enabled=True):
+        rule.enabled = False
+        rule.save(update_fields=["enabled", "updated_at"])
+        tick.cancel_rule(rule)
+        journal.rule_changed(rule, "automation.rule_disabled")
+        count += 1
+    return count

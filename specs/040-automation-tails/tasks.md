@@ -20,14 +20,14 @@ T-40002; `tests/test_automation_dismissal.py` — T-40001/T-40002;
 
 ## Этап 1 — увольнение автора правил
 
-- [ ] T-40001 [code] RED: включённое правило автора с отложенным действием
+- [x] T-40001 [code] RED: включённое правило автора с отложенным действием
   выключается, действие `skipped`, аудит `automation.rule_disabled` без автора;
   уже выключенное правило не даёт записи; чужое правило не меняется; повторное
   событие идемпотентно; отложенные строки ранее выключенного правила дозревают
   `skipped` через `tick.run_due`; аудит и лог без ПДн и секретов —
   `backend/tests/test_automation_dismissal.py` — (FR-1268, FR-1269, FR-1270,
   NFR-897).
-- [ ] T-40002 [code] `rules.on_user_dismissed(user_id)`: выключение правил
+- [x] T-40002 [code] `rules.on_user_dismissed(user_id)`: выключение правил
   автора, `tick.cancel_rule`, аудит без автора; подписка в `apps.py` рядом с
   роботами; без импорта `org` — `backend/apps/automation/services/rules.py`,
   `backend/apps/automation/apps.py` — (FR-1268…1270).

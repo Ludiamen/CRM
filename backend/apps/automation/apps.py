@@ -17,6 +17,7 @@ class AutomationConfig(AppConfig):
         extensions.register("stand_reset", stand.stand_reset)
         subscriptions.register()
         from apps.core import events
-        from apps.automation.services import stage_robots
+        from apps.automation.services import rules, stage_robots
 
+        events.subscribe("core.user_dismissed", rules.on_user_dismissed)
         events.subscribe("core.user_dismissed", stage_robots.on_user_dismissed)
