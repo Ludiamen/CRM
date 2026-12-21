@@ -36,14 +36,14 @@ T-40002; `tests/test_automation_dismissal.py` — T-40001/T-40002;
 
 ## Этап 2 — замер NFR-889
 
-- [ ] T-40004 [code] `benchmark_automation.py`: 200 роботов стадии `waiting` +
+- [x] T-40004 [code] `benchmark_automation.py`: 200 роботов стадии `waiting` +
   200 правил `task_status_changed` с условием `status = waiting`; 30 прогревов,
   100 событий `dispatch.dispatch`; p95 = `times[int(0.95*n)-1]`, median, max,
   top; удаление созданных строк; запуск через `standtools`; источник — первая
   активная задача и первый активный сотрудник, иначе явный выход, как в
   `benchmark_rules.py` — `backend/tests/load/benchmark_automation.py` —
   (FR-1271, NFR-895, NFR-896).
-- [ ] T-40005 [arch] `run-load.sh`: запуск под
+- [x] T-40005 [arch] `run-load.sh`: запуск под
   `crm-work/slice040/test.lock`, `load.log`/`load.status`/`load.exit`, без
   сброса стенда; базовый замер и артефакт — `crm-work/slice040/` —
   (FR-1271, NFR-896).
@@ -52,13 +52,13 @@ T-40002; `tests/test_automation_dismissal.py` — T-40001/T-40002;
 
 ## Этап 3 — оптимизация по факту
 
-- [ ] T-40007 [code] **Только если базовый p95 > 100 мс:** убрать лишние
+- [x] T-40007 [code] **Только если базовый p95 > 100 мс:** убрать лишние
   `select_related`/`prefetch_related`, тянуть действия только для
   прошедших условия/стадию, пакетная запись пропусков; при необходимости —
   аддитивный индекс (миграция `automation 0003`). Поведение не меняется —
   `backend/apps/automation/services/{rules.py,stage_robots.py}`, при индексе —
   `models.py`/`migrations/0003` — (FR-1272, FR-1273).
-- [ ] T-40008 [arch] Повторный замер после правок; если p95 всё ещё > 100 —
+- [x] T-40008 [arch] Повторный замер после правок; если p95 всё ещё > 100 —
   остановка, факты владельцу, NFR не меняется — `crm-work/slice040/load.log`,
   `crm-work/slice040/facts.md` — (FR-1272, FR-1273, NFR-895).
 - [ ] T-40009 [review] Независимое ревью этапа 3 (или запись «не требовалась»)

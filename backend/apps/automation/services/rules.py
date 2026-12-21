@@ -22,7 +22,7 @@ def matching_rules(subject, event: str, obj):
     queue_id = subject.queue_id(obj) if callable(subject.queue_id) else None
     author_id = subject.author_id(obj) if callable(subject.author_id) else None
     result = []
-    for rule in found.select_related("queue", "author").prefetch_related("actions"):
+    for rule in found:
         if rule.scope == Rule.Scope.QUEUE and (queue_id is None or rule.queue_id != queue_id):
             continue
         if rule.scope == Rule.Scope.TASK_AUTHOR and (author_id is None or rule.author_id != author_id):
@@ -48,6 +48,7 @@ def on_event(subject_type: str, subject_id: int, event: str, event_id: str, data
             values = {**values, **data}
         count = 0
         skipped = []
+        ready = []
         current = chain.current()
         root = (current.root_run_id or current.id) if current is not None else None
         for rule in matching_rules(subject, event, obj):
@@ -60,6 +61,17 @@ def on_event(subject_type: str, subject_id: int, event: str, event_id: str, data
                     depth=max(chain.depth(), 1), status=RuleRun.Status.SKIPPED,
                     reason="условия не совпали", finished_at=timezone.now()))
                 continue
+            ready.append(rule)
+        if skipped:
+            try:
+                RuleRun.objects.bulk_create(skipped)
+            except IntegrityError:
+                pass
+        if ready:
+            from django.db.models import prefetch_related_objects
+
+            prefetch_related_objects(ready, "actions")
+        for rule in ready:
             run = _claim(rule, subject_type, subject_id, event, event_id)
             if run is None:
                 continue
@@ -75,11 +87,6 @@ def on_event(subject_type: str, subject_id: int, event: str, event_id: str, data
                 continue
             _finish(run, RuleRun.Status.DONE, "")
             count += 1
-        if skipped:
-            try:
-                RuleRun.objects.bulk_create(skipped)
-            except IntegrityError:
-                pass
         return count
     finally:
         if token is not None:

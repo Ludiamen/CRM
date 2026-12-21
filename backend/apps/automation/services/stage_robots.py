@@ -17,7 +17,7 @@ def matching_robots(after: str, author_id: int | None):
     """Включённые роботы, чья стадия равна новому статусу и чья область доступна."""
     found = StageRobot.objects.filter(enabled=True, subject_type=StageRobot.Subject.TASK, stage=after)
     result = []
-    for robot in found.select_related("author").prefetch_related("actions"):
+    for robot in found.prefetch_related("actions"):
         if robot.scope == StageRobot.Scope.TASK_AUTHOR and (author_id is None or robot.author_id != author_id):
             continue
         result.append(robot)
