@@ -16,7 +16,9 @@ from apps.core.models import User
 from apps.tasks.models import Task
 
 author = User.objects.filter(state="active").order_by("pk").first()
-task = Task.objects.filter(deleted_at__isnull=True).order_by("pk").first()
+# Исключаем задачу уже в стадии роботов: иначе условия правил совпадут и замер
+# превратится в лавину запусков (см. facts.md, 4,2 с).
+task = Task.objects.filter(deleted_at__isnull=True).exclude(status="waiting").order_by("pk").first()
 if author is None or task is None:
     raise SystemExit("нет активного сотрудника или задачи для замера")
 
@@ -25,7 +27,7 @@ if author is None or task is None:
 # стадию: роботы не совпадают, условия правил ложны. Запись 400 запусков при
 # совпадении всех — отдельная стоимость исполнения, не «проверки».
 stage = "waiting"
-event_stage = "done" if stage != "done" else "new"
+event_stage = task.status
 prefix = f"LOAD40-{time.time_ns()}"
 for index in range(200):
     StageRobot.objects.create(name=f"{prefix}-robot-{index}", subject_type="task", scope="global",
