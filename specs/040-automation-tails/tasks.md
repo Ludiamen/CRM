@@ -70,7 +70,7 @@ T-40002; `tests/test_automation_dismissal.py` — T-40001/T-40002;
   тесты чисел и меню — `crm-work/slice040/full.*` — (FR-1274, FR-1275).
 - [x] T-40011 [code] Отчёт приёмки — `specs/040-automation-tails/acceptance.md`
   — (все FR/NFR).
-- [ ] T-40012 [review] Независимое ревью приёмки —
+- [x] T-40012 [review] Независимое ревью приёмки —
   `docs/reviews/ACCEPT-040.md` — (все).
 
 ## Точные числа и границы
