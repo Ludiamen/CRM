@@ -31,7 +31,7 @@ T-40002; `tests/test_automation_dismissal.py` — T-40001/T-40002;
   автора, `tick.cancel_rule`, аудит без автора; подписка в `apps.py` рядом с
   роботами; без импорта `org` — `backend/apps/automation/services/rules.py`,
   `backend/apps/automation/apps.py` — (FR-1268…1270).
-- [ ] T-40003 [review] Независимое ревью этапа 1 —
+- [x] T-40003 [review] Независимое ревью этапа 1 —
   `docs/reviews/CODE-040-stage1.md` — (FR-1268…1270).
 
 ## Этап 2 — замер NFR-889
@@ -47,7 +47,7 @@ T-40002; `tests/test_automation_dismissal.py` — T-40001/T-40002;
   `crm-work/slice040/test.lock`, `load.log`/`load.status`/`load.exit`, без
   сброса стенда; базовый замер и артефакт — `crm-work/slice040/` —
   (FR-1271, NFR-896).
-- [ ] T-40006 [review] Независимое ревью этапа 2 (методика, артефакт) —
+- [x] T-40006 [review] Независимое ревью этапа 2 (методика, артефакт) —
   `docs/reviews/CODE-040-stage2.md` — (FR-1271, NFR-895/896).
 
 ## Этап 3 — оптимизация по факту
@@ -61,14 +61,14 @@ T-40002; `tests/test_automation_dismissal.py` — T-40001/T-40002;
 - [x] T-40008 [arch] Повторный замер после правок; если p95 всё ещё > 100 —
   остановка, факты владельцу, NFR не меняется — `crm-work/slice040/load.log`,
   `crm-work/slice040/facts.md` — (FR-1272, FR-1273, NFR-895).
-- [ ] T-40009 [review] Независимое ревью этапа 3 (или запись «не требовалась»)
+- [x] T-40009 [review] Независимое ревью этапа 3 (или запись «не требовалась»)
   — `docs/reviews/CODE-040-stage3.md` — (FR-1272, FR-1273).
 
 ## Этап 4 — приёмка
 
-- [ ] T-40010 [arch] Полный серверный прогон `systemd-run --user`, ворота,
+- [x] T-40010 [arch] Полный серверный прогон `systemd-run --user`, ворота,
   тесты чисел и меню — `crm-work/slice040/full.*` — (FR-1274, FR-1275).
-- [ ] T-40011 [code] Отчёт приёмки — `specs/040-automation-tails/acceptance.md`
+- [x] T-40011 [code] Отчёт приёмки — `specs/040-automation-tails/acceptance.md`
   — (все FR/NFR).
 - [ ] T-40012 [review] Независимое ревью приёмки —
   `docs/reviews/ACCEPT-040.md` — (все).
