@@ -22,3 +22,7 @@ class CalendarConfig(AppConfig):
         extensions.register("stand_reset", stand.stand_reset)
         extensions.register("unit_usage", units.unit_usage)
         extensions.register("mail_renderers", mail_renderers.renderers)
+        from apps.core import events
+        from apps.calendar.services import external
+
+        events.subscribe("core.user_dismissed", external.on_user_dismissed)

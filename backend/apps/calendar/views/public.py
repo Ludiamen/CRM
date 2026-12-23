@@ -151,6 +151,8 @@ def external_calendars(request):
             elif action == "sync":
                 row = rows.filter(pk=int(request.POST.get("pk") or 0)).first()
                 if row is not None:
+                    if not row.enabled:
+                        raise CalendarError("disabled", "Календарь выключен.")
                     external.sync(row)
             flash(request, "Готово")
         except (CalendarError, ValueError) as exc:

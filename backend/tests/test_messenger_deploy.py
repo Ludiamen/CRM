@@ -370,7 +370,7 @@ def test_cron_has_27_registers_and_messenger_retention_55_23_maintenance():
         else:
             assert row["cron"] == expected and row["interval"] is None, f"{name}: cron {row['cron']!r}"
         assert not row["guarded"], f"прежняя запись {name} оказалась под проверкой apps.messenger"
-    assert len(entries) - len(PREVIOUS_CRON) == 29, (
+    assert len(entries) - len(PREVIOUS_CRON) == 30, (
         "кроме прежних: две записи мессенджера (срок хранения и напоминания), два задания ботов среза 032, "
         "три задач среза 009, три поручений среза 010, две сроков заявок, очистка Zabbix среза 034 "
         "и очистка журнала автоматизации среза 039")

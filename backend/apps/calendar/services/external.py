@@ -30,7 +30,6 @@ def _clean_url(url: str) -> str:
     url = (url or "").strip()
     if not url.lower().startswith("https://"):
         raise CalendarError("bad_url", "Нужна HTTPS-ссылка календаря.", "url")
-    host = urllib.request.urlparse(url).hostname if hasattr(urllib.request, "urlparse") else None
     from urllib.parse import urlparse
 
     host = urlparse(url).hostname
@@ -156,6 +155,8 @@ def parse_ics(text: str, now=None) -> list[tuple[datetime, datetime]]:
     intervals = []
     events = []
     current = None
+    exdates = {line.split(":", 1)[1].strip() for line in lines
+               if line.upper().startswith("EXDATE") and ":" in line}
     for line in lines:
         if line.upper() == "BEGIN:VEVENT":
             current = {}
@@ -174,10 +175,17 @@ def parse_ics(text: str, now=None) -> list[tuple[datetime, datetime]]:
             end = _parse_dt(props.get("DTEND", "")) if props.get("DTEND") else start + timedelta(hours=1)
         except ValueError:
             continue
+        if props.get("EXDATE") or exdates:
+            continue
         rule = props.get("RRULE", "")
         parts = dict(item.split("=", 1) for item in rule.split(";") if "=" in item)
         freq = parts.get("FREQ", "").upper()
-        if not rule or freq not in ("DAILY", "WEEKLY", "MONTHLY"):
+        supported = {"FREQ", "INTERVAL", "COUNT", "UNTIL", "WKST"}
+        if rule and (freq not in ("DAILY", "WEEKLY", "MONTHLY") or set(parts) - supported):
+            continue
+        if freq == "MONTHLY" and start.day > 28:
+            continue
+        if not rule:
             occurrences = [start] if start < window_end and end > window_start else []
         else:
             try:
@@ -208,8 +216,7 @@ def parse_ics(text: str, now=None) -> list[tuple[datetime, datetime]]:
                     month = moment.month - 1 + interval
                     year = moment.year + month // 12
                     month = month % 12 + 1
-                    day = min(moment.day, 28)
-                    moment = moment.replace(year=year, month=month, day=day)
+                    moment = moment.replace(year=year, month=month)
         length = end - start
         for moment in occurrences:
             begin = max(moment, window_start)
@@ -239,3 +246,24 @@ def sync(row: ExternalCalendar, now=None) -> int:
         row.updated_at = now
         row.save(update_fields=["last_error", "last_sync_at", "updated_at"])
     return len(intervals)
+
+
+def on_user_dismissed(user_id=None, **kwargs) -> int:
+    """Отключить внешние календари и отозвать публичные ссылки уволенного."""
+    if not user_id:
+        return 0
+    from apps.core.models import User
+
+    from . import public_links
+
+    count = 0
+    for row in ExternalCalendar.objects.filter(owner_id=user_id, enabled=True):
+        row.enabled = False
+        row.updated_at = timezone.now()
+        row.save(update_fields=["enabled", "updated_at"])
+        row.intervals.all().delete()
+        count += 1
+    owner = User.objects.filter(pk=user_id).first()
+    if owner is not None:
+        public_links.revoke_link(owner)
+    return count

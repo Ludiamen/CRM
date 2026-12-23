@@ -1,4 +1,4 @@
-"unused""Внешние календари: ICS, SSRF, занятость (PLAN-041, T-41011; CAP-56)."unused""
+"""Внешние календари: ICS, SSRF, занятость (PLAN-041, T-41011; CAP-56)."""
 from datetime import datetime, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
@@ -12,7 +12,7 @@ from tests import support
 pytestmark = pytest.mark.django_db
 MSK = ZoneInfo("Europe/Moscow")
 
-ICS = "unused""BEGIN:VCALENDAR
+ICS = """BEGIN:VCALENDAR
 BEGIN:VEVENT
 DTSTART:20270110T100000Z
 DTEND:20270110T110000Z
@@ -24,7 +24,7 @@ DTEND:20270112T100000Z
 RRULE:FREQ=WEEKLY;INTERVAL=1;COUNT=2
 END:VEVENT
 END:VCALENDAR
-"unused""
+"""
 
 
 def _owner():
@@ -35,11 +35,11 @@ def test_create_validates_https_ssrf_and_limits(monkeypatch):
     owner = _owner()
     with pytest.raises(CalendarError):
         external.create(owner, url="http://example.com/cal.ics")
-    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "unused", ("127.0.0.1", 443))])
+    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("127.0.0.1", 443))])
     with pytest.raises(CalendarError) as error:
         external.create(owner, url="https://internal.example/cal.ics")
     assert error.value.code == "bad_url"
-    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "unused", ("93.184.216.34", 443))])
+    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
     for index in range(5):
         external.create(owner, url=f"https://example.com/{index}.ics")
     with pytest.raises(CalendarError):
@@ -60,7 +60,7 @@ def test_sync_replaces_intervals_and_feeds_availability(monkeypatch):
     from apps.calendar.services import availability, public_links
 
     owner = _owner()
-    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "unused", ("93.184.216.34", 443))])
+    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
     monkeypatch.setattr(external, "fetch_ics", lambda row: ICS)
     import secrets
 
@@ -68,7 +68,7 @@ def test_sync_replaces_intervals_and_feeds_availability(monkeypatch):
     row = external.create(owner, url="https://example.com/cal.ics", username="u", password=password)
     assert external.sync(row) == 3
     assert ExternalBusy.objects.filter(calendar=row).count() == 3
-    assert all("secret" not in r.url.lower() for r in external.ExternalCalendar.objects.all())
+    assert all(password not in r.url for r in external.ExternalCalendar.objects.all())
     assert password not in row.password_hash + row.password_encrypted
     start = datetime(2027, 1, 10, 10, tzinfo=dt_timezone.utc)
     busy = availability.busy(owner, [owner.pk], start, start + timedelta(hours=2))
@@ -84,7 +84,7 @@ def test_sync_error_keeps_old_intervals_and_records_error(monkeypatch):
     from apps.calendar.models import ExternalBusy
 
     owner = _owner()
-    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "unused", ("93.184.216.34", 443))])
+    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
     monkeypatch.setattr(external, "fetch_ics", lambda row: ICS)
     row = external.create(owner, url="https://example.com/cal.ics")
     external.sync(row)
@@ -93,3 +93,40 @@ def test_sync_error_keeps_old_intervals_and_records_error(monkeypatch):
     row.refresh_from_db()
     assert row.last_error
     assert ExternalBusy.objects.filter(calendar=row).count() == 3
+
+
+def test_unsupported_rrule_and_exdate_are_skipped():
+    now = datetime(2027, 1, 1, tzinfo=dt_timezone.utc)
+    text = """BEGIN:VCALENDAR
+BEGIN:VEVENT
+DTSTART:20270110T100000Z
+DTEND:20270110T110000Z
+RRULE:FREQ=WEEKLY;BYDAY=MO
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20270111T100000Z
+DTEND:20270111T110000Z
+EXDATE:20270111T100000Z
+END:VEVENT
+END:VCALENDAR
+"""
+    assert external.parse_ics(text, now=now) == []
+
+
+def test_dismissal_disables_external_and_revokes_public_link(monkeypatch):
+    from apps.calendar.models import ExternalBusy, PublicLink
+    from apps.calendar.services import public_links
+    from apps.org.services import people
+
+    admin = support.make_admin()
+    owner = support.make_with_permissions("tasks.use")
+    monkeypatch.setattr(external.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
+    monkeypatch.setattr(external, "fetch_ics", lambda row: ICS)
+    row = external.create(owner, url="https://example.com/cal.ics")
+    external.sync(row)
+    public_links.create_link(owner)
+    external.on_user_dismissed(user_id=owner.pk)
+    row.refresh_from_db()
+    assert row.enabled is False
+    assert ExternalBusy.objects.filter(calendar=row).count() == 0
+    assert PublicLink.objects.filter(owner=owner, revoked_at__isnull=True).count() == 0
