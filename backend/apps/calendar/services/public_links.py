@@ -237,9 +237,15 @@ def _purge(link: PublicLink | None, now=None) -> None:
     for booking in finished:
         _clear_email(booking, now)
         booking.save(update_fields=["email_encrypted"])
-    for booking in PublicBooking.objects.filter(
-            state__in=(PublicBooking.State.CANCELLED, PublicBooking.State.EXPIRED)).order_by("-pk")[:100]:
-        _anonymize_if_sent(booking)
+    from apps.integrations.mail import services as mail_services
+    from apps.integrations.mail.models import MailMessage, MailStatus
+
+    refs = (MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
+                                       status__in=[s for s in MailStatus.values if s != MailStatus.QUEUED])
+            .exclude(to=mail_services.ANONYMIZED)
+            .order_by("related_ref").values_list("related_ref", flat=True).distinct()[:100])
+    for ref in list(refs):
+        mail_services.anonymize_related(ref)
 
 
 def confirm(token: str, *, now=None) -> PublicBooking:

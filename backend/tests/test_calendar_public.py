@@ -196,8 +196,6 @@ def test_rate_limits_and_public_post_views():
     for _ in range(30):
         assert public_links._allow("calpub:open:198.51.100.10", 30, 60) is True
     assert public_links._allow("calpub:open:198.51.100.10", 30, 60) is False
-    config = {"token": token}
-    assert "31" not in str(config)
     # лимит отправок через сервис: 5 в час на IP, 3 в сутки на почту
     now = _monday(timezone.now())
     slots = public_links.open_link(token, "198.51.100.11", now=now)["slots"]
@@ -243,3 +241,22 @@ def test_audit_labels_cover_public_actions():
                  "calendar.public_booking_created"):
         assert code in labels["actions"]
     assert {"calendar.public_link", "calendar.booking"} <= set(labels["object_types"])
+
+
+def test_anonymization_progresses_past_hundred_bookings():
+    from apps.integrations.mail.models import MailMessage
+
+    owner = _owner()
+    link, _ = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    for index in range(120):
+        booking = PublicBooking.objects.create(
+            link=link, start_at=now + timedelta(days=index + 1), end_at=now + timedelta(days=index + 1, minutes=30),
+            name="Гость", topic="Тема", state="cancelled", confirm_hash=f"c{index}-{timezone.now().timestamp()}",
+            cancel_hash=f"x{index}-{timezone.now().timestamp()}", expires_at=now)
+        MailMessage.objects.create(to=f"old{index}@example.invalid", template="calendar.public_cancel",
+                                   subject="Отмена", status="sent", related_ref=f"calendar.booking:{booking.pk}")
+    for _ in range(2):
+        public_links._purge(None, now=now + timedelta(days=1))
+    assert not MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
+                                          to__startswith="old").exists()
