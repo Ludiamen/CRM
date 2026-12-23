@@ -71,7 +71,7 @@ id: TASKS-041
 
 ## Этап 3 — внешняя синхронизация (CAP-56)
 
-- [ ] T-41011 [code] RED: CRUD подключения, ≤5 на сотрудника, пустой пароль
+- [x] T-41011 [code] RED: CRUD подключения, ≤5 на сотрудника, пустой пароль
   сохраняет прежний, пароль SHA-256 + шифрованная копия и не показывается;
   SSRF (private/loopback/link-local), редирект, таймаут, >2 МБ, 401;
   ICS одиночные и DAILY/WEEKLY/MONTHLY с INTERVAL/UNTIL/COUNT, не-ICS —
@@ -80,19 +80,19 @@ id: TASKS-041
   ручная кнопка (FR-1293); прежние интервалы сохраняются при ошибке (FR-1296);
   внешняя занятость не занимает комнату (FR-1295) —
   `backend/tests/test_calendar_external.py` — (FR-1291…1297, NFR-901…904).
-- [ ] T-41012 [code] Модели `ExternalCalendar` и `ExternalBusy` —
+- [x] T-41012 [code] Модели `ExternalCalendar` и `ExternalBusy` —
   `backend/apps/calendar/models.py`,
   `backend/apps/calendar/migrations/0002_calendar_tails.py` — (FR-1291).
-- [ ] T-41013 [code] Служба внешнего календаря: CRUD, SSRF-клиент, разбор ICS,
+- [x] T-41013 [code] Служба внешнего календаря: CRUD, SSRF-клиент, разбор ICS,
   замена интервалов, ошибки; учёт в `availability.busy` и публичных слотах —
   `backend/apps/calendar/services/external.py`, `services/availability.py`,
   `services/public_links.py` — (FR-1293…1297).
-- [ ] T-41014 [code] Задание `external_calendars_tick` (`*/15 * * * *`),
+- [x] T-41014 [code] Задание `external_calendars_tick` (`*/15 * * * *`),
   очистка просроченных заявок и почты в нём же, регистрация в cron (50);
   страницы подключения в `/meetings/…` без новых пунктов меню —
   `backend/apps/calendar/tasks.py` или существующий, `backend/config/cron.py`,
   `views/`, `forms.py`, `templates/calendar/` — (FR-1291, FR-1292, FR-1299).
-- [ ] T-41015 [review] Независимое ревью этапа 3 —
+- [x] T-41015 [review] Независимое ревью этапа 3 —
   `docs/reviews/CODE-041-stage3.md` — (FR-1291…1297, NFR-901…904).
 
 ## Этап 4 — приёмка
