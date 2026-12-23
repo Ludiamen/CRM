@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Запись на встречу</title>
+<body><main data-public-confirm><h1>Запись на встречу</h1><p id="status">Проверяем ссылку…</p></main>
+<script>
+(function(){
+  const action = "{{ action }}";
+  const token = location.hash.slice(1);
+  const url = action === 'confirm' ? '/meetings/public/confirm/check/' : '/meetings/public/cancel/check/';
+  fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token})})
+    .then(r=>r.json()).then(r=>{ document.getElementById('status').textContent = r.ok ? r.message : (r.error || 'Ссылка недействительна.'); });
+})();
+</script></body></html>

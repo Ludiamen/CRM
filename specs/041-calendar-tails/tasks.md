@@ -43,7 +43,7 @@ id: TASKS-041
 
 ## Этап 2 — публичная ссылка (CAP-108)
 
-- [ ] T-41006 [code] RED: выпуск/перевыпуск/отзыв (одна активная, срок ≤30
+- [x] T-41006 [code] RED: выпуск/перевыпуск/отзыв (одна активная, срок ≤30
   дней), токен фрагментом/POST, hash+Fernet, `no-store`/`no-referrer`/
   `noindex`, лимиты 30/мин и 5/час + 3/сутки, слоты 14 дней с шагом 30 мин с
   отсутствиями, заявка на 30 минут, письмо подтверждения/отмены, подтверждение
@@ -53,14 +53,14 @@ id: TASKS-041
   события ≤300 (FR-1290), confirm/cancel фрагментом и POST —
   `backend/tests/test_calendar_public.py` — (FR-1282…1290, NFR-899, NFR-900,
   NFR-905).
-- [ ] T-41007 [code] Модели `PublicLink` и `PublicBooking` в `calendar 0002` —
+- [x] T-41007 [code] Модели `PublicLink` и `PublicBooking` в `calendar 0002` —
   `backend/apps/calendar/models.py`,
   `backend/apps/calendar/migrations/0002_calendar_tails.py` — (FR-1282, FR-1287).
-- [ ] T-41008 [code] Служба ссылки и заявок: токены, лимиты, слоты, заявка,
+- [x] T-41008 [code] Служба ссылки и заявок: токены, лимиты, слоты, заявка,
   подтверждение/отмена/истечение, создание события, уведомление, очистка —
   `backend/apps/calendar/services/public_links.py`,
   `services/availability.py` — (FR-1283…1290).
-- [ ] T-41009 [code] Публичные страницы и маршруты (`/meetings/public/…`),
+- [x] T-41009 [code] Публичные страницы и маршруты (`/meetings/public/…`),
   форма записи, шаблоны писем гостю, вид уведомления
   `calendar.public_booking` — `views/public.py`, `urls.py`, `forms.py`,
   `templates/calendar/public/`, `notify_kinds.py`, `notify.py` — (FR-1283,

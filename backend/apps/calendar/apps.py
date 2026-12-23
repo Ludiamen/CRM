@@ -14,10 +14,11 @@ class CalendarConfig(AppConfig):
     def ready(self):
         from apps.core import extensions
 
-        from . import audit_labels, menu, notify_kinds, stand, units
+        from . import audit_labels, mail_renderers, menu, notify_kinds, stand, units
 
         extensions.register("menu_items", menu.menu_items)
         extensions.register("notification_kinds", notify_kinds.notification_kinds)
         extensions.register("audit_labels", audit_labels.audit_labels)
         extensions.register("stand_reset", stand.stand_reset)
         extensions.register("unit_usage", units.unit_usage)
+        extensions.register("mail_renderers", mail_renderers.renderers)

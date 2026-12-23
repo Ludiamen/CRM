@@ -1,0 +1,26 @@
+{% extends layout %}
+{% block title %}Публичная ссылка{% endblock %}
+{% block content %}
+<h1 class="page-title">Публичная ссылка на свободное время</h1>
+{% if token %}<div class="alert alert-info">Ссылка (показана один раз): <code>{{ request.scheme }}://{{ request.get_host }}/meetings/public/#{{ token }}</code></div>{% endif %}
+{% if link %}
+<p>Ссылка активна до {{ link.expires_at|date:"d.m.Y H:i" }}.</p>
+<form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="revoke"><button class="btn btn-outline-secondary" type="submit">Отозвать</button></form>
+{% else %}
+<form method="post" class="card card-body" style="max-width: 420px">{% csrf_token %}
+  <input type="hidden" name="action" value="create">
+  <label class="form-label">Срок, дней <input class="form-control" type="number" name="days" value="30" min="1" max="30"></label>
+  <button class="btn btn-primary mt-2" type="submit">Создать ссылку</button>
+</form>
+{% endif %}
+<h2 class="h5 mt-4">Заявки</h2>
+<div class="table-responsive"><table class="table table-sm">
+<thead><tr><th>Когда</th><th>Имя</th><th>Тема</th><th>Состояние</th><th></th></tr></thead>
+<tbody>
+{% for booking in bookings %}
+<tr><td>{{ booking.start_at|date:"d.m.Y H:i" }}</td><td>{{ booking.name }}</td><td>{{ booking.topic }}</td><td>{{ booking.get_state_display }}</td>
+<td>{% if booking.state == "pending" or booking.state == "confirmed" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel"><input type="hidden" name="booking" value="{{ booking.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit">Отменить</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">Заявок нет.</td></tr>{% endfor %}
+</tbody></table></div>
+<p><a href="/meetings/">К встречам</a></p>
+{% endblock %}

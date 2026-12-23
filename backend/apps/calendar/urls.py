@@ -2,6 +2,7 @@
 from django.urls import path
 
 from .views import events, grid, invitations, meetings, planner
+from .views import public as public_views
 from .views import rooms as room_views
 
 app_name = "calendar"
@@ -26,6 +27,14 @@ urlpatterns = [
     path("meetings/<int:pk>/protocol/<int:item>/delete/", meetings.protocol_delete,
          name="meeting_protocol_delete"),
     path("meetings/participants/<int:pk>/answer/", invitations.answer, name="answer"),
+    path("meetings/public/", public_views.page, name="public_page"),
+    path("meetings/public/open/", public_views.open_slots, name="public_open"),
+    path("meetings/public/submit/", public_views.submit, name="public_submit"),
+    path("meetings/public/confirm/", public_views.confirm_page, name="public_confirm_page"),
+    path("meetings/public/cancel/", public_views.cancel_page, name="public_cancel_page"),
+    path("meetings/public/confirm/check/", public_views.confirm, name="public_confirm"),
+    path("meetings/public/cancel/check/", public_views.cancel, name="public_cancel"),
+    path("meetings/public-link/", public_views.manage, name="public_manage"),
     path("meetings/rooms/", room_views.index, name="rooms"),
     path("meetings/rooms/new/", room_views.room_new, name="room_new"),
     path("meetings/rooms/<int:pk>/", room_views.card, name="room"),

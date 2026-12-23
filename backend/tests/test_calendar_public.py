@@ -1,0 +1,146 @@
+"""Публичная ссылка и запись гостя (PLAN-041, T-41006; CAP-108)."""
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.core.cache import cache
+from django.utils import timezone
+
+from apps.calendar.models import PublicBooking, PublicLink
+from apps.calendar.services import events, public_links
+from apps.calendar.services.errors import CalendarError
+from tests import support
+
+pytestmark = pytest.mark.django_db
+MSK = ZoneInfo("Europe/Moscow")
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    cache.clear()
+    yield
+    cache.clear()
+
+
+def _owner():
+    return support.make_employee(full_name="Владелец Календаря")
+
+
+def _monday(now):
+    day = now.astimezone(MSK).date()
+    while day.weekday() != 0:
+        day += timedelta(days=1)
+    return datetime.combine(day + timedelta(days=7), datetime.min.time(), tzinfo=MSK).replace(hour=0)
+
+
+def test_create_rotate_and_revoke_link_is_owner_only():
+    owner = _owner()
+    other = support.make_employee()
+    link, token = public_links.create_link(owner, days=30)
+    assert public_links.active_link(owner).pk == link.pk
+    assert PublicLink.objects.get(pk=link.pk).token_hash != token
+    _, second = public_links.create_link(owner, days=5)
+    assert public_links.active_link(owner).token_hash != link.token_hash
+    assert public_links.revoke_link(owner) == 1
+    assert public_links.active_link(owner) is None
+    with pytest.raises(CalendarError):
+        public_links.create_link(owner, days=31)
+    assert public_links.active_link(other) is None
+
+
+def test_slots_are_working_hours_and_exclude_busy():
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now()) - timedelta(days=1)
+    busy_start = now + timedelta(days=7, hours=10)
+    events.create_event(owner, kind="user", title="Занято", start_at=busy_start,
+                        end_at=busy_start + timedelta(hours=2))
+    result = public_links.open_link(token, "198.51.100.1", now=now)
+    starts = [row["start"] for row in result["slots"]]
+    assert starts
+    assert all("T09:00:00+03:00" in s for s in starts if "T09:00" in s)
+    assert busy_start.isoformat() not in starts
+    assert (busy_start + timedelta(minutes=30)).isoformat() not in starts
+
+
+def test_submit_confirm_creates_event_and_notifies_owner():
+    from apps.core.models import AuditEvent
+    from apps.integrations.mail.models import MailMessage
+    from apps.notify.models import Notification
+
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    slot = public_links.open_link(token, "198.51.100.2", now=now)["slots"][0]["start"]
+    booking = public_links.submit(token, start=slot, name="Гость", email="guest@example.invalid",
+                                  topic="Обсудить проект", ip="198.51.100.2", now=now)
+    assert booking.state == "pending"
+    assert PublicBooking.objects.get(pk=booking.pk).email_encrypted
+    assert MailMessage.objects.filter(to="guest@example.invalid").exists()
+    assert not AuditEvent.objects.filter(action="calendar.event_created", object_id="0").exists()
+    confirm = public_links.crypto.decrypt(booking.confirm_encrypted).decode()
+    confirmed = public_links.confirm(confirm, now=now)
+    assert confirmed.state == "confirmed"
+    assert confirmed.event_id
+    assert Notification.objects.filter(kind="calendar.public_booking").exists()
+    assert "Обсудить проект" in confirmed.event.description
+    assert confirmed.event.title.startswith("Запись:")
+
+
+def test_owner_cancel_sends_guest_mail_and_clears_email():
+    from apps.integrations.mail.models import MailMessage
+
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    slot = public_links.open_link(token, "198.51.100.3", now=now)["slots"][0]["start"]
+    booking = public_links.submit(token, start=slot, name="Гость", email="guest2@example.invalid",
+                                  topic="Тема", ip="198.51.100.3", now=now)
+    confirm = public_links.crypto.decrypt(booking.confirm_encrypted).decode()
+    public_links.confirm(confirm, now=now)
+    booking.refresh_from_db()
+    public_links.owner_booking_cancel(owner, booking.pk)
+    booking.refresh_from_db()
+    assert booking.state == "cancelled"
+    assert booking.email_encrypted == ""
+    assert booking.event.state == "cancelled"
+    assert MailMessage.objects.filter(to="guest2@example.invalid").count() == 2
+
+
+def test_unconfirmed_booking_expires_and_frees_slot():
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    slot = public_links.open_link(token, "198.51.100.4", now=now)["slots"][0]["start"]
+    booking = public_links.submit(token, start=slot, name="Гость", email="guest3@example.invalid",
+                                  topic="Тема", ip="198.51.100.4", now=now)
+    later = now + timedelta(minutes=31)
+    confirm = public_links.crypto.decrypt(booking.confirm_encrypted).decode()
+    with pytest.raises(CalendarError):
+        public_links.confirm(confirm, now=later)
+    booking.refresh_from_db()
+    assert booking.state == "expired"
+    assert booking.email_encrypted == ""
+
+
+def test_public_endpoints_headers_and_errors():
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    client = support.make_client(ip="198.51.100.5")
+    page = client.get("/meetings/public/")
+    assert page.status_code == 200
+    assert page["Cache-Control"] == "no-store"
+    assert page["Referrer-Policy"] == "no-referrer"
+    assert page["X-Robots-Tag"] == "noindex"
+    bad = client.post("/meetings/public/open/", data="{}", content_type="application/json")
+    assert bad.status_code == 400
+    opened = client.post("/meetings/public/open/", data=public_links_json(token), content_type="application/json")
+    assert opened.status_code == 200
+    assert opened.json()["slots"]
+    assert client.get("/meetings/public/confirm/").status_code == 200
+
+
+def public_links_json(token):
+    import json
+
+    return json.dumps({"token": token})

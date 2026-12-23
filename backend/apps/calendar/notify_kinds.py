@@ -4,6 +4,7 @@ from apps.core.extensions import NotificationKind
 INVITATION = "calendar.invitation"
 CHANGED = "calendar.changed"
 CANCELLED = "calendar.cancelled"
+PUBLIC_BOOKING = "calendar.public_booking"
 MODULE = "Календарь"
 
 
@@ -55,4 +56,6 @@ def notification_kinds() -> list:
         NotificationKind(code=CANCELLED, title="Встреча отменена", module=MODULE, order=262,
                          external_text="Встреча отменена", default_channels=("portal", "email"),
                          still_relevant=_cancelled_relevant),
+        NotificationKind(code=PUBLIC_BOOKING, title="Запись по публичной ссылке", module=MODULE, order=263,
+                         external_text="Новая запись по публичной ссылке", default_channels=("portal", "email")),
     ]

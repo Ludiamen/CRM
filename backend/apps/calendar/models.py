@@ -238,3 +238,61 @@ class Room(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class PublicLink(models.Model):
+    """Публичная ссылка на свободные слоты сотрудника (CAP-108, ADR-0041)."""
+
+    owner = models.ForeignKey("core.User", verbose_name="владелец", on_delete=models.CASCADE,
+                              related_name="public_links")
+    token_hash = models.CharField("хэш токена", max_length=64, unique=True)
+    token_encrypted = models.TextField("токен (шифр)", blank=True, default="")
+    expires_at = models.DateTimeField("действует до")
+    revoked_at = models.DateTimeField("отозвана", null=True, blank=True)
+    created_at = models.DateTimeField("создана", default=now)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "публичная ссылка"
+        verbose_name_plural = "публичные ссылки"
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self) -> str:
+        return f"ссылка {self.owner_id}"
+
+
+class PublicBooking(models.Model):
+    """Заявка гостя по публичной ссылке (CAP-108)."""
+
+    class State(models.TextChoices):
+        PENDING = "pending", "ждёт подтверждения"
+        CONFIRMED = "confirmed", "подтверждена"
+        CANCELLED = "cancelled", "отменена"
+        EXPIRED = "expired", "истекла"
+
+    link = models.ForeignKey(PublicLink, on_delete=models.CASCADE, related_name="bookings")
+    start_at = models.DateTimeField("начало")
+    end_at = models.DateTimeField("конец")
+    name = models.CharField("имя гостя", max_length=150)
+    email_encrypted = models.TextField("почта гостя (шифр)", blank=True, default="")
+    topic = models.CharField("тема", max_length=500)
+    state = models.CharField("состояние", max_length=16, choices=State.choices, default=State.PENDING)
+    confirm_hash = models.CharField("хэш подтверждения", max_length=64)
+    cancel_hash = models.CharField("хэш отмены", max_length=64)
+    confirm_encrypted = models.TextField("токен подтверждения (шифр)", blank=True, default="")
+    cancel_encrypted = models.TextField("токен отмены (шифр)", blank=True, default="")
+    expires_at = models.DateTimeField("заявка до")
+    event = models.ForeignKey(Event, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField("создана", default=now)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "заявка по ссылке"
+        verbose_name_plural = "заявки по ссылкам"
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["state", "expires_at"], name="calendar_booking_state_expires"),
+        ]
+
+    def __str__(self) -> str:
+        return f"заявка {self.pk}"
