@@ -155,8 +155,6 @@ def parse_ics(text: str, now=None) -> list[tuple[datetime, datetime]]:
     intervals = []
     events = []
     current = None
-    exdates = {line.split(":", 1)[1].strip() for line in lines
-               if line.upper().startswith("EXDATE") and ":" in line}
     for line in lines:
         if line.upper() == "BEGIN:VEVENT":
             current = {}
@@ -175,7 +173,7 @@ def parse_ics(text: str, now=None) -> list[tuple[datetime, datetime]]:
             end = _parse_dt(props.get("DTEND", "")) if props.get("DTEND") else start + timedelta(hours=1)
         except ValueError:
             continue
-        if props.get("EXDATE") or exdates:
+        if props.get("EXDATE"):
             continue
         rule = props.get("RRULE", "")
         parts = dict(item.split("=", 1) for item in rule.split(";") if "=" in item)

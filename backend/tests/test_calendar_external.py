@@ -108,9 +108,15 @@ DTSTART:20270111T100000Z
 DTEND:20270111T110000Z
 EXDATE:20270111T100000Z
 END:VEVENT
+BEGIN:VEVENT
+DTSTART:20270112T100000Z
+DTEND:20270112T110000Z
+END:VEVENT
 END:VCALENDAR
 """
-    assert external.parse_ics(text, now=now) == []
+    rows = external.parse_ics(text, now=now)
+    assert len(rows) == 1
+    assert rows[0][0].day == 12
 
 
 def test_dismissal_disables_external_and_revokes_public_link(monkeypatch):
