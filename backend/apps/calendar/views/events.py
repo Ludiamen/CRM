@@ -36,7 +36,8 @@ def _save(form, actor, *, event=None, request=None):
     data = form.cleaned_data
     common = dict(
         title=data["title"], description=data["description"], place=data["place"],
-        start_at=data["start_at"], end_at=data["end_at"], all_day=data["all_day"])
+        start_at=data["start_at"], end_at=data["end_at"], all_day=data["all_day"],
+        room=data.get("room"))
     if event is None:
         event = events.create_event(actor, kind=data["kind"], unit=data.get("unit"),
                                     recurrence_rule=data["recurrence_rule"],
@@ -63,6 +64,10 @@ def _save(form, actor, *, event=None, request=None):
                              max_window_days=367)
     if any(busy.values()):
         flash(request, "Не все приглашённые участники доступны в указанный период.", info=True)
+    if event.room_id:
+        count = 1 + len(people)
+        if count > event.room.capacity:
+            flash(request, "Число участников больше вместимости переговорной.", info=True)
     return event
 
 

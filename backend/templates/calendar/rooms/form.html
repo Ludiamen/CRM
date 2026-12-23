@@ -1,0 +1,20 @@
+{% extends layout %}
+{% block title %}{% if room %}Переговорная{% else %}Новая переговорная{% endif %}{% endblock %}
+{% block content %}
+<h1 class="page-title">{% if room %}Переговорная{% else %}Новая переговорная{% endif %}</h1>
+{% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<form method="post" class="card card-body calendar-room-form">
+  {% csrf_token %}
+  {% for field in form.visible_fields %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+  </div>
+  {% endfor %}
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit">Сохранить</button>
+    <a class="btn btn-outline-secondary" href="/meetings/rooms/">Отмена</a>
+  </div>
+</form>
+{% endblock %}

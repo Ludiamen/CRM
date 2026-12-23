@@ -546,7 +546,7 @@ def test_all_tickets_and_manage_rights_only_for_portal_admin_after_install():
                                                                                      "groups.use", "groups.create",
                                                                                      "modules.manage", "fields.manage",
                                                                                          "disk.use", "disk.manage",
-                                                                                         "documents.use", "documents.manage", "bots.manage", "collabs.use"))
+                                                                                         "documents.use", "documents.manage", "bots.manage", "collabs.use", "rooms.manage"))
     assert len(roles.permission_codes(admin)) == 36
     for name in (support.MANAGER_ROLE, support.STAFF_ROLE):
         assert not set(roles.permission_codes(support.role_by_name(name))) & set(sd.PERMISSIONS_003), name

@@ -142,7 +142,7 @@ def test_three_new_permissions_and_initial_distribution():
                            | set(PERMISSIONS_006) | set(PERMISSIONS_007) | set(PERMISSIONS_009)
                            | set(PERMISSIONS_010) | set(PERMISSIONS_011) | {"automation.manage", "meetings.manage", "groups.use", "groups.create",
                                                      "modules.manage", "fields.manage",
-                                                     "disk.use", "disk.manage", "documents.use", "documents.manage", "bots.manage", "collabs.use"}), (
+                                                     "disk.use", "disk.manage", "documents.use", "documents.manage", "bots.manage", "collabs.use", "rooms.manage"}), (
         "ожидалось семь прав среза 001, три среза 002, два среза 003, одно среза 004, два среза 005, одно среза 006, "
         "два среза 007, два среза 009, два среза 010 и три среза 011")
     for code, title in {**NEW_PERMISSIONS, **TITLES_003, **TITLES_004, **TITLES_005, **TITLES_006,
@@ -155,7 +155,7 @@ def test_three_new_permissions_and_initial_distribution():
         | set(PERMISSIONS_006) | set(PERMISSIONS_007) | set(PERMISSIONS_009) | set(PERMISSIONS_010)
         | (set(PERMISSIONS_011) - {"servicedesk.reports"}) | {"automation.manage", "meetings.manage", "groups.use", "groups.create",
                                                                "modules.manage", "fields.manage",
-                                                               "disk.use", "disk.manage", "documents.use", "documents.manage", "bots.manage", "collabs.use"})
+                                                               "disk.use", "disk.manage", "documents.use", "documents.manage", "bots.manage", "collabs.use", "rooms.manage"})
     assert builtin[support.MANAGER_ROLE] == {"staff.view", "feed.post_all", "servicedesk.reports"}
     assert builtin[support.STAFF_ROLE] == {"staff.view", "knowledge.edit", "feed.post_all", "disk.use", "documents.use", *PERMISSIONS_009,
                                              *PERMISSIONS_010, "groups.use", "groups.create"}

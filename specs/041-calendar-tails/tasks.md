@@ -20,21 +20,21 @@ id: TASKS-041
 
 ## Этап 1 — переговорные (CAP-55)
 
-- [ ] T-41001 [code] RED: право `rooms.manage` только у администратора;
+- [x] T-41001 [code] RED: право `rooms.manage` только у администратора;
   CRUD комнат и архив; выбор комнаты в событии; конфликт с активным событием
   и вхождением повтора; две одновременные брони; отмена освобождает;
   предупреждение вместимости; карточка комнаты без чужих названий —
   `backend/tests/test_calendar_rooms.py` — (FR-1276…1281, NFR-898, NFR-906).
-- [ ] T-41002 [code] Миграция `core 0026` (право `rooms.manage` администратору)
+- [x] T-41002 [code] Миграция `core 0026` (право `rooms.manage` администратору)
   и `calendar 0002` (модель `Room`, поле `Event.room`) —
   `backend/apps/core/migrations/0026_rooms_permission.py`,
   `backend/apps/calendar/models.py`,
   `backend/apps/calendar/migrations/0002_calendar_tails.py` — (FR-1276,
   FR-1277, FR-1299).
-- [ ] T-41003 [code] Служба комнат: CRUD, конфликт под блокировкой с
+- [x] T-41003 [code] Служба комнат: CRUD, конфликт под блокировкой с
   повторами, занятость комнаты, проверка прав сервером —
   `backend/apps/calendar/services/rooms.py`, `services/access.py` — (FR-1276…1280).
-- [ ] T-41004 [code] Страницы и формы комнат (`/meetings/rooms/…`), выбор
+- [x] T-41004 [code] Страницы и формы комнат (`/meetings/rooms/…`), выбор
   комнаты и предупреждение вместимости в форме события, без новых пунктов
   меню — `backend/apps/calendar/views/rooms.py`, `forms.py`, `views/events.py`,
   `urls.py`, `templates/calendar/` — (FR-1277, FR-1278, FR-1281).

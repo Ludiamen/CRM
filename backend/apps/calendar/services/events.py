@@ -85,7 +85,7 @@ def _record_created(event: Event, actor) -> None:
 @transaction.atomic
 def create_event(actor, *, kind: str, unit: Unit | None = None, title: str, description: str = "",
                  place: str = "", start_at: datetime, end_at: datetime, all_day: bool = False,
-                 recurrence_rule: str = "none", recurrence_until=None) -> Event:
+                 recurrence_rule: str = "none", recurrence_until=None, room=None) -> Event:
     calendar = _calendar(actor, kind, unit)
     now = timezone.now()
     event = Event(
@@ -98,6 +98,11 @@ def create_event(actor, *, kind: str, unit: Unit | None = None, title: str, desc
         state=Event.State.ACTIVE, revision=1, created_at=now, updated_at=now)
     _check_time(start_at, end_at, all_day)
     _check_recurrence(recurrence_rule, start_at, recurrence_until)
+    if room is not None:
+        from . import rooms
+
+        event.room = rooms.assign(room, start_at=start_at, end_at=end_at,
+                                  recurrence_rule=recurrence_rule, recurrence_until=recurrence_until)
     event.save()
     EventParticipant.objects.create(event=event, user=actor, status=EventParticipant.Status.ORGANIZER)
     _record_created(event, actor)
@@ -105,7 +110,7 @@ def create_event(actor, *, kind: str, unit: Unit | None = None, title: str, desc
 
 
 CHANGEABLE = ("title", "description", "place", "start_at", "end_at", "all_day", "recurrence",
-              "recurrence_until")
+              "recurrence_until", "room")
 TIME_FIELDS = {"start_at", "end_at", "place", "recurrence", "recurrence_until"}
 
 
@@ -125,6 +130,11 @@ def update_event(actor, event: Event, *, expected_revision: int, **fields) -> Ev
         if name not in fields:
             continue
         value = fields[name]
+        if name == "room":
+            if (value.pk if value is not None else None) != event.room_id:
+                before["room"] = event.room
+                event.room = value
+            continue
         if name == "title":
             value = _clean_text(value, 300, "title", "Название", required=True)
         elif name == "description":
@@ -138,6 +148,12 @@ def update_event(actor, event: Event, *, expected_revision: int, **fields) -> Ev
         return event
     _check_time(event.start_at, event.end_at, event.all_day)
     _check_recurrence(event.recurrence, event.start_at, event.recurrence_until)
+    if {"room", "start_at", "end_at", "recurrence", "recurrence_until"}.intersection(before):
+        from . import rooms
+
+        rooms.assign(event.room_id, start_at=event.start_at, end_at=event.end_at,
+                     recurrence_rule=event.recurrence, recurrence_until=event.recurrence_until,
+                     exclude_event=event)
     changed = sorted(before)
     if TIME_FIELDS.intersection(changed):
         EventParticipant.objects.filter(event=event, status=EventParticipant.Status.ACCEPTED).update(

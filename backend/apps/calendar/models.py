@@ -64,6 +64,8 @@ class Event(models.Model):
     title = models.CharField("название", max_length=300)
     description = models.TextField("описание", max_length=10_000, blank=True, default="")
     place = models.CharField("место", max_length=255, blank=True, default="")
+    room = models.ForeignKey("calendar.Room", verbose_name="переговорная", on_delete=models.PROTECT,
+                             null=True, blank=True, related_name="events")
     start_at = models.DateTimeField("начало")
     end_at = models.DateTimeField("конец")
     all_day = models.BooleanField("весь день", default=False)
@@ -211,3 +213,28 @@ class ProtocolItem(models.Model):
 
     def __str__(self):
         return f"Пункт протокола {self.pk}"
+
+
+class Room(models.Model):
+    """Переговорная комната: справочник для брони в событиях (PLAN-041, CAP-55)."""
+
+    name = models.CharField("название", max_length=150)
+    capacity = models.PositiveSmallIntegerField("вместимость", default=1)
+    place = models.CharField("место", max_length=255, blank=True, default="")
+    equipment = models.CharField("оборудование", max_length=1000, blank=True, default="")
+    archived = models.BooleanField("в архиве", default=False)
+    created_at = models.DateTimeField("создана", default=now)
+    updated_at = models.DateTimeField("изменена", default=now)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "переговорная"
+        verbose_name_plural = "переговорные"
+        ordering = ["name", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=Q(capacity__gte=1) & Q(capacity__lte=1000),
+                                   name="calendar_room_capacity_range"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name

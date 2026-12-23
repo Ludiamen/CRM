@@ -1,0 +1,21 @@
+{% extends layout %}
+{% block title %}{{ room.name }}{% endblock %}
+{% block content %}
+<div class="page-head d-flex justify-content-between align-items-center">
+  <h1 class="page-title">{{ room.name }}</h1>
+  {% if can_manage %}<a class="btn btn-outline-secondary" href="/meetings/rooms/{{ room.pk }}/edit/">Изменить</a>{% endif %}
+</div>
+<p class="text-muted">Вместимость: {{ room.capacity }} · Место: {{ room.place|default:"—" }} · Оборудование: {{ room.equipment|default:"—" }}{% if room.archived %} · в архиве{% endif %}</p>
+<h2 class="h5">Занятость на 7 дней</h2>
+<div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead><tr><th>Начало</th><th>Конец</th><th>Событие</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr><td>{{ row.start_at|date:"d.m.Y H:i" }}</td><td>{{ row.end_at|date:"d.m.Y H:i" }}</td><td>{{ row.title }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="text-muted">Свободна.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<p><a href="/meetings/rooms/">К переговорным</a></p>
+{% endblock %}
