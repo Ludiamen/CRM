@@ -37,15 +37,15 @@ def uncommented(text: str) -> str:
     return "\n".join(line.split("#", 1)[0] for line in text.splitlines())
 
 
-def test_permissions_are_37_and_collabs_use_belongs_to_portal_admin():
-    """FR-1200: всего прав 37; `collabs.use` есть у «Администратора портала» (36 прав)."""
+def test_permissions_are_38_and_collabs_use_belongs_to_portal_admin():
+    """FR-1200/FR-1299: всего прав 38; `collabs.use` есть у «Администратора портала» (37 прав)."""
     Permission, Role = model("core.Permission"), model("core.Role")
-    assert Permission.objects.count() == 37
+    assert Permission.objects.count() == 38
     permission = Permission.objects.get(code="collabs.use")
     assert permission.title == "Создавать коллабы и приглашать гостей"
     admin = Role.objects.get(name=support.ADMIN_ROLE, is_builtin=True)
     assert permission in admin.permissions.all()
-    assert len(admin.permissions.all()) == 36
+    assert len(admin.permissions.all()) == 37
 
 
 def test_admin_menu_has_36_items_with_collabs_fifth():

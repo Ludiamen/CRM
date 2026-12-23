@@ -12,6 +12,10 @@ LABELS = {
     "calendar.agenda_changed": "Повестка планёрки изменена",
     "calendar.protocol_changed": "Протокол планёрки изменён",
     "calendar.task_from_agenda": "Задача из повестки создана",
+    "calendar.room_created": "Переговорная создана",
+    "calendar.room_updated": "Переговорная изменена",
+    "calendar.room_archived": "Переговорная в архиве",
+    "calendar.room_unarchived": "Переговорная возвращена",
 }
 FIELDS = {
     "calendar_kind": "вид календаря",
@@ -31,6 +35,7 @@ OBJECT_TYPES = {
     "calendar.meeting": "планёрка",
     "calendar.agenda": "пункт повестки",
     "calendar.protocol": "пункт протокола",
+    "calendar.room": "переговорная",
 }
 
 

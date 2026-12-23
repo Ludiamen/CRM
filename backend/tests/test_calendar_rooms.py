@@ -129,3 +129,68 @@ def test_room_pages_and_capacity_warning():
     }
     response = support.logged_in(admin).post("/meetings/events/new/", data, follow=True)
     assert "вместимости" in response.content.decode()
+
+def test_move_to_conflicting_time_is_rejected():
+    admin = support.make_admin()
+    room = _room(admin)
+    employee = support.make_employee()
+    first = events.create_event(employee, kind="user", title="Первая", start_at=_start(), end_at=_start(hour=11),
+                                room=room)
+    second = events.create_event(employee, kind="user", title="Вторая", start_at=_start(hour=12),
+                                 end_at=_start(hour=13), room=room)
+    with pytest.raises(CalendarError) as error:
+        events.update_event(employee, second, expected_revision=second.revision, start_at=_start(hour=10),
+                            end_at=_start(hour=11))
+    assert error.value.code == "room_conflict"
+    second.refresh_from_db()
+    assert second.start_at.astimezone(MSK).hour == 12
+
+
+def test_missing_room_and_field_limits():
+    admin = support.make_admin()
+    employee = support.make_employee()
+    with pytest.raises(CalendarError) as error:
+        events.create_event(employee, kind="user", title="Без комнаты", start_at=_start(),
+                            end_at=_start(hour=11), room=999999)
+    assert error.value.code == "room_missing"
+    for fields, code in (
+        ({"name": "", "capacity": 5}, "required"),
+        ({"name": "Х", "capacity": 0}, "bad_capacity"),
+        ({"name": "Х", "capacity": 1001}, "bad_capacity"),
+        ({"name": "Х" * 151, "capacity": 5}, "too_long"),
+        ({"name": "Х", "capacity": 5, "place": "п" * 256}, "too_long"),
+        ({"name": "Х", "capacity": 5, "equipment": "о" * 1001}, "too_long"),
+    ):
+        with pytest.raises(CalendarError) as error:
+            rooms.validate(**fields)
+        assert error.value.code == code
+
+
+def test_room_with_events_cannot_be_deleted_and_labels_exist():
+    from django.db.models import ProtectedError
+
+    from apps.calendar.audit_labels import audit_labels
+
+    admin = support.make_admin()
+    room = _room(admin)
+    events.create_event(admin, kind="user", title="Встреча", start_at=_start(), end_at=_start(hour=11), room=room)
+    with pytest.raises(ProtectedError):
+        room.delete()
+    labels = audit_labels()
+    for code in ("calendar.room_created", "calendar.room_updated", "calendar.room_archived",
+                 "calendar.room_unarchived"):
+        assert code in labels["actions"]
+    assert labels["object_types"]["calendar.room"] == "переговорная"
+
+
+def test_room_booking_locks_the_room_row():
+    """NFR-898: бронь блокирует строку комнаты (в проекте гонки без потоков)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    admin = support.make_admin()
+    room = _room(admin)
+    with CaptureQueriesContext(connection) as captured:
+        locked = rooms.assign(room.pk, start_at=_start(), end_at=_start(hour=11))
+    assert locked.pk == room.pk
+    assert any("FOR UPDATE" in query["sql"] for query in captured.captured_queries)
