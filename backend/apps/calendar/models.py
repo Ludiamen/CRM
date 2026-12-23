@@ -300,3 +300,38 @@ class PublicBooking(models.Model):
 
     def __str__(self) -> str:
         return f"заявка {self.pk}"
+
+
+class ExternalCalendar(models.Model):
+    """Внешний календарь сотрудника: HTTPS-ссылка ICS/CalDAV, только занятость (CAP-56)."""
+
+    owner = models.ForeignKey("core.User", verbose_name="владелец", on_delete=models.CASCADE,
+                              related_name="external_calendars")
+    url = models.CharField("адрес", max_length=500)
+    username = models.CharField("логин", max_length=150, blank=True, default="")
+    password_hash = models.CharField("хэш пароля", max_length=64, blank=True, default="")
+    password_encrypted = models.TextField("пароль (шифр)", blank=True, default="")
+    enabled = models.BooleanField("включён", default=True)
+    last_sync_at = models.DateTimeField("последняя синхронизация", null=True, blank=True)
+    last_error = models.CharField("ошибка", max_length=300, blank=True, default="")
+    created_at = models.DateTimeField("создан", default=now)
+    updated_at = models.DateTimeField("изменён", default=now)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "внешний календарь"
+        verbose_name_plural = "внешние календари"
+        ordering = ["pk"]
+
+
+class ExternalBusy(models.Model):
+    """Интервал внешней занятости `[start_at, end_at)` (без названий и участников)."""
+
+    calendar = models.ForeignKey(ExternalCalendar, on_delete=models.CASCADE, related_name="intervals")
+    start_at = models.DateTimeField("начало")
+    end_at = models.DateTimeField("конец")
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["start_at"]
+        indexes = [models.Index(fields=["calendar", "start_at"], name="calendar_extbusy_start")]

@@ -35,6 +35,7 @@ urlpatterns = [
     path("meetings/public/confirm/check/", public_views.confirm, name="public_confirm"),
     path("meetings/public/cancel/check/", public_views.cancel, name="public_cancel"),
     path("meetings/public-link/", public_views.manage, name="public_manage"),
+    path("meetings/external/", public_views.external_calendars, name="external_calendars"),
     path("meetings/rooms/", room_views.index, name="rooms"),
     path("meetings/rooms/new/", room_views.room_new, name="room_new"),
     path("meetings/rooms/<int:pk>/", room_views.card, name="room"),

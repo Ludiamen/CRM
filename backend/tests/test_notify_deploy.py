@@ -319,7 +319,7 @@ def test_cron_notify_tick_interval_30_queue_notify_timeout_120():
     """FR-333: `config/cron.py` регистрирует `notify_tick` (функция `apps.notify.tasks.notify_tick`): очередь `notify`,
     `interval=30` без строки `cron`, `job_timeout=120`; всего в файле двадцать семь вызовов `register` (§ 1.3, § 12.3; `purge_trash` среза 005 — семнадцатый, `lists_reminders` среза 006 — восемнадцатый, два задания среза 007 — девятнадцатый и двадцатый, `messenger_retention` среза 008 — двадцать первый, три задания среза 009 — двадцать второй…двадцать четвёртый, три задания среза 010 — двадцать пятый…двадцать седьмой)."""
     registrations = cron_registrations()
-    assert len(registrations) == 49, (
+    assert len(registrations) == 50, (
         f"вызовов register {len(registrations)}, ожидается 49 (прежние 48 и очистка журнала автоматизации среза 039)")
     assert "lists_reminders" in cron_by_name(), "нет задания lists_reminders среза 006"
     item = cron_by_name().get("notify_tick")

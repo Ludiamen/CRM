@@ -246,7 +246,7 @@ def test_cron_module_has_twenty_seven_register_calls():
     """FR-618, FR-638: в `config/cron.py` сорок девять вызовов `register` (восемнадцать прежних, `feed_reminders`,
     `feed_retention`, `messenger_retention` среза 008, три задания среза 009, три среза 010 и два среза 011)."""
     entries = cron_registrations()
-    assert len(entries) == 49, (
+    assert len(entries) == 50, (
         f"вызовов register {len(entries)}, ожидается 49 (прежние 48 и очистка журнала автоматизации среза 039)")
     assert {"feed_reminders", "feed_retention"} <= {item["name"] for item in entries}
 
@@ -262,7 +262,7 @@ def test_previous_eighteen_cron_entries_keep_names_and_minutes():
             assert item["interval"] == expected and item["cron"] is None, f"{name}: интервал {item['interval']}"
         else:
             assert item["cron"] == expected and item["interval"] is None, f"{name}: cron {item['cron']!r}"
-    assert len(entries) - len(PREVIOUS_CRON) == 31, (
+    assert len(entries) - len(PREVIOUS_CRON) == 32, (
         "кроме прежних: две записи ленты, две мессенджера (срок хранения и напоминания), два ботов среза 032, "
         "три задач, три поручений, две сроков заявок и очистка Zabbix среза 034")
 

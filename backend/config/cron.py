@@ -151,6 +151,13 @@ if apps.is_installed("apps.automation"):
     register(automation_retention, queue_name="maintenance", cron="45 4 * * *", name="automation_retention",
              job_timeout=600)
 
+# Календарь (срез 041): внешние ICS/CalDAV-календари — каждые 15 минут.
+if apps.is_installed("apps.calendar"):
+    from apps.calendar.tasks import external_calendars_tick  # noqa: E402
+
+    register(external_calendars_tick, queue_name="maintenance", cron="*/15 * * * *",
+             name="external_calendars_tick", job_timeout=600)
+
 # Согласования (срез 014): напоминания о сроке и выбывшие участники — каждую минуту в `notify`.
 if apps.is_installed("apps.approvals"):
     from apps.approvals.tasks import approvals_tick  # noqa: E402

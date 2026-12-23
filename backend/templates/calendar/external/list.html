@@ -1,0 +1,23 @@
+{% extends layout %}
+{% block title %}Внешние календари{% endblock %}
+{% block content %}
+<h1 class="page-title">Внешние календари</h1>
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+<div class="table-responsive"><table class="table table-sm">
+<thead><tr><th>Адрес</th><th>Логин</th><th>Включён</th><th>Синхронизация</th><th>Ошибка</th><th></th></tr></thead>
+<tbody>{% for row in rows %}
+<tr><td>{{ row.url }}</td><td>{{ row.username|default:"—" }}</td><td>{% if row.enabled %}да{% else %}нет{% endif %}</td><td>{{ row.last_sync_at|date:"d.m.Y H:i"|default:"—" }}</td><td>{{ row.last_error }}</td>
+<td>
+<form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="sync"><input type="hidden" name="pk" value="{{ row.pk }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Обновить</button></form>
+<form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ row.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button></form>
+</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">Подключений нет.</td></tr>{% endfor %}</tbody>
+</table></div>
+<form method="post" class="card card-body calendar-external-form" style="max-width: 520px">{% csrf_token %}
+<input type="hidden" name="action" value="create">
+<label class="form-label">HTTPS-ссылка ICS/CalDAV <input class="form-control" name="url" type="url" required></label>
+<label class="form-label mt-2">Логин <input class="form-control" name="username" maxlength="150"></label>
+<label class="form-label mt-2">Пароль <input class="form-control" name="password" type="password" autocomplete="off"></label>
+<button class="btn btn-primary mt-2" type="submit">Подключить</button>
+</form>
+<p><a href="/meetings/">К встречам</a></p>
+{% endblock %}

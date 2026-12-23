@@ -121,3 +121,43 @@ def manage(request):
     token = request.session.pop("public_link_token", "") if link else ""
     return render_page(request, "calendar/public/manage.html", {
         "link": link, "token": token, "bookings": bookings, "nav_active": "meetings"})
+
+
+@login_required
+def external_calendars(request):
+    from ..services import external
+
+    rows = external.ExternalCalendar.objects.filter(owner=request.user).order_by("pk")
+    error = ""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "create":
+                external.create(request.user, url=request.POST.get("url") or "",
+                                username=request.POST.get("username") or "",
+                                password=request.POST.get("password") or "")
+            elif action == "update":
+                row = rows.filter(pk=int(request.POST.get("pk") or 0)).first()
+                if row is None:
+                    raise CalendarError("forbidden", "Календарь не найден.")
+                external.update(request.user, row, url=request.POST.get("url") or None,
+                                username=request.POST.get("username"),
+                                password=request.POST.get("password") or None,
+                                enabled=(request.POST.get("enabled") == "1"))
+            elif action == "delete":
+                row = rows.filter(pk=int(request.POST.get("pk") or 0)).first()
+                if row is not None:
+                    external.delete(request.user, row)
+            elif action == "sync":
+                row = rows.filter(pk=int(request.POST.get("pk") or 0)).first()
+                if row is not None:
+                    external.sync(row)
+            flash(request, "Готово")
+        except (CalendarError, ValueError) as exc:
+            error = getattr(exc, "message", "Не удалось выполнить действие.")
+            form_error = error
+            return render_page(request, "calendar/external/list.html", {
+                "rows": rows, "error": error, "nav_active": "meetings"})
+        return redirect("/meetings/external/")
+    return render_page(request, "calendar/external/list.html", {
+        "rows": rows, "error": error, "nav_active": "meetings"})

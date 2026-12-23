@@ -19,6 +19,9 @@ LABELS = {
     "calendar.public_link_created": "Публичная ссылка создана",
     "calendar.public_link_revoked": "Публичная ссылка отозвана",
     "calendar.public_booking_created": "Заявка по публичной ссылке создана",
+    "calendar.external_created": "Внешний календарь подключён",
+    "calendar.external_updated": "Внешний календарь изменён",
+    "calendar.external_deleted": "Внешний календарь удалён",
 }
 FIELDS = {
     "calendar_kind": "вид календаря",
@@ -41,6 +44,7 @@ OBJECT_TYPES = {
     "calendar.room": "переговорная",
     "calendar.public_link": "публичная ссылка",
     "calendar.booking": "заявка по ссылке",
+    "calendar.external": "внешний календарь",
 }
 
 
