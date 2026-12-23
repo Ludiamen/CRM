@@ -260,3 +260,59 @@ def test_anonymization_progresses_past_hundred_bookings():
         public_links._purge(None, now=now + timedelta(days=1))
     assert not MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
                                           to__startswith="old").exists()
+
+
+def test_batch_anonymization_keeps_refs_with_queued_mail():
+    from apps.integrations.mail.models import MailMessage
+
+    owner = _owner()
+    link, _ = public_links.create_link(owner)
+    now = _monday(timezone.now())
+
+    def booking(tag):
+        return PublicBooking.objects.create(
+            link=link, start_at=now + timedelta(days=30 + len(tag)), end_at=now + timedelta(days=30, minutes=30),
+            name="Гость", topic="Тема", state="cancelled", confirm_hash=f"c-{tag}-{timezone.now().timestamp()}",
+            cancel_hash=f"x-{tag}-{timezone.now().timestamp()}", expires_at=now)
+
+    mixed = booking("mixed")
+    MailMessage.objects.create(to="sent@example.invalid", template="calendar.public_confirm", subject="s",
+                               status="sent", related_ref=f"calendar.booking:{mixed.pk}")
+    MailMessage.objects.create(to="queued@example.invalid", template="calendar.public_cancel", subject="s",
+                               status="queued", related_ref=f"calendar.booking:{mixed.pk}")
+    done = booking("done")
+    MailMessage.objects.create(to="done@example.invalid", template="calendar.public_cancel", subject="s",
+                               status="sent", related_ref=f"calendar.booking:{done.pk}")
+    public_links._purge(None, now=now + timedelta(days=1))
+    assert MailMessage.objects.filter(to="queued@example.invalid").exists()
+    assert MailMessage.objects.filter(to="sent@example.invalid").exists()
+    assert not MailMessage.objects.filter(to="done@example.invalid").exists()
+
+
+def test_email_daily_limit_http_rate_limit_and_revoked_link():
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    # 3 в сутки на одну почту (разные IP)
+    for index in range(3):
+        slot = public_links.open_link(token, f"198.51.100.{50 + index}", now=now)["slots"][0]["start"]
+        public_links.submit(token, start=slot, name="Гость", email="limit@example.invalid", topic="Тема",
+                            ip=f"198.51.100.{50 + index}", now=now)
+    slots = public_links.open_link(token, "198.51.100.60", now=now)["slots"]
+    with pytest.raises(CalendarError) as error:
+        public_links.submit(token, start=slots[0]["start"], name="Гость", email="limit@example.invalid",
+                            topic="Тема", ip="198.51.100.60", now=now)
+    assert error.value.code == "rate_limited"
+    # 30/мин на уровне HTTP открытия
+    client = support.make_client(ip="198.51.100.61")
+    import json
+    for _ in range(30):
+        assert client.post("/meetings/public/open/", data=json.dumps({"token": token}),
+                           content_type="application/json").status_code == 200
+    response = client.post("/meetings/public/open/", data=json.dumps({"token": token}),
+                           content_type="application/json")
+    assert response.status_code == 400 and response.json()["error"]
+    # отозванная ссылка
+    public_links.revoke_link(owner, now=now)
+    with pytest.raises(CalendarError):
+        public_links.open_link(token, "198.51.100.62", now=now)

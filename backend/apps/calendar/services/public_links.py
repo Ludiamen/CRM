@@ -240,9 +240,11 @@ def _purge(link: PublicLink | None, now=None) -> None:
     from apps.integrations.mail import services as mail_services
     from apps.integrations.mail.models import MailMessage, MailStatus
 
+    queued = MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
+                                        status=MailStatus.QUEUED).values("related_ref")
     refs = (MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
                                        status__in=[s for s in MailStatus.values if s != MailStatus.QUEUED])
-            .exclude(to=mail_services.ANONYMIZED)
+            .exclude(to=mail_services.ANONYMIZED).exclude(related_ref__in=queued)
             .order_by("related_ref").values_list("related_ref", flat=True).distinct()[:100])
     for ref in list(refs):
         mail_services.anonymize_related(ref)
