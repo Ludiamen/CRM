@@ -206,12 +206,23 @@ def _send_guest(booking: PublicBooking, template: str, subject: str) -> None:
                                 context={"booking": booking.pk})
 
 
-def _clear_email(booking: PublicBooking, now=None) -> None:
+def _anonymize_if_sent(booking: PublicBooking) -> None:
     from apps.integrations.mail import services as mail_services
+    from apps.integrations.mail.models import MailMessage, MailStatus
 
-    if booking.pk and booking.email_encrypted:
-        booking.email_encrypted = ""
-        mail_services.anonymize_related(f"calendar.booking:{booking.pk}")
+    if not booking.pk:
+        return
+    ref = f"calendar.booking:{booking.pk}"
+    if not MailMessage.objects.filter(related_ref=ref, status=MailStatus.QUEUED).exists():
+        mail_services.anonymize_related(ref)
+
+
+def _clear_email(booking: PublicBooking, now=None) -> None:
+    """Очистить почту в заявке; адрес в ещё не отправленных письмах сохраняется до отправки."""
+    if not booking.pk:
+        return
+    booking.email_encrypted = ""
+    _anonymize_if_sent(booking)
 
 
 def _purge(link: PublicLink | None, now=None) -> None:
@@ -226,6 +237,9 @@ def _purge(link: PublicLink | None, now=None) -> None:
     for booking in finished:
         _clear_email(booking, now)
         booking.save(update_fields=["email_encrypted"])
+    for booking in PublicBooking.objects.filter(
+            state__in=(PublicBooking.State.CANCELLED, PublicBooking.State.EXPIRED)).order_by("-pk")[:100]:
+        _anonymize_if_sent(booking)
 
 
 def confirm(token: str, *, now=None) -> PublicBooking:

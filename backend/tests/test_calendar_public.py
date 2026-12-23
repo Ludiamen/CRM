@@ -106,6 +106,9 @@ def test_owner_cancel_sends_guest_mail_and_clears_email():
     assert booking.event.state == "cancelled"
     mails = MailMessage.objects.filter(related_ref=f"calendar.booking:{booking.pk}")
     assert mails.count() == 2
+    assert MailMessage.objects.filter(to="guest2@example.invalid").exists()
+    mails.update(status="sent")
+    public_links._purge(None, now=timezone.now())
     assert not MailMessage.objects.filter(to="guest2@example.invalid").exists()
 
 
@@ -225,6 +228,7 @@ def test_email_cleared_after_event_ends():
     confirm = public_links.crypto.decrypt(booking.confirm_encrypted).decode()
     public_links.confirm(confirm, now=now)
     booking.refresh_from_db()
+    MailMessage.objects.filter(related_ref=f"calendar.booking:{booking.pk}").update(status="sent")
     public_links._purge(None, now=booking.event.end_at + timedelta(minutes=1))
     booking.refresh_from_db()
     assert booking.email_encrypted == ""
