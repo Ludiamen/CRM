@@ -104,7 +104,9 @@ def test_owner_cancel_sends_guest_mail_and_clears_email():
     assert booking.state == "cancelled"
     assert booking.email_encrypted == ""
     assert booking.event.state == "cancelled"
-    assert MailMessage.objects.filter(to="guest2@example.invalid").count() == 2
+    mails = MailMessage.objects.filter(related_ref=f"calendar.booking:{booking.pk}")
+    assert mails.count() == 2
+    assert not MailMessage.objects.filter(to="guest2@example.invalid").exists()
 
 
 def test_unconfirmed_booking_expires_and_frees_slot():
@@ -144,3 +146,96 @@ def public_links_json(token):
     import json
 
     return json.dumps({"token": token})
+
+
+def test_pending_booking_holds_slot_and_double_booking_rejected():
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    slot = public_links.open_link(token, "198.51.100.6", now=now)["slots"][0]["start"]
+    public_links.submit(token, start=slot, name="Первый", email="g1@example.invalid", topic="Тема",
+                        ip="198.51.100.6", now=now)
+    starts = [row["start"] for row in public_links.open_link(token, "198.51.100.6", now=now)["slots"]]
+    assert slot not in starts
+    with pytest.raises(CalendarError) as error:
+        public_links.submit(token, start=slot, name="Второй", email="g2@example.invalid", topic="Тема",
+                            ip="198.51.100.7", now=now)
+    assert error.value.code == "slot_taken"
+
+
+def test_validation_and_one_time_tokens():
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    slot = public_links.open_link(token, "198.51.100.8", now=now)["slots"][0]["start"]
+    for name, email, topic in (("", "a@b.ru", "т"), ("Имя", "bad", "т"), ("Имя", "a@b.ru", "")):
+        with pytest.raises(CalendarError):
+            public_links.submit(token, start=slot, name=name, email=email, topic=topic, ip="198.51.100.8", now=now)
+    booking = public_links.submit(token, start=slot, name="Гость", email="valid@example.invalid", topic="Тема",
+                                  ip="198.51.100.9", now=now)
+    confirm = public_links.crypto.decrypt(booking.confirm_encrypted).decode()
+    public_links.confirm(confirm, now=now)
+    with pytest.raises(CalendarError):
+        public_links.confirm(confirm, now=now)
+    cancel = public_links.crypto.decrypt(booking.cancel_encrypted).decode()
+    public_links.cancel(cancel, now=now)
+    with pytest.raises(CalendarError):
+        public_links.cancel(cancel, now=now)
+
+
+def test_rate_limits_and_public_post_views():
+    import json
+
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    client = support.make_client(ip="198.51.100.10")
+    payload = json.dumps({"token": token})
+    for _ in range(30):
+        assert public_links._allow("calpub:open:198.51.100.10", 30, 60) is True
+    assert public_links._allow("calpub:open:198.51.100.10", 30, 60) is False
+    config = {"token": token}
+    assert "31" not in str(config)
+    # лимит отправок через сервис: 5 в час на IP, 3 в сутки на почту
+    now = _monday(timezone.now())
+    slots = public_links.open_link(token, "198.51.100.11", now=now)["slots"]
+    for index in range(5):
+        public_links.submit(token, start=slots[index * 2]["start"], name="Гость", email=f"r{index}@example.invalid",
+                            topic="Тема", ip="198.51.100.11", now=now)
+    with pytest.raises(CalendarError) as error:
+        public_links.submit(token, start=slots[12]["start"], name="Гость", email="r9@example.invalid",
+                            topic="Тема", ip="198.51.100.11", now=now)
+    assert error.value.code == "rate_limited"
+    booking = PublicBooking.objects.filter(state="pending").first()
+    token_confirm = public_links.crypto.decrypt(booking.confirm_encrypted).decode()
+    response = client.post("/meetings/public/confirm/check/", data=json.dumps({"token": token_confirm}),
+                           content_type="application/json")
+    assert response.status_code == 200 and response.json()["ok"] is True
+    assert response["Cache-Control"] == "no-store"
+
+
+def test_email_cleared_after_event_ends():
+    from apps.integrations.mail.models import MailMessage
+
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    slot = public_links.open_link(token, "198.51.100.12", now=now)["slots"][0]["start"]
+    booking = public_links.submit(token, start=slot, name="Гость", email="end@example.invalid", topic="Тема",
+                                  ip="198.51.100.12", now=now)
+    confirm = public_links.crypto.decrypt(booking.confirm_encrypted).decode()
+    public_links.confirm(confirm, now=now)
+    booking.refresh_from_db()
+    public_links._purge(None, now=booking.event.end_at + timedelta(minutes=1))
+    booking.refresh_from_db()
+    assert booking.email_encrypted == ""
+    assert not MailMessage.objects.filter(to="end@example.invalid").exists()
+
+
+def test_audit_labels_cover_public_actions():
+    from apps.calendar.audit_labels import audit_labels
+
+    labels = audit_labels()
+    for code in ("calendar.public_link_created", "calendar.public_link_revoked",
+                 "calendar.public_booking_created"):
+        assert code in labels["actions"]
+    assert {"calendar.public_link", "calendar.booking"} <= set(labels["object_types"])

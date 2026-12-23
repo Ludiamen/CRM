@@ -290,6 +290,10 @@ class PublicBooking(models.Model):
         verbose_name = "заявка по ссылке"
         verbose_name_plural = "заявки по ссылкам"
         ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["link", "start_at"], condition=Q(state__in=("pending", "confirmed")),
+                                    name="calendar_booking_slot_uniq"),
+        ]
         indexes = [
             models.Index(fields=["state", "expires_at"], name="calendar_booking_state_expires"),
         ]

@@ -6,7 +6,8 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.core.cache import cache
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.core.extensions import Draft
@@ -71,8 +72,10 @@ def revoke_link(owner, *, now=None) -> int:
     for link in links:
         link.revoked_at = now
         link.save(update_fields=["revoked_at"])
-        PublicBooking.objects.filter(link=link, state=PublicBooking.State.PENDING).update(
-            state=PublicBooking.State.EXPIRED, email_encrypted="")
+        for booking in PublicBooking.objects.filter(link=link, state=PublicBooking.State.PENDING):
+            booking.state = PublicBooking.State.EXPIRED
+            _clear_email(booking, now)
+            booking.save(update_fields=["state", "email_encrypted"])
         audit.record("calendar.public_link_revoked", actor=owner, object_type="calendar.public_link",
                      object_id=link.pk)
         count += 1
@@ -104,7 +107,15 @@ def slots(link: PublicLink, *, now=None, days: int = 14) -> list[dict]:
     end_day = day + timedelta(days=days)
     start_window = datetime.combine(day, time(0, 0), tzinfo=MOSCOW)
     end_window = datetime.combine(end_day, time(0, 0), tzinfo=MOSCOW)
-    busy = availability.busy(link.owner, [link.owner.pk], start_window, end_window).get(link.owner.pk, [])
+    busy = list(availability.busy(link.owner, [link.owner.pk], start_window, end_window).get(link.owner.pk, []))
+    held = (PublicBooking.objects.filter(link=link, state__in=(PublicBooking.State.PENDING,
+                                                               PublicBooking.State.CONFIRMED))
+            .filter(Q(state=PublicBooking.State.CONFIRMED, event__isnull=True)
+                    | Q(state=PublicBooking.State.CONFIRMED, event__state="active")
+                    | Q(state=PublicBooking.State.CONFIRMED, event__isnull=True)
+                    | Q(state=PublicBooking.State.PENDING, expires_at__gt=now)))
+    for booking in held:
+        busy.append((booking.start_at, booking.end_at))
     result = []
     for offset in range(days):
         current = day + timedelta(days=offset)
@@ -156,24 +167,29 @@ def submit(token: str, *, start, name, email, topic, ip: str, now=None) -> Publi
     available = {row["start"] for row in slots(link, now=now)}
     if moment.isoformat() not in available:
         raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start")
-    with transaction.atomic():
-        PublicLink.objects.select_for_update().get(pk=link.pk)
-        booking = PublicBooking.objects.create(
-            link=link, start_at=moment, end_at=moment + timedelta(minutes=30), name=name,
-            email_encrypted=crypto.encrypt(email), topic=topic, state=PublicBooking.State.PENDING,
-            expires_at=now + timedelta(minutes=HOLD_MINUTES), created_at=now,
-            confirm_hash=crypto.link_token_hash(str(uuid.uuid4())),
-            cancel_hash=crypto.link_token_hash(str(uuid.uuid4())))
-        confirm = crypto.new_link_code()
-        cancel = crypto.new_link_code()
-        booking.confirm_hash = crypto.link_token_hash(confirm)
-        booking.cancel_hash = crypto.link_token_hash(cancel)
-        booking.confirm_encrypted = crypto.encrypt(confirm)
-        booking.cancel_encrypted = crypto.encrypt(cancel)
-        booking.save(update_fields=["confirm_hash", "cancel_hash", "confirm_encrypted", "cancel_encrypted"])
-        _send_guest(booking, "calendar.public_confirm", "Подтвердите запись")
-        audit.record("calendar.public_booking_created", object_type="calendar.booking", object_id=booking.pk,
-                     after={"link": link.pk}, ip=ip)
+    confirm = crypto.new_link_code()
+    cancel = crypto.new_link_code()
+    try:
+        with transaction.atomic():
+            PublicLink.objects.select_for_update().get(pk=link.pk)
+            _purge(link, now)
+            if moment.isoformat() not in {row["start"] for row in slots(link, now=now)}:
+                raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start")
+            if PublicBooking.objects.filter(link=link, start_at=moment,
+                                            state__in=(PublicBooking.State.PENDING,
+                                                       PublicBooking.State.CONFIRMED)).exists():
+                raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start")
+            booking = PublicBooking.objects.create(
+                link=link, start_at=moment, end_at=moment + timedelta(minutes=30), name=name,
+                email_encrypted=crypto.encrypt(email), topic=topic, state=PublicBooking.State.PENDING,
+                expires_at=now + timedelta(minutes=HOLD_MINUTES), created_at=now,
+                confirm_hash=crypto.link_token_hash(confirm), cancel_hash=crypto.link_token_hash(cancel),
+                confirm_encrypted=crypto.encrypt(confirm), cancel_encrypted=crypto.encrypt(cancel))
+            audit.record("calendar.public_booking_created", object_type="calendar.booking", object_id=booking.pk,
+                         after={"link": link.pk}, ip=ip)
+    except IntegrityError:
+        raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start") from None
+    _send_guest(booking, "calendar.public_confirm", "Подтвердите запись")
     return booking
 
 
@@ -190,21 +206,40 @@ def _send_guest(booking: PublicBooking, template: str, subject: str) -> None:
                                 context={"booking": booking.pk})
 
 
+def _clear_email(booking: PublicBooking, now=None) -> None:
+    from apps.integrations.mail import services as mail_services
+
+    if booking.pk and booking.email_encrypted:
+        booking.email_encrypted = ""
+        mail_services.anonymize_related(f"calendar.booking:{booking.pk}")
+
+
 def _purge(link: PublicLink | None, now=None) -> None:
     now = now or timezone.now()
-    PublicBooking.objects.filter(state=PublicBooking.State.PENDING, expires_at__lte=now).update(
-        state=PublicBooking.State.EXPIRED, email_encrypted="")
-    PublicBooking.objects.filter(state=PublicBooking.State.CONFIRMED, event__end_at__lte=now).update(
-        email_encrypted="")
+    expired = PublicBooking.objects.filter(state=PublicBooking.State.PENDING, expires_at__lte=now)
+    for booking in expired:
+        booking.state = PublicBooking.State.EXPIRED
+        _clear_email(booking, now)
+        booking.save(update_fields=["state", "email_encrypted"])
+    finished = PublicBooking.objects.filter(state=PublicBooking.State.CONFIRMED, event__end_at__lte=now,
+                                            email_encrypted__gt="")
+    for booking in finished:
+        _clear_email(booking, now)
+        booking.save(update_fields=["email_encrypted"])
 
 
 def confirm(token: str, *, now=None) -> PublicBooking:
     now = now or timezone.now()
     _purge(None, now)
-    booking = (PublicBooking.objects.select_related("link", "link__owner")
-               .filter(confirm_hash=crypto.link_token_hash(token or "")).first())
-    if booking is None or booking.state != PublicBooking.State.PENDING or booking.expires_at <= now:
-        raise CalendarError("booking_invalid", "Ссылка подтверждения недействительна или истекла.")
+    with transaction.atomic():
+        booking = (PublicBooking.objects.select_for_update(of=("self",)).select_related("link", "link__owner")
+                   .filter(confirm_hash=crypto.link_token_hash(token or "")).first())
+        if booking is None or booking.state != PublicBooking.State.PENDING or booking.expires_at <= now:
+            raise CalendarError("booking_invalid", "Ссылка подтверждения недействительна или истекла.")
+        return _confirm_locked(booking, now)
+
+
+def _confirm_locked(booking, now):
     link = booking.link
     if link.revoked_at is not None or link.expires_at <= now:
         raise CalendarError("booking_invalid", "Ссылка недоступна.")
@@ -228,19 +263,20 @@ def confirm(token: str, *, now=None) -> PublicBooking:
 def cancel(token: str, *, by_owner: bool = False, now=None) -> PublicBooking:
     now = now or timezone.now()
     _purge(None, now)
-    booking = (PublicBooking.objects.select_related("link", "link__owner", "event")
-               .filter(cancel_hash=crypto.link_token_hash(token or "")).first())
-    if booking is None or booking.state not in (PublicBooking.State.PENDING, PublicBooking.State.CONFIRMED):
-        raise CalendarError("booking_invalid", "Ссылка отмены недействительна.")
-    if booking.state == PublicBooking.State.CONFIRMED and booking.event_id:
-        try:
-            events.cancel_event(booking.link.owner, booking.event, reason="Отмена записи по ссылке")
-        except CalendarError:
-            pass
+    with transaction.atomic():
+        booking = (PublicBooking.objects.select_for_update(of=("self",)).select_related("link", "link__owner", "event")
+                   .filter(cancel_hash=crypto.link_token_hash(token or "")).first())
+        if booking is None or booking.state not in (PublicBooking.State.PENDING, PublicBooking.State.CONFIRMED):
+            raise CalendarError("booking_invalid", "Ссылка отмены недействительна.")
+        if booking.state == PublicBooking.State.CONFIRMED and booking.event_id:
+            try:
+                events.cancel_event(booking.link.owner, booking.event, reason="Отмена записи по ссылке")
+            except CalendarError:
+                pass
         _send_guest(booking, "calendar.public_cancel", "Запись отменена")
-    booking.state = PublicBooking.State.CANCELLED
-    booking.email_encrypted = ""
-    booking.save(update_fields=["state", "email_encrypted"])
+        booking.state = PublicBooking.State.CANCELLED
+        _clear_email(booking, now)
+        booking.save(update_fields=["state", "email_encrypted"])
     return booking
 
 

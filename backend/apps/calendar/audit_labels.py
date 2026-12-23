@@ -16,6 +16,9 @@ LABELS = {
     "calendar.room_updated": "Переговорная изменена",
     "calendar.room_archived": "Переговорная в архиве",
     "calendar.room_unarchived": "Переговорная возвращена",
+    "calendar.public_link_created": "Публичная ссылка создана",
+    "calendar.public_link_revoked": "Публичная ссылка отозвана",
+    "calendar.public_booking_created": "Заявка по публичной ссылке создана",
 }
 FIELDS = {
     "calendar_kind": "вид календаря",
@@ -36,6 +39,8 @@ OBJECT_TYPES = {
     "calendar.agenda": "пункт повестки",
     "calendar.protocol": "пункт протокола",
     "calendar.room": "переговорная",
+    "calendar.public_link": "публичная ссылка",
+    "calendar.booking": "заявка по ссылке",
 }
 
 
