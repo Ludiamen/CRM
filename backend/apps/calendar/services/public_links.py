@@ -266,12 +266,28 @@ def _purge(link: PublicLink | None, now=None) -> None:
 
     queued = MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
                                         status=MailStatus.QUEUED).values("related_ref")
-    refs = (MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
-                                       status__in=[s for s in MailStatus.values if s != MailStatus.QUEUED])
-            .exclude(to=mail_services.ANONYMIZED).exclude(related_ref__in=queued)
-            .order_by("related_ref").values_list("related_ref", flat=True).distinct()[:100])
-    for ref in list(refs):
-        mail_services.anonymize_related(ref)
+    refs = list(MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
+                                           status__in=[s for s in MailStatus.values if s != MailStatus.QUEUED])
+                .exclude(to=mail_services.ANONYMIZED).exclude(related_ref__in=queued)
+                .order_by("related_ref").values_list("related_ref", flat=True).distinct()[:100])
+    if not refs:
+        return
+    ids = {}
+    for ref in refs:
+        try:
+            ids[ref] = int(ref.rsplit(":", 1)[1])
+        except (ValueError, IndexError):
+            ids[ref] = None
+    known = dict(PublicBooking.objects.filter(pk__in=[pk for pk in ids.values() if pk])
+                 .values_list("pk", "state"))
+    finished_ids = set(PublicBooking.objects.filter(pk__in=known).filter(
+        Q(state__in=(PublicBooking.State.CANCELLED, PublicBooking.State.EXPIRED))
+        | Q(state=PublicBooking.State.CONFIRMED, event__end_at__lte=now)
+    ).values_list("pk", flat=True))
+    for ref, pk in ids.items():
+        # почта ожидающей/активной брони не обезличивается до окончания или отмены (FR-1288/1290)
+        if pk is None or pk not in known or pk in finished_ids:
+            mail_services.anonymize_related(ref)
 
 
 def confirm(token: str, *, now=None) -> PublicBooking:

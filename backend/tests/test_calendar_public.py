@@ -280,6 +280,25 @@ def test_anonymization_progresses_past_hundred_bookings():
                                           to__startswith="old").exists()
 
 
+def test_purge_keeps_mail_of_pending_booking_until_cancel():
+    from apps.integrations.mail.models import MailMessage
+
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    slot = public_links.open_link(token, "198.51.100.80", now=now)["slots"][0]["start"]
+    booking = public_links.submit(token, start=slot, name="Гость", email="pending@example.invalid",
+                                  topic="Тема", ip="198.51.100.80", now=now)
+    ref = f"calendar.booking:{booking.pk}"
+    MailMessage.objects.filter(related_ref=ref).update(status="sent")
+    public_links._purge(None, now=now)
+    assert MailMessage.objects.filter(related_ref=ref, to="pending@example.invalid").exists()
+    public_links.cancel(public_links.crypto.decrypt(booking.cancel_encrypted).decode(), now=now)
+    MailMessage.objects.filter(related_ref=ref).update(status="sent")
+    public_links._purge(None, now=now)
+    assert not MailMessage.objects.filter(related_ref=ref, to="pending@example.invalid").exists()
+
+
 def test_batch_anonymization_keeps_refs_with_queued_mail():
     from apps.integrations.mail.models import MailMessage
 
