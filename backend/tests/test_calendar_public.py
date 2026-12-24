@@ -316,3 +316,36 @@ def test_email_daily_limit_http_rate_limit_and_revoked_link():
     public_links.revoke_link(owner, now=now)
     with pytest.raises(CalendarError):
         public_links.open_link(token, "198.51.100.62", now=now)
+
+
+def test_public_pages_use_external_scripts_under_csp(client):
+    """Браузерная приёмка 041: inline-скрипты блокируются CSP `script-src 'self'`."""
+    pages = (
+        ("/meetings/public/", "/static/js/calendar-public.js"),
+        ("/meetings/public/confirm/", "/static/js/calendar-public-confirm.js"),
+        ("/meetings/public/cancel/", "/static/js/calendar-public-confirm.js"),
+    )
+    for url, script in pages:
+        response = client.get(url)
+        assert response.status_code == 200
+        text = response.content.decode()
+        assert script in text, url
+        assert "<script>" not in text, url
+        policy = response["Content-Security-Policy"]
+        assert "script-src 'self'" in policy and "'unsafe-inline'" not in policy
+
+
+def test_calendar_tail_templates_have_no_inline_scripts_or_styles():
+    """Шаблоны среза 041: только внешние скрипты и классы вместо атрибута style."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "templates" / "calendar"
+    for folder in ("rooms", "public", "external"):
+        files = sorted((root / folder).glob("*.html"))
+        assert files, folder
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            assert "style=" not in text, path.name
+            assert "<script>" not in text, path.name
+            assert not re.search(r"\son[a-z]+=", text), path.name

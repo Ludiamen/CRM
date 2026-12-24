@@ -4,6 +4,8 @@
 .meeting-day.today { box-shadow: inset 0 0 0 2px var(--bs-primary); }
 .meeting-item { display: block; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meeting-scroll { overflow-x: auto; }
+.calendar-public-form { max-width: 420px; }
+.calendar-external-form { max-width: 520px; }
 @media (max-width: 576px) {
   .meeting-grid { grid-template-columns: 1fr; }
   .meeting-day { min-height: 0; }

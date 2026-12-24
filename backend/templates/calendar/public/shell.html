@@ -1,6 +1,11 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Запись на встречу</title>
+<html lang="ru">
+{% load static %}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Запись на встречу</title>
+</head>
 <body>
 <main id="app" data-public-booking>
   <h1 id="owner">Запись на встречу</h1>
@@ -13,31 +18,6 @@
   </form>
   <p id="status"></p>
 </main>
-<script>
-(function(){
-  const token = location.hash.slice(1);
-  const slotsBox = document.getElementById('slots');
-  const status = document.getElementById('status');
-  let chosen = '';
-  function post(url, data){ return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)}).then(r=>r.json()); }
-  post('/meetings/public/open/', {token}).then(res => {
-    if(!res.ok){ status.textContent = res.error || 'Ссылка недоступна.'; return; }
-    document.getElementById('owner').textContent = 'Запись к ' + res.owner;
-    res.slots.forEach(slot => {
-      const label = document.createElement('label');
-      const input = document.createElement('input'); input.type='radio'; input.name='slot'; input.value=slot.start;
-      input.addEventListener('change', ()=>{ chosen = slot.start; });
-      label.append(input, ' ' + slot.label); slotsBox.append(label);
-    });
-    if(!res.slots.length) status.textContent = 'Свободных слотов нет.';
-  });
-  document.getElementById('booking').addEventListener('submit', function(e){
-    e.preventDefault();
-    const f = e.target;
-    if(!chosen){ status.textContent = 'Выберите время.'; return; }
-    post('/meetings/public/submit/', {token, start: chosen, name: f.name.value, email: f.email.value, topic: f.topic.value})
-      .then(r => { status.textContent = r.ok ? 'Заявка отправлена. Проверьте почту.' : (r.error || 'Ошибка.'); if(r.ok){ f.reset(); } });
-  });
-})();
-</script>
-</body></html>
+<script src="{% static 'js/calendar-public.js' %}" defer></script>
+</body>
+</html>

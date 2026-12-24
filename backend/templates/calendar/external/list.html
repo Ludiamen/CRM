@@ -12,7 +12,7 @@
 <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ row.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button></form>
 </td></tr>{% empty %}<tr><td colspan="6" class="text-muted">Подключений нет.</td></tr>{% endfor %}</tbody>
 </table></div>
-<form method="post" class="card card-body calendar-external-form" style="max-width: 520px">{% csrf_token %}
+<form method="post" class="card card-body calendar-external-form">{% csrf_token %}
 <input type="hidden" name="action" value="create">
 <label class="form-label">HTTPS-ссылка ICS/CalDAV <input class="form-control" name="url" type="url" required></label>
 <label class="form-label mt-2">Логин <input class="form-control" name="username" maxlength="150"></label>
