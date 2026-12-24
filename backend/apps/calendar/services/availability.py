@@ -76,9 +76,12 @@ def busy(actor, user_ids, start_at, end_at, *, exclude_event=None, max_window_da
                 result[user_id].append((from_at, to_at))
     from ..models import ExternalBusy
 
-    for row in ExternalBusy.objects.filter(calendar__owner_id__in=wanted, calendar__enabled=True,
-                                           start_at__lt=end_at, end_at__gt=start_at):
-        result[row.calendar.owner_id].append((max(row.start_at, start_at), min(row.end_at, end_at)))
+    rows = (ExternalBusy.objects
+            .filter(calendar__owner_id__in=wanted, calendar__enabled=True,
+                    start_at__lt=end_at, end_at__gt=start_at)
+            .values_list("calendar__owner_id", "start_at", "end_at"))
+    for owner_id, begin, finish in rows:
+        result[owner_id].append((max(begin, start_at), min(finish, end_at)))
     return {pk: _merge(intervals) for pk, intervals in result.items()}
 
 # Недоступность сотрудника теперь приходит из `org.services.availability.busy_ranges`;

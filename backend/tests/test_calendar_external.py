@@ -119,6 +119,35 @@ END:VCALENDAR
     assert rows[0][0].day == 12
 
 
+def test_external_intervals_do_not_add_queries():
+    """NFR-904: число SQL планировщика и публичных слотов не зависит от числа интервалов."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.calendar.models import ExternalBusy, ExternalCalendar
+    from apps.calendar.services import availability, public_links
+
+    owner = _owner()
+    link, _ = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    start = now.replace(hour=0, minute=0)
+    end = start + timedelta(days=14)
+
+    def measure():
+        with CaptureQueriesContext(connection) as queries:
+            availability.busy(owner, [owner.pk], start, end)
+            public_links.slots(link, now=now)
+        return len(queries)
+
+    base = measure()
+    calendar = ExternalCalendar.objects.create(owner=owner, url="https://example.invalid/load.ics",
+                                               enabled=True)
+    for index in range(40):
+        begin = start + timedelta(days=1 + index % 10, hours=9 + index % 8)
+        ExternalBusy.objects.create(calendar=calendar, start_at=begin, end_at=begin + timedelta(minutes=30))
+    assert measure() == base
+
+
 def test_dismissal_disables_external_and_revokes_public_link(monkeypatch):
     from apps.calendar.models import ExternalBusy, PublicLink
     from apps.calendar.services import public_links
