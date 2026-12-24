@@ -169,16 +169,12 @@ def submit(token: str, *, start, name, email, topic, ip: str, now=None) -> Publi
         raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start")
     confirm = crypto.new_link_code()
     cancel = crypto.new_link_code()
+    _purge(link, now)
     try:
+        # Разные слоты не блокируют друг друга (NFR-899): от двойной брони одного
+        # слота защищает частичный уникальный индекс calendar_booking_slot_uniq
+        # (link, start_at) для pending/confirmed; гонка ловится как IntegrityError.
         with transaction.atomic():
-            PublicLink.objects.select_for_update().get(pk=link.pk)
-            _purge(link, now)
-            if moment.isoformat() not in {row["start"] for row in slots(link, now=now)}:
-                raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start")
-            if PublicBooking.objects.filter(link=link, start_at=moment,
-                                            state__in=(PublicBooking.State.PENDING,
-                                                       PublicBooking.State.CONFIRMED)).exists():
-                raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start")
             booking = PublicBooking.objects.create(
                 link=link, start_at=moment, end_at=moment + timedelta(minutes=30), name=name,
                 email_encrypted=crypto.encrypt(email), topic=topic, state=PublicBooking.State.PENDING,

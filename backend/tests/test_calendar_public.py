@@ -214,6 +214,24 @@ def test_rate_limits_and_public_post_views():
     assert response["Cache-Control"] == "no-store"
 
 
+def test_double_booking_same_slot_is_rejected_by_unique_constraint(monkeypatch):
+    """NFR-898/899: без блокировки строки ссылки гонку одного слота ловит уникальный индекс."""
+    owner = _owner()
+    link, token = public_links.create_link(owner)
+    now = _monday(timezone.now())
+    start = public_links.slots(link, now=now)[0]["start"]
+    # обе заявки видят слот свободным (как при одновременной проверке до вставки)
+    monkeypatch.setattr(public_links, "slots", lambda *args, **kwargs: [{"start": start, "label": "слот"}])
+    first = public_links.submit(token, start=start, name="Гость", email="race1@example.invalid",
+                                topic="Тема", ip="198.51.100.70", now=now)
+    with pytest.raises(CalendarError) as error:
+        public_links.submit(token, start=start, name="Гость", email="race2@example.invalid",
+                            topic="Тема", ip="198.51.100.71", now=now)
+    assert error.value.code == "slot_taken"
+    assert PublicBooking.objects.filter(pk=first.pk, state="pending").count() == 1
+    assert PublicBooking.objects.filter(link=link, start_at=first.start_at).count() == 1
+
+
 def test_email_cleared_after_event_ends():
     from apps.integrations.mail.models import MailMessage
 
