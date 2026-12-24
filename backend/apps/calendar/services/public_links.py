@@ -264,6 +264,11 @@ def _purge(link: PublicLink | None, now=None) -> None:
     from apps.integrations.mail import services as mail_services
     from apps.integrations.mail.models import MailMessage, MailStatus
 
+    terminal = (PublicBooking.objects
+                .filter(Q(state__in=(PublicBooking.State.CANCELLED, PublicBooking.State.EXPIRED))
+                        | Q(state=PublicBooking.State.CONFIRMED, event__end_at__lte=now)).exists())
+    if not terminal:
+        return
     queued = MailMessage.objects.filter(related_ref__startswith="calendar.booking:",
                                         status=MailStatus.QUEUED).values("related_ref")
     refs = list(MailMessage.objects.filter(related_ref__startswith="calendar.booking:",

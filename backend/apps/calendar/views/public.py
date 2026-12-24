@@ -3,8 +3,9 @@ import json
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect
+from django.template.loader import render_to_string
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
@@ -36,7 +37,9 @@ def _error(error: CalendarError):
 
 @require_GET
 def page(request):
-    return _public_headers(render(request, "calendar/public/shell.html"))
+    # shell.html — самостоятельный документ без данных портала: без RequestContext
+    # и лишних SQL (NFR-899)
+    return _public_headers(HttpResponse(render_to_string("calendar/public/shell.html")))
 
 
 @csrf_exempt
@@ -65,12 +68,14 @@ def submit(request):
 
 @require_GET
 def confirm_page(request):
-    return _public_headers(render(request, "calendar/public/confirm.html", {"action": "confirm"}))
+    return _public_headers(HttpResponse(
+        render_to_string("calendar/public/confirm.html", {"action": "confirm"})))
 
 
 @require_GET
 def cancel_page(request):
-    return _public_headers(render(request, "calendar/public/confirm.html", {"action": "cancel"}))
+    return _public_headers(HttpResponse(
+        render_to_string("calendar/public/confirm.html", {"action": "cancel"})))
 
 
 @csrf_exempt

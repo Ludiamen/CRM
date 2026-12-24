@@ -214,6 +214,14 @@ def test_rate_limits_and_public_post_views():
     assert response["Cache-Control"] == "no-store"
 
 
+def test_public_shell_pages_do_not_query_database(client, django_assert_num_queries):
+    """NFR-899: оболочка публичной страницы и подтверждения — без запросов к БД."""
+    with django_assert_num_queries(0):
+        assert client.get("/meetings/public/").status_code == 200
+        assert client.get("/meetings/public/confirm/").status_code == 200
+        assert client.get("/meetings/public/cancel/").status_code == 200
+
+
 def test_double_booking_same_slot_is_rejected_by_unique_constraint(monkeypatch):
     """NFR-898/899: без блокировки строки ссылки гонку одного слота ловит уникальный индекс."""
     owner = _owner()
