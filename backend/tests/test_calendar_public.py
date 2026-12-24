@@ -221,7 +221,7 @@ def test_double_booking_same_slot_is_rejected_by_unique_constraint(monkeypatch):
     now = _monday(timezone.now())
     start = public_links.slots(link, now=now)[0]["start"]
     # обе заявки видят слот свободным (как при одновременной проверке до вставки)
-    monkeypatch.setattr(public_links, "slots", lambda *args, **kwargs: [{"start": start, "label": "слот"}])
+    monkeypatch.setattr(public_links, "_available_start", lambda *args, **kwargs: True)
     first = public_links.submit(token, start=start, name="Гость", email="race1@example.invalid",
                                 topic="Тема", ip="198.51.100.70", now=now)
     with pytest.raises(CalendarError) as error:

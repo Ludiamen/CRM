@@ -1,6 +1,7 @@
 """Публичная ссылка на свободное время и запись гостя (PLAN-041, T-41008; CAP-108)."""
 import re
 import uuid
+from bisect import bisect_right
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -101,6 +102,15 @@ def open_link(token: str, ip: str, *, now=None) -> dict:
     return {"owner": link.owner.full_name, "slots": slots(link, now=now)}
 
 
+def _held_bookings(link: PublicLink, now):
+    return (PublicBooking.objects.filter(link=link, state__in=(PublicBooking.State.PENDING,
+                                                               PublicBooking.State.CONFIRMED))
+            .filter(Q(state=PublicBooking.State.CONFIRMED, event__isnull=True)
+                    | Q(state=PublicBooking.State.CONFIRMED, event__state="active")
+                    | Q(state=PublicBooking.State.CONFIRMED, event__isnull=True)
+                    | Q(state=PublicBooking.State.PENDING, expires_at__gt=now)))
+
+
 def slots(link: PublicLink, *, now=None, days: int = 14) -> list[dict]:
     now = now or timezone.now()
     day = now.astimezone(MOSCOW).date()
@@ -108,14 +118,10 @@ def slots(link: PublicLink, *, now=None, days: int = 14) -> list[dict]:
     start_window = datetime.combine(day, time(0, 0), tzinfo=MOSCOW)
     end_window = datetime.combine(end_day, time(0, 0), tzinfo=MOSCOW)
     busy = list(availability.busy(link.owner, [link.owner.pk], start_window, end_window).get(link.owner.pk, []))
-    held = (PublicBooking.objects.filter(link=link, state__in=(PublicBooking.State.PENDING,
-                                                               PublicBooking.State.CONFIRMED))
-            .filter(Q(state=PublicBooking.State.CONFIRMED, event__isnull=True)
-                    | Q(state=PublicBooking.State.CONFIRMED, event__state="active")
-                    | Q(state=PublicBooking.State.CONFIRMED, event__isnull=True)
-                    | Q(state=PublicBooking.State.PENDING, expires_at__gt=now)))
-    for booking in held:
+    for booking in _held_bookings(link, now):
         busy.append((booking.start_at, booking.end_at))
+    busy = availability._merge(busy)
+    starts = [begin for begin, _ in busy]
     result = []
     for offset in range(days):
         current = day + timedelta(days=offset)
@@ -123,11 +129,34 @@ def slots(link: PublicLink, *, now=None, days: int = 14) -> list[dict]:
             continue
         for minutes in range(9 * 60, 18 * 60, 30):
             start = datetime.combine(current, time(minutes // 60, minutes % 60), tzinfo=MOSCOW)
+            if start <= now:
+                continue
             end = start + timedelta(minutes=30)
-            if start <= now or any(begin < end and finish > start for begin, finish in busy):
+            index = bisect_right(starts, start) - 1
+            if index >= 0 and busy[index][1] > start:
+                continue
+            if index + 1 < len(busy) and busy[index + 1][0] < end:
                 continue
             result.append({"start": start.isoformat(), "label": start.strftime("%d.%m %H:%M")})
     return result
+
+
+def _available_start(link: PublicLink, moment: datetime, now) -> bool:
+    """Проверка одного выбранного слота без построения всего списка (NFR-899)."""
+    local = moment.astimezone(MOSCOW)
+    day = now.astimezone(MOSCOW).date()
+    if local.date() < day or local.date() >= day + timedelta(days=14) or local.weekday() >= 5:
+        return False
+    minutes = local.hour * 60 + local.minute
+    if minutes < 9 * 60 or minutes >= 18 * 60 or local.minute % 30 or local.second or local.microsecond:
+        return False
+    if moment <= now:
+        return False
+    end = moment + timedelta(minutes=30)
+    busy = availability.busy(link.owner, [link.owner.pk], moment, end).get(link.owner.pk, [])
+    if any(begin < end and finish > moment for begin, finish in busy):
+        return False
+    return not _held_bookings(link, now).filter(start_at__lt=end, end_at__gt=moment).exists()
 
 
 def _parse_start(value) -> datetime:
@@ -164,8 +193,7 @@ def submit(token: str, *, start, name, email, topic, ip: str, now=None) -> Publi
     if not _allow(f"calpub:submit-email:{crypto.link_token_hash(email)[:16]}", 3, 86400):
         raise CalendarError("rate_limited", "Слишком много заявок, попробуйте позже.")
     moment = _parse_start(start)
-    available = {row["start"] for row in slots(link, now=now)}
-    if moment.isoformat() not in available:
+    if not _available_start(link, moment, now):
         raise CalendarError("slot_taken", "Это время уже занято или недоступно.", "start")
     confirm = crypto.new_link_code()
     cancel = crypto.new_link_code()
