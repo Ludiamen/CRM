@@ -260,7 +260,7 @@ def test_permissions_and_purpose_are_installed():
     Permission = support.model("core.Permission")
     assert set(Permission.objects.filter(code__in=("instructions.use", "instructions.assign"))
                .values_list("code", flat=True)) == {"instructions.use", "instructions.assign"}
-    assert Permission.objects.count() == 37
+    assert Permission.objects.count() == 38
     assert "instruction" in StoredFile.Purpose.values
 
 

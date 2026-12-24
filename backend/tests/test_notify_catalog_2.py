@@ -34,7 +34,7 @@ SLA_OVERDUE = "servicedesk.sla_overdue"
 SLA_DIGEST = "servicedesk.sla_digest"
 SLA_CODES = [SLA_DUE, SLA_OVERDUE, SLA_DIGEST]  # сроки SLA (срез 011, order 230–232)
 AUTOMATION = "automation.rule_notice"  # срез 013, order 240
-CAL_CODES = ["calendar.invitation", "calendar.changed", "calendar.cancelled"]  # срез 016, order 260–262
+CAL_CODES = ["calendar.invitation", "calendar.changed", "calendar.cancelled", "calendar.public_booking"]  # срез 016/041, order 260–263
 ORG_CODES = ["org.absence_requested", "org.absence_created", "org.absence_decided",
              "org.absence_changed", "org.absence_cancelled"]  # срез 025, order 280–284
 REPORT_CODES = ["org.report_submitted", "org.report_confirmed", "org.report_due"]  # срез 026, order 285–287
@@ -46,6 +46,7 @@ TITLES = {
     SLA_DIGEST: "Сводка по срокам заявок",
     AUTOMATION: "Сообщение правила",
     CAL_CODES[0]: "Приглашение на встречу", CAL_CODES[1]: "Встреча изменена", CAL_CODES[2]: "Встреча отменена",
+    CAL_CODES[3]: "Запись по публичной ссылке",
     ORG_CODES[0]: "Заявка на отсутствие", ORG_CODES[1]: "Отсутствие создано",
     ORG_CODES[2]: "Решение по отсутствию", ORG_CODES[3]: "Отсутствие изменено",
     ORG_CODES[4]: "Отсутствие отменено",
@@ -605,7 +606,7 @@ def test_my_notifications_page_push_column_carries_permission_hint_and_script_ho
 
     def check(root, available, reason, hint):
         assert len(root.find_all("button", {"data-action": "push-permission"})) == 1
-        assert len(push_cells(root)) == 32, ("двадцать семь строк видов: семь сервис-деска (включая сроки SLA), "
+        assert len(push_cells(root)) == 33, ("двадцать восемь строк видов: семь сервис-деска (включая сроки SLA), "
                                              "«по подписке», срок списка, восемь видов ленты и три вида мессенджера")
         for code, cell in push_cells(root).items():
             if code == FEED_LIKE:

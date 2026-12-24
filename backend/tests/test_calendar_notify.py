@@ -26,11 +26,12 @@ def test_three_notification_kinds_are_external_safe():
 
     kinds = notify_kinds.notification_kinds()
     assert [kind.code for kind in kinds] == ["calendar.invitation", "calendar.changed",
-                                             "calendar.cancelled"]
+                                             "calendar.cancelled", "calendar.public_booking"]
     assert all(kind.module == "Календарь" for kind in kinds)
-    assert all("Встреча" in kind.external_text or "пригласили" in kind.external_text for kind in kinds)
+    assert all("Встреча" in kind.external_text or "пригласили" in kind.external_text
+               or "запись" in kind.external_text for kind in kinds)
     assert all("Секретное" not in kind.external_text for kind in kinds)
-    assert [kind.order for kind in kinds] == [260, 261, 262]
+    assert [kind.order for kind in kinds] == [260, 261, 262, 263]
     assert all(kind.default_channels == ("portal", "email") for kind in kinds)
 
 
@@ -100,4 +101,5 @@ def test_external_text_has_no_details():
     texts = {kind.code: kind.external_text for kind in notify_kinds.notification_kinds()}
     assert texts == {"calendar.invitation": "Вас пригласили на встречу",
                      "calendar.changed": "Встреча изменена",
-                     "calendar.cancelled": "Встреча отменена"}
+                     "calendar.cancelled": "Встреча отменена",
+                     "calendar.public_booking": "Новая запись по публичной ссылке"}

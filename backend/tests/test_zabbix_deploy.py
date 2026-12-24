@@ -41,9 +41,9 @@ def cron_options(node) -> dict:
 def test_permissions_stay_37_and_admin_keeps_36():
     """FR-1212: всего прав 37 без нового права; у «Администратора портала» по-прежнему 36."""
     Permission, Role = model("core.Permission"), model("core.Role")
-    assert Permission.objects.count() == 37
+    assert Permission.objects.count() == 38
     admin = Role.objects.get(name=support.ADMIN_ROLE, is_builtin=True)
-    assert len(admin.permissions.all()) == 36
+    assert len(admin.permissions.all()) == 37
 
 
 def test_admin_menu_has_37_items_with_zabbix_settings_order_69():

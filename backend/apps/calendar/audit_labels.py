@@ -35,6 +35,8 @@ FIELDS = {
     "action": "действие",
     "done": "исполнено",
     "task_number": "номер задачи",
+    "capacity": "вместимость",
+    "link": "ссылка",
 }
 OBJECT_TYPES = {
     "calendar.event": "встреча",

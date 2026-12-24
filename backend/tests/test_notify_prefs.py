@@ -32,7 +32,7 @@ SLA_DUE, SLA_OVERDUE, SLA_DIGEST = SLA_KINDS
 RUBRIC_KIND = "knowledge.rubric_subscription"   # пятая строка таблицы участника очереди: вид доступен всем (срез 005)
 LISTS_KIND = "lists.deadline"   # шестая строка таблицы: вид доступен всем (срез 006, CONTRACT-006, раздел 7.3)
 AUTOMATION_KIND = "automation.rule_notice"  # срез 013, order 240
-CAL_KINDS = ["calendar.invitation", "calendar.changed", "calendar.cancelled"]  # срез 016, order 260–262
+CAL_KINDS = ["calendar.invitation", "calendar.changed", "calendar.cancelled", "calendar.public_booking"]  # срез 016/041, order 260–263
 ORG_KINDS = ["org.absence_requested", "org.absence_created", "org.absence_decided",
              "org.absence_changed", "org.absence_cancelled"]  # срез 025, order 280–284
 REPORT_KINDS = ["org.report_submitted", "org.report_confirmed", "org.report_due"]  # срез 026, order 285–287
@@ -43,6 +43,7 @@ TITLES = {NEW_IN_QUEUE: "Новая заявка в моей очереди", AS
           "servicedesk.sla_due_soon": "Срок заявки приближается",
           "servicedesk.sla_overdue": "Заявка просрочена", "servicedesk.sla_digest": "Сводка по срокам заявок", AUTOMATION_KIND: "Сообщение правила",
           CAL_KINDS[0]: "Приглашение на встречу", CAL_KINDS[1]: "Встреча изменена", CAL_KINDS[2]: "Встреча отменена",
+          CAL_KINDS[3]: "Запись по публичной ссылке",
           ORG_KINDS[0]: "Заявка на отсутствие", ORG_KINDS[1]: "Отсутствие создано",
           ORG_KINDS[2]: "Решение по отсутствию", ORG_KINDS[3]: "Отсутствие изменено",
           ORG_KINDS[4]: "Отсутствие отменено",

@@ -118,6 +118,9 @@ TABLE = [
      "Встреча изменена"),
     ("calendar.cancelled", "Встреча отменена", "Календарь", 262, False, ("portal", "email"), (),
      "Встреча отменена"),
+    # вид среза 041 (CAP-108): order 263, каналы «На портале» и «Почта»
+    ("calendar.public_booking", "Запись по публичной ссылке", "Календарь", 263, False, ("portal", "email"), (),
+     "Новая запись по публичной ссылке"),
     # четыре вида групп (срез 021, SPEC-021): order 270–273, только портал
     ("groups.invited", "Приглашение в группу", "Группы", 270, False, ("portal",), (),
      "Вас пригласили в группу"),
@@ -220,7 +223,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     assert [kind.module for kind in catalog].count("Поручения") == 10
     assert [kind.module for kind in catalog].count("Автоматизация") == 1
     assert [kind.module for kind in catalog].count("Согласования") == 5
-    assert [kind.module for kind in catalog].count("Календарь") == 3
+    assert [kind.module for kind in catalog].count("Календарь") == 4
     assert [kind.module for kind in catalog].count("Группы") == 4
     assert [kind.module for kind in catalog].count("Рабочие отчёты") == 3
 
