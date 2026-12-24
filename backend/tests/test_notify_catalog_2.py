@@ -553,7 +553,7 @@ def test_my_notifications_page_push_is_one_column_for_both_push_kinds():
     values = [box.attrs.get("value", "") for box in table.find_all("input", {"name": "cell"})]
     # пятнадцать флажков: восемь прежних строк (четыре сервис-деска, «по подписке», «Срок в записи списка», два вида
     # мессенджера) и семь видов ленты с флажками; у «Нравится» (`channels=("portal",)`) флажка push нет (решение 43 (в))
-    assert sorted(value.split(":", 1)[1] for value in values if value.endswith(":push")) == ["push"] * (24 + len(FEED_BOXED))
+    assert sorted(value.split(":", 1)[1] for value in values if value.endswith(":push")) == ["push"] * (25 + len(FEED_BOXED))
     assert not [value for value in values if value.endswith(":webpush")]
 
 
