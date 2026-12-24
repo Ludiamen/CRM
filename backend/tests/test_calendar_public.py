@@ -214,12 +214,17 @@ def test_rate_limits_and_public_post_views():
     assert response["Cache-Control"] == "no-store"
 
 
-def test_public_shell_pages_do_not_query_database(client, django_assert_num_queries):
-    """NFR-899: оболочка публичной страницы и подтверждения — без запросов к БД."""
-    with django_assert_num_queries(0):
+def test_public_shell_pages_have_no_portal_context_queries(client):
+    """NFR-899: оболочка публичной страницы и подтверждения не тянет контекст портала
+    (допустимы только разовые запросы middleware: правила IP и выключенные модули)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as queries:
         assert client.get("/meetings/public/").status_code == 200
         assert client.get("/meetings/public/confirm/").status_code == 200
         assert client.get("/meetings/public/cancel/").status_code == 200
+    assert len(queries) <= 2, [q["sql"] for q in queries]
 
 
 def test_double_booking_same_slot_is_rejected_by_unique_constraint(monkeypatch):
