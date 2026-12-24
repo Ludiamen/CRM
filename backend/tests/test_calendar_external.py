@@ -129,8 +129,8 @@ def test_external_intervals_do_not_add_queries():
 
     owner = _owner()
     link, _ = public_links.create_link(owner)
-    now = _monday(timezone.now())
-    start = now.replace(hour=0, minute=0)
+    now = timezone.now().replace(second=0, microsecond=0)
+    start = now
     end = start + timedelta(days=14)
 
     def measure():
@@ -143,7 +143,7 @@ def test_external_intervals_do_not_add_queries():
     calendar = ExternalCalendar.objects.create(owner=owner, url="https://example.invalid/load.ics",
                                                enabled=True)
     for index in range(40):
-        begin = start + timedelta(days=1 + index % 10, hours=9 + index % 8)
+        begin = start + timedelta(days=1 + index % 10, hours=index % 8)
         ExternalBusy.objects.create(calendar=calendar, start_at=begin, end_at=begin + timedelta(minutes=30))
     assert measure() == base
 
