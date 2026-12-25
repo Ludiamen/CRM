@@ -128,7 +128,7 @@ ADR-0006, решения владельца), но не ослаблять. Зн
 | `password_min_length` | 12 | 12…128 |
 | `password_history` | 5 | 5…24 |
 | `password_max_age_days` | выключено | выключено или 30…365 |
-| `idle_timeout_minutes` | 60 | 5…60 |
+| `idle_timeout_minutes` | 600 | 5…600 |
 | `account_lock_limit` | 5 | 3…5 |
 | `account_lock_minutes` | 15 | 15…1440 |
 | `ip_lock_limit` | 20 | 5…100 |
@@ -270,7 +270,7 @@ T-304); структурная проверка «журнал пишется и
 | `/audit/` | форма фильтра `form#audit-filter` (поля `date_from`, `date_to`, `user`, `action`, `object_type`, `object_id`, кнопка «Найти»; `object_type` — выпадающий список `select#id_object_type`, значения параметра прежние: `user`, `link`, `mail`, `role`, `ip`, `security_settings`, `portal_settings`; время в колонке «Время» — `ДД.ММ.ГГГГ ЧЧ:ММ:СС` по Москве); «Найти» и пресеты через HTMX обновляют только таблицу — элемент `#audit-filter` остаётся тем же; ссылки пресетов `a[href*="preset=access"]` (и `today`, `roles`, `settings`); заголовок сортировки — `?sort=at\|-at`; строка — `tr[data-event-id][data-action="<код>"][data-at="<ISO 8601>"]` с текстом «было» и «стало»; выгрузка — `a[href*="/audit/export.csv"]` («Выгрузить выбранное», с текущими параметрами); внизу — `nav[aria-label="Страницы журнала"]`: «Всего: показать количество» — `a[href*="count=1"]` (по HTMX обновляет только таблицу), после щелчка «Всего: N.»; «Страница N.» без общего числа страниц, «Назад» и «Вперёд» — `?page=N`; кнопок «Удалить/Изменить» нет, у `/audit/<id>/…` ответ 403/404/405 на POST и DELETE | test_s13 |
 | пресет «Вход и доступ» | события с кодами `login.*`, `logout`, `account.*`, `ip.*`, `totp.*`, `backup_code*`, `invitation.*`, `password.*`, `link.*`, `sessions.*`, `user.*`; ролей, настроек и писем (`role.*`, `security_settings.*`, `portal_settings.*`, `mail.*`) в нём нет; пресет «Права и роли» — `role.*` | test_s13 |
 | `/settings/portal/` | форма `form[action="/settings/portal/"]`: `name`, `logo`, кнопка «Вернуть по умолчанию» — `button[name=reset][value="1"]`; отказ — `[role=alert]` со словами «логотип» или «изображен», для размера — с числом `512` или `1 МБ` | test_s14 |
-| `/settings/security/` | форма `form[action="/settings/security/"]` с полями модели, кнопка `button[type=submit]`; при отказе по границе в `[role=alert]` названа граница числом (длина — 12, бездействие — 5…60) | test_s17 |
+| `/settings/security/` | форма `form[action="/settings/security/"]` с полями модели, кнопка `button[type=submit]`; при отказе по границе в `[role=alert]` названа граница числом (длина — 12, бездействие — 5…600) | test_s17 |
 
 ### Ключи Valkey и команды стенда
 

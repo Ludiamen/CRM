@@ -16,7 +16,7 @@ BOUNDS = {
     "password_min_length": (12, 128),
     "password_history": (5, 24),
     "password_max_age_days": (30, 365),
-    "idle_timeout_minutes": (5, 60),
+    "idle_timeout_minutes": (5, 600),
     "account_lock_limit": (3, 5),
     "account_lock_minutes": (15, 1440),
     "ip_lock_limit": (5, 100),
@@ -96,13 +96,13 @@ def test_one_bad_value_saves_nothing():
 
 
 def test_cannot_weaken_below_approved_values_even_in_combination():
-    """Нельзя ослабить ни одно утверждённое значение: допустимые границы не шире утверждённых по умолчанию (12, 5, 60 мин, 5 попыток)."""
+    """Нельзя ослабить ни одно утверждённое значение: допустимые границы не шире утверждённых по умолчанию (12, 5, 600 мин, 5 попыток)."""
     client = admin_client()
-    weaker = {"password_min_length": 8, "password_history": 3, "idle_timeout_minutes": 120, "account_lock_limit": 10,
+    weaker = {"password_min_length": 8, "password_history": 3, "idle_timeout_minutes": 601, "account_lock_limit": 10,
               "account_lock_minutes": 5, "ip_lock_minutes": 5, "login_history_days": 7}
     for field, value in weaker.items():
         assert support.post_security_settings(client, **{field: value}).status_code == 200, f"{field}={value} ослабляет политику"
     support.post_security_settings(client, **weaker)
     row = model("core.SecuritySettings").objects.get()
-    assert (row.password_min_length, row.password_history, row.idle_timeout_minutes, row.account_lock_limit) == (12, 5, 60, 5)
+    assert (row.password_min_length, row.password_history, row.idle_timeout_minutes, row.account_lock_limit) == (12, 5, 600, 5)
     assert updates() == 0

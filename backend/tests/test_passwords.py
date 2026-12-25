@@ -40,14 +40,14 @@ def test_policy_min_length_and_history_with_messages():
     assert change(client, user.test_password, passwords[0]).status_code == 302, "шестой назад уже можно"
 
 
-def test_policy_defaults_12_chars_history_5_no_expiry_60_min():
-    """NFR-005 (сценарий 17.1): значения по умолчанию — длина 12, 5 паролей, срока нет, выход через 60 минут."""
+def test_policy_defaults_12_chars_history_5_no_expiry_600_min():
+    """NFR-005 (сценарий 17.1, срез 042): значения по умолчанию — длина 12, 5 паролей, срока нет, выход через 600 минут."""
     row = model("core.SecuritySettings").objects.get()
-    assert (row.password_min_length, row.password_history, row.password_max_age_days, row.idle_timeout_minutes) == (12, 5, None, 60)
+    assert (row.password_min_length, row.password_history, row.password_max_age_days, row.idle_timeout_minutes) == (12, 5, None, 600)
     assert (row.account_lock_limit, row.account_lock_minutes, row.ip_lock_limit, row.ip_lock_min_accounts) == (5, 15, 20, 3)
     assert (row.ip_lock_window_minutes, row.ip_lock_minutes, row.login_history_days) == (15, 15, 365)
     page = support.logged_in(support.make_admin()).get("/settings/security/").content.decode()
-    for name, value in (("password_min_length", "12"), ("password_history", "5"), ("idle_timeout_minutes", "60")):
+    for name, value in (("password_min_length", "12"), ("password_history", "5"), ("idle_timeout_minutes", "600")):
         assert f'name="{name}"' in page and f'value="{value}"' in page
 
 
@@ -94,11 +94,11 @@ def test_idle_timeout_ends_session_and_offers_login(clock):
     """FR-028 (сценарий 10.1): каждый запрос продлевает сессию; после периода бездействия — страница входа с пояснением."""
     user = support.make_employee()
     client = support.logged_in(user)
-    clock.advance(minutes=59)
+    clock.advance(minutes=599)
     assert client.get("/me/").status_code == 200
-    clock.advance(minutes=59)
+    clock.advance(minutes=599)
     assert client.get("/me/").status_code == 200, "активность продлевает сессию"
-    clock.advance(minutes=61)
+    clock.advance(minutes=601)
     done = client.get("/me/")
     assert done.status_code == 302 and "/login/" in done["Location"]
     page = client.get(done["Location"])
@@ -114,10 +114,10 @@ def test_idle_timeout_snapshot_taken_at_session_creation(clock):
     assert support.post_security_settings(admin, idle_timeout_minutes=10).status_code == 302
     after = support.logged_in(user, ip="198.51.100.204")
     clock.advance(minutes=30)
-    assert before.get("/me/").status_code == 200, "прежняя сессия живёт по прежним 60 минутам"
+    assert before.get("/me/").status_code == 200, "прежняя сессия живёт по прежним 600 минутам"
     assert after.get("/me/").status_code == 302, "новая сессия — по новым 10 минутам"
     event = model("core.AuditEvent").objects.get(action="security_settings.updated")
-    assert event.before["idle_timeout_minutes"] == 60 and event.after["idle_timeout_minutes"] == 10
+    assert event.before["idle_timeout_minutes"] == 600 and event.after["idle_timeout_minutes"] == 10
 
 
 def test_change_password_needs_current_mails_and_closes_other_sessions():

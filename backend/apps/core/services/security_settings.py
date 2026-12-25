@@ -33,7 +33,7 @@ BOUNDS = {
     "password_min_length": Bound(12, 128, "Минимальная длина пароля", "символов"),
     "password_history": Bound(5, 24, "Запрет повтора последних паролей", "паролей"),
     "password_max_age_days": Bound(30, 365, "Срок действия пароля", "дней", optional=True),
-    "idle_timeout_minutes": Bound(5, 60, "Время бездействия до выхода", "минут"),
+    "idle_timeout_minutes": Bound(5, 600, "Время бездействия до выхода", "минут"),
     "account_lock_limit": Bound(3, 5, "Неудач до блокировки записи", "попыток"),
     "account_lock_minutes": Bound(15, 1440, "Срок блокировки записи", "минут"),
     "ip_lock_limit": Bound(5, 100, "Неудач с адреса до его блокировки", "попыток"),

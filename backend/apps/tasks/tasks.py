@@ -11,7 +11,7 @@ from apps.notify.services import dispatch, quiet
 
 KIND_OF = {"auto_soon": "tasks.due_soon", "auto_due": "tasks.due", "auto_overdue": "tasks.overdue",
            "manual": "tasks.reminder"}
-TEXT_OF = {"tasks.due_soon": "Задача скоро просрочена", "tasks.due": "Срок наступил",
+TEXT_OF = {"tasks.due_soon": "Задача скоро будет просрочена", "tasks.due": "Срок наступил",
            "tasks.overdue": "Задача просрочена", "tasks.reminder": "Вы просили напомнить",
            "tasks.assigned": "Назначена задача", "tasks.comment": "Новый комментарий",
            "tasks.subordinate_overdue": "Задача подчинённого просрочена",

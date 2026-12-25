@@ -61,7 +61,7 @@ FEED_KINDS_E2E = tuple((row[0], row[1]) for row in FEED_KINDS)
 # видов ленты
 MESSENGER_KINDS_E2E = tuple((row[0], row[1]) for row in MESSENGER_KINDS)
 TASKS_KINDS_E2E = (
-    ("tasks.assigned", "Назначена задача"), ("tasks.due_soon", "Задача скоро просрочена"),
+    ("tasks.assigned", "Назначена задача"), ("tasks.due_soon", "Задача скоро будет просрочена"),
     ("tasks.due", "Срок наступил"), ("tasks.overdue", "Задача просрочена"),
     ("tasks.subordinate_overdue", "Задача подчинённого просрочена"), ("tasks.reminder", "Вы просили напомнить"),
     ("tasks.comment", "Новый комментарий"), ("tasks.subordinate_digest", "Сводка по задачам подчинённых"),

@@ -22,7 +22,13 @@
     </div>
     <div class="mb-3">
       <label class="form-label" for="id_deadline">Срок</label>
-      <input class="form-control" id="id_deadline" name="deadline" type="text" data-datefield-input inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ posted.deadline|default:'' }}" data-task-field="deadline">
+      <div class="datefield" data-datefield>
+        <div class="input-group">
+          <input class="form-control{% if error.field == 'deadline' %} is-invalid{% endif %}" id="id_deadline" name="deadline" type="text" data-datefield-input inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ posted.deadline|default:'' }}" data-task-field="deadline">
+          <button type="button" class="btn btn-outline-secondary" data-datefield-open aria-expanded="false" aria-controls="id_deadline-picker" hx-get="/ui/date-picker/?month={% now 'Y-m' %}" hx-target="#id_deadline-picker" hx-swap="innerHTML">Выбрать дату</button>
+        </div>
+        <div id="id_deadline-picker" class="datefield-picker" data-datefield-picker hidden></div>
+      </div>
       {% if error.field == 'deadline' %}<div class="text-danger" data-error="deadline" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
     </div>
     <div class="mb-3" id="task-assignee">

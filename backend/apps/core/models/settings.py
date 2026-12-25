@@ -13,7 +13,7 @@ class SecuritySettings(models.Model):
     password_min_length = models.PositiveIntegerField(default=12)
     password_history = models.PositiveIntegerField(default=5)
     password_max_age_days = models.PositiveIntegerField(null=True, blank=True, default=None)
-    idle_timeout_minutes = models.PositiveIntegerField(default=60)
+    idle_timeout_minutes = models.PositiveIntegerField(default=600)
     account_lock_limit = models.PositiveIntegerField(default=5)
     account_lock_minutes = models.PositiveIntegerField(default=15)
     ip_lock_limit = models.PositiveIntegerField(default=20)

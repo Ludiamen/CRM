@@ -2,8 +2,8 @@
 (FR-687, FR-688, FR-689, FR-690, NFR-715).
 
 Источники: PLAN-009 «Напоминания» (момент срока — конец рабочего дня, нерабочая дата — первый рабочий день после;
-`auto_soon` — начало предыдущего рабочего дня, `auto_due` — начало дня срока, `auto_overdue` — начало следующего
-рабочего дня; каждый момент сдвигается `notify.services.quiet.next_start`; `None` первый раз оставляет `pending`,
+`auto_soon` — за 4 часа до конца рабочего дня даты срока (срез 042), `auto_due` — начало дня срока,
+`auto_overdue` — начало следующего рабочего дня; каждый момент сдвигается `notify.services.quiet.next_start`; `None` первый раз оставляет `pending`,
 повторный — отмена с записью `tasks.reminder_failed`; ручные «за N рабочих дней»/«на дату», не больше 10, «Отложить»
 на 1 рабочий день; смена срока/состава пересчитывает, завершение и удаление снимают); CONTRACT-009: 5.1
 (`reminders.plan`/`set_manual`/`postpone`/`cancel_all`, задание `tasks_reminders(now=…)`), 5.3 (точки подмены
@@ -178,7 +178,7 @@ def _pair():
 # --- FR-687: моменты автоматических напоминаний -----------------------------------------------------------------
 
 def test_auto_moments_on_working_day_and_recipients_are_assignee_and_coexecutor():
-    """FR-687: `plan` ставит три автоматических напоминания (`auto_soon` — начало предыдущего рабочего дня,
+    """FR-687: `plan` ставит три автоматических напоминания (`auto_soon` — за 4 часа до конца дня срока,
     `auto_due` — начало дня срока, `auto_overdue` — начало следующего рабочего дня) исполнителю и соисполнителю,
     состояние `pending`; постановщик напоминаний не получает."""
     author, assignee = _pair()
@@ -192,7 +192,7 @@ def test_auto_moments_on_working_day_and_recipients_are_assignee_and_coexecutor(
     assert {row.kind for row in rows} == {"auto_soon", "auto_due", "auto_overdue"}
     assert {row.user_id for row in rows} == {assignee.pk, coexecutor.pk}
     expected = {
-        "auto_soon": datetime.datetime(2026, 11, 17, 9, 0, tzinfo=MSK),
+        "auto_soon": datetime.datetime(2026, 11, 18, 14, 0, tzinfo=MSK),
         "auto_due": datetime.datetime(2026, 11, 18, 9, 0, tzinfo=MSK),
         "auto_overdue": datetime.datetime(2026, 11, 19, 9, 0, tzinfo=MSK),
     }
@@ -213,7 +213,7 @@ def test_holiday_deadline_and_several_days_off_move_moments_to_working_days():
     single = _by_kind(holiday_task)
     assert single["auto_due"][assignee.pk] == datetime.datetime(2026, 11, 20, 9, 0, tzinfo=MSK), (
         "нерабочий срок — первый рабочий день после")
-    assert single["auto_soon"][assignee.pk] == datetime.datetime(2026, 11, 17, 9, 0, tzinfo=MSK)
+    assert single["auto_soon"][assignee.pk] == datetime.datetime(2026, 11, 20, 14, 0, tzinfo=MSK)
     assert single["auto_overdue"][assignee.pk] == datetime.datetime(2026, 11, 23, 9, 0, tzinfo=MSK), (
         "просрочка — следующий рабочий день, а не суббота")
 
@@ -222,7 +222,7 @@ def test_holiday_deadline_and_several_days_off_move_moments_to_working_days():
     _svc("reminders").plan(two_off_task)
     double = _by_kind(two_off_task)
     assert double["auto_due"][assignee.pk] == datetime.datetime(2026, 11, 20, 9, 0, tzinfo=MSK)
-    assert double["auto_soon"][assignee.pk] == datetime.datetime(2026, 11, 17, 9, 0, tzinfo=MSK)
+    assert double["auto_soon"][assignee.pk] == datetime.datetime(2026, 11, 20, 14, 0, tzinfo=MSK)
     assert double["auto_overdue"][assignee.pk] == datetime.datetime(2026, 11, 23, 9, 0, tzinfo=MSK)
 
 
@@ -235,7 +235,7 @@ def test_past_deadline_is_planned_and_job_sends_without_breaking():
     _svc("reminders").plan(task)
     moments = _by_kind(task)
     assert moments["auto_due"][assignee.pk] == datetime.datetime(2026, 11, 10, 9, 0, tzinfo=MSK)
-    assert moments["auto_soon"][assignee.pk] == datetime.datetime(2026, 11, 9, 9, 0, tzinfo=MSK)
+    assert moments["auto_soon"][assignee.pk] == datetime.datetime(2026, 11, 10, 14, 0, tzinfo=MSK)
     assert moments["auto_overdue"][assignee.pk] == datetime.datetime(2026, 11, 11, 9, 0, tzinfo=MSK)
 
     _job(NOW)
@@ -279,9 +279,10 @@ def test_next_start_none_keeps_pending_then_cancels_with_reminder_failed(monkeyp
     author, assignee = _pair()
     task = tasks_helpers.make_task(author=author, assignee=assignee, deadline=DEADLINE)
     _svc("reminders").plan(task)
+    _job(datetime.datetime(2026, 11, 18, 9, 5, tzinfo=MSK))     # auto_due уходит до auto_soon
     monkeypatch.setattr("apps.tasks.services.reminders.quiet.next_start", lambda prefs, moment: None)
 
-    due = datetime.datetime(2026, 11, 17, 9, 5, tzinfo=MSK)     # auto_soon уже созрело
+    due = datetime.datetime(2026, 11, 18, 14, 5, tzinfo=MSK)    # auto_soon уже созрело
     _job(due)
     soon = next(row for row in _rows(task) if row.kind == "auto_soon")
     assert soon.state == "pending", "первый `None` должен оставить напоминание pending"
@@ -399,7 +400,7 @@ def test_deadline_change_recomputes_autos_and_days_keeps_on_date_and_removal_can
     def moments(day, hour=9):
         return datetime.datetime.combine(day, datetime.time(hour), tzinfo=MSK)
     assert recomputed["auto_due"][assignee.pk] == moments(new_deadline)
-    assert recomputed["auto_soon"][assignee.pk] == moments(new_deadline - timedelta(days=1))
+    assert recomputed["auto_soon"][assignee.pk] == moments(new_deadline, 14)
     overdue_day = new_deadline + timedelta(days=1)
     while overdue_day.weekday() >= 5:
         overdue_day += timedelta(days=1)

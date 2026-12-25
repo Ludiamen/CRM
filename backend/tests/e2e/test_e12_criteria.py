@@ -62,7 +62,7 @@ FEED_KINDS_E2E = tuple((row[0], row[1]) for row in FEED_KINDS)
 # срез 008: два вида «Мессенджера» (CONTRACT-008, раздел 7.1) — строки у каждого сотрудника и в таблице умолчаний
 MESSENGER_KINDS_E2E = tuple((row[0], row[1]) for row in MESSENGER_KINDS)
 TASKS_KINDS_E2E = (
-    ("tasks.assigned", "Назначена задача"), ("tasks.due_soon", "Задача скоро просрочена"),
+    ("tasks.assigned", "Назначена задача"), ("tasks.due_soon", "Задача скоро будет просрочена"),
     ("tasks.due", "Срок наступил"), ("tasks.overdue", "Задача просрочена"),
     ("tasks.subordinate_overdue", "Задача подчинённого просрочена"), ("tasks.reminder", "Вы просили напомнить"),
     ("tasks.comment", "Новый комментарий"), ("tasks.subordinate_digest", "Сводка по задачам подчинённых"),
@@ -104,7 +104,7 @@ EXPECTED_CATALOG = {  # § 3.2: код → (название, модуль, mand
     "messenger.message": ("Новое сообщение в чате", MESSENGER_MODULE, False, "Новое сообщение в чате"),
     "messenger.mention": ("Упомянул вас в чате", MESSENGER_MODULE, False, "Вас упомянули в чате"),
     "tasks.assigned": ("Назначена задача", "Задачи", False, "Вам назначена задача"),
-    "tasks.due_soon": ("Задача скоро просрочена", "Задачи", False, "Срок задачи приближается"),
+    "tasks.due_soon": ("Задача скоро будет просрочена", "Задачи", False, "Срок задачи приближается"),
     "tasks.due": ("Срок наступил", "Задачи", False, "Срок задачи наступил"),
     "tasks.overdue": ("Задача просрочена", "Задачи", False, "Задача просрочена"),
     "tasks.subordinate_overdue": ("Задача подчинённого просрочена", "Задачи", False, "Задача подчинённого просрочена"),

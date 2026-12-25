@@ -20,7 +20,7 @@ KIND_OF_EVENT = {
 }
 TITLES = {
     "tasks.assigned": "Назначена задача",
-    "tasks.due_soon": "Задача скоро просрочена",
+    "tasks.due_soon": "Задача скоро будет просрочена",
     "tasks.due": "Срок наступил",
     "tasks.overdue": "Задача просрочена",
     "tasks.subordinate_overdue": "Задача подчинённого просрочена",
