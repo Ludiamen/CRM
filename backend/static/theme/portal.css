@@ -416,7 +416,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 
 /* T-2238: поле выбора даты — всплывающая сетка месяца, отметки дней, подсветка выбранного; узкий экран (FR-148, UX-14, NFR-104) */
 .datefield { position: relative; }
-.datefield-picker { position: absolute; z-index: var(--portal-z-bell); top: 100%; left: 0; margin-top: 0.25rem; padding: 0.5rem; min-width: 18rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: var(--portal-radius); box-shadow: var(--portal-shadow-panel); }
+.datefield-picker { position: absolute; z-index: var(--portal-z-bell); top: 100%; left: 0; width: 18rem; max-width: calc(100vw - 1rem); margin-top: 0.25rem; padding: 0.5rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: var(--portal-radius); box-shadow: var(--portal-shadow-panel); }
 .datefield-picker[hidden] { display: none; }
 .date-grid-head { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.25rem; margin-bottom: 0.5rem; }
 .date-grid-head [data-datefield-next] { grid-column: 4; }
@@ -432,7 +432,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .date-day-short { border-style: dashed; border-color: var(--bs-warning); }
 .date-day[aria-pressed="true"] { background: var(--bs-primary); color: #fff; }
 @media (max-width: 767.98px) {
-  .datefield-picker { position: fixed; left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; min-width: 0; }
+  .datefield-picker { position: fixed; left: 0.5rem; right: auto; top: auto; bottom: 0.5rem; width: 18rem; max-width: calc(100vw - 1rem); min-width: 0; }
   .date-day { min-height: 2.75rem; }
 }
 
