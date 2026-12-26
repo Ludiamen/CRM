@@ -4,7 +4,7 @@ id: PLAN-045
 статус: черновик
 версия: 1
 зависит_от: SPEC-045, CONST, TGT-ARCH, TGT-NFR
-основан_на: SPEC-045 sha256:24a35d72a2fbd250b6abb644f53e938e4bfc542db5f4bb1e039d673783d934c0
+основан_на: SPEC-045 sha256:de9b120c2ac828fe8c6ca60da3dafaa2d545ded2f88652cd6f079b172a36f5c3
 ---
 
 # План среза 045: обратная связь и развитие портала
@@ -38,7 +38,9 @@ id: PLAN-045
 - Уведомления: каталог `notification_kinds` (`apps/core/extensions.py`),
   `apps/notify/services/kinds.py`, `dispatch.create`; виды ленты — образец.
 - Визуальный слой: `backend/static/theme/portal.css` (срез 044), шаблоны
-  `backend/templates/`; CSP: только внешние CSS/JS.
+  `backend/templates/`; CSP: только внешние CSS/JS. Страница входа —
+  `backend/templates/auth/login.html` (наследует `base_public.html` и
+  `_assets.html`), внешние скрипты — `backend/static/js/*.js`.
 - Стенд: `https://192.168.202.111:8031/`; пользователь стенда
   `vasilkov@gazpromvrn.ru` (pk 5, активен). Миграции применяются сервисом
   `migrate`; после обновления пересобираются `web`, `web-heavy`, `nginx`.
@@ -95,6 +97,10 @@ id: PLAN-045
 - `GET /feedback/<id>/files/<attachment_id>/` и `/thumb/` — только чистый
   файл; pending/quarantine не отдаются; проверка активного сотрудника.
   (FR-1304, NFR-908)
+- `GET /login/` — поле пароля с внешней кнопкой-глазом `type="button"`,
+  `aria-controls="id_password"`, `aria-pressed`; внешний скрипт переключает
+  `type=password/text` и подпись, форму не отправляет и значение не сохраняет.
+  (FR-1313)
 - `GET /feedback/backlog/` — только `feedback.manage`: фильтры `status`,
   `release`, сортировка/очередь; форма смены статуса/метки и перемещения.
   (FR-1306, FR-1307)
@@ -163,11 +169,12 @@ id: PLAN-045
 3. `backend/apps/core/models/files.py` — `Purpose.FEEDBACK`; `backend/apps/core/migrations/0028_feedback_permission.py` — AlterField + data-миграция `feedback.manage`; `backend/apps/polls/models.py`, `backend/apps/polls/migrations/0003_polloption_feedback.py` — FK; `backend/apps/polls/services/create.py` — поддержка связанных вариантов (обратно совместимо); `backend/apps/polls/views.py` — `require_any_permission` для `new`; шаблоны `polls/detail.html`, `polls/list.html`, `polls/new.html` — ссылки на обращения/выбор из обратной связи (минимально).
 4. `backend/apps/feedback/management/commands/setup_feedback_role.py` (или служебный скрипт в `crm-work/slice045/`) — идемпотентно создаёт роль «Развитие портала» с `feedback.manage` и назначает её Василькову М. В.; запускается на стенде после миграций; логирует только имена/числа, без секретов.
 5. `backend/templates/_assets.html` — при необходимости стиль `feedback/feedback.css` по namespace/view; без inline-стилей; `backend/templates/icons/feedback.html` — иконка пункта меню.
+6. `backend/templates/auth/login.html`, `backend/templates/_assets.html`, `backend/static/js/password-toggle.js`, `backend/static/theme/portal.css` — кнопка-глаз у поля пароля и внешний обработчик; без inline `style`/скриптов (FR-1313).
 
 ### Тесты
 
-6. `backend/tests/test_feedback_items.py` — модели, создание/правка, пределы, ссылки, статусы, права, 403, совместимость; `test_feedback_support.py` — поддержка, уникальность, автор, сортировка; `test_feedback_files.py` — вложения, ClamAV, карантин, доступ, 360/тема; `test_feedback_backlog.py` — очередь, фильтры, порядок, аудит, уведомления; `test_feedback_polls.py` — выбор 2…10, создание опроса, связи, результаты, ручные опросы; `test_feedback_role.py` — право, роль, `/polls/new/`, меню; `test_feedback_deploy.py` — регистрация приложения/меню/статика/шаблоны; тесты миграций.
-7. Регрессии: `test_permissions.py`, `test_org_permissions.py`, `test_polls_pages.py`, `test_polls_*`, `test_theme.py` (литеральные цвета/шкала/тени), `test_extensions.py`, тесты точных чисел меню/прав; браузерный проход (Playwright) для сценариев 1–5 на 360 px и роли Василькова.
+6. `backend/tests/test_feedback_items.py` — модели, создание/правка, пределы, ссылки, статусы, права, 403, совместимость; `test_feedback_support.py` — поддержка, уникальность, автор, сортировка; `test_feedback_files.py` — вложения, ClamAV, карантин, доступ, 360/тема; `test_feedback_backlog.py` — очередь, фильтры, порядок, аудит, уведомления; `test_feedback_polls.py` — выбор 2…10, создание опроса, связи, результаты, ручные опросы; `test_feedback_role.py` — право, роль, `/polls/new/`, меню; `test_feedback_deploy.py` — регистрация приложения/меню/статика/шаблоны; `test_login_password_toggle.py` — разметка и внешний скрипт показа пароля на `/login/`; тесты миграций.
+7. Регрессии: `test_permissions.py`, `test_org_permissions.py`, `test_polls_pages.py`, `test_polls_*`, `test_theme.py` (литеральные цвета/шкала/тени), `test_extensions.py`, тесты точных чисел меню/прав; браузерный проход (Playwright) для сценариев 1–6 на 360 px и роли Василькова.
 
 ## Интеграции
 
@@ -187,6 +194,7 @@ id: PLAN-045
 | FR-1308 | `test_feedback_polls.py`, регрессия `polls` |
 | FR-1309, FR-1310 | `test_feedback_role.py`, тесты уведомлений/меню |
 | FR-1312, NFR-907, NFR-909, NFR-910 | регрессии, замер/тесты, `test_theme.py`, браузер 360 |
+| FR-1313 | `test_login_password_toggle.py`, браузерный сценарий 6 |
 
 ## Порядок этапов
 
@@ -202,7 +210,10 @@ id: PLAN-045
 4. **Опросы по предложениям.** Связь `PollOption`, создание из выбранных 2…10
    обращений, форма/шаблоны, ссылки в результатах и карточке, `polls.new`
    право; регрессия `polls`. Ревью, коммит.
-5. **Приёмка.** Полный серверный прогон, ворота, браузерные сценарии, отчёт
+5. **Показ пароля на входе.** Кнопка-глаз, внешний скрипт, стили в
+   `portal.css`, RED → GREEN тестов разметки/поведения и браузерный сценарий
+   входа; ревью, коммит; регрессия `test_login.py` и безопасности.
+6. **Приёмка.** Полный серверный прогон, ворота, браузерные сценарии, отчёт
    `specs/045-feedback/acceptance.md`, независимое ревью приёмки; стенд и роль
    Василькова проверены.
 
@@ -220,3 +231,5 @@ id: PLAN-045
   опросы — сохранить прежнюю сигнатуру и прогнать все тесты `polls`.
 - **Права на стенде**: если `vasilkov@` имеет другие роли, назначение
   «Развитие портала» не должно их затирать — проверять набор ролей до/после.
+- **Показ пароля**: обработчик должен работать без inline-скрипта под CSP и не
+  отправлять форму; значение не попадает в DOM-атрибуты/логи/URL.
