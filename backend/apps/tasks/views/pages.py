@@ -191,6 +191,7 @@ def new_page(request):
         "assignee": posted.get("assignee") or request.user,
         "people": User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": TaskCategory.objects.order_by("position", "pk"),
+        "can_manage_categories": permissions.has_permission(request.user, "settings.portal"),
         "today": moscow_today().isoformat(),
         "workgroups": _workgroups(request.user),
         "posted": posted, "ticket": ticket,
