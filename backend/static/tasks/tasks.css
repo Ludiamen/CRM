@@ -55,6 +55,24 @@
     display: block;
   }
 }
+
+/* Справочник категорий задач (срез 045): компактная форма и строки списка в стиле портала. */
+.tasks-categories-page { max-width: 60rem; }
+.tasks-category-add { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.tasks-category-add .form-control { flex: 1 1 16rem; min-width: 0; }
+.tasks-category-list { overflow-wrap: anywhere; }
+.tasks-category-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.tasks-category-title { flex: 1 1 12rem; font-weight: 600; }
+.tasks-category-rename { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; flex: 2 1 22rem; }
+.tasks-category-rename .form-control { flex: 1 1 10rem; min-width: 0; }
+.tasks-category-position { max-width: 5rem; flex: 0 0 5rem !important; }
+.tasks-category-delete { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .tasks-category-row { align-items: stretch; }
+  .tasks-category-title { flex: 1 1 100%; }
+  .tasks-category-rename { flex: 1 1 100%; }
+}
+
 /* Отчёт по эффективности (срез 020): на печати остаются заголовок и таблица. */
 @media print {
   #top-bar,

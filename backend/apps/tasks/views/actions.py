@@ -99,6 +99,7 @@ def _form(request, error=None, task=None, ticket=None, parent=None):
         "assignee": _user(request.POST.get("assignee"), request.user),
         "people": People.objects.exclude(state="dismissed").order_by("full_name", "pk"),
         "categories": Categories.objects.order_by("position", "pk"),
+        "can_manage_categories": permissions.has_permission(request.user, "settings.portal"),
         "workgroups": _workgroups(request.user),
         "today": moscow_today().isoformat(),
         "posted": request.POST,

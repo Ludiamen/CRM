@@ -254,3 +254,17 @@ def test_category_title_limits_and_uniqueness():
     duplicate = admin.post(CATALOG_URL, {"title": longest})
     assert duplicate.status_code == 200
     _error(duplicate, "title", "category_title_taken", TITLE_TAKEN)
+
+def test_admin_can_open_categories_from_new_task_form():
+    """FR-683: администратор видит ссылку на справочник рядом с «Категория» в форме новой задачи; сотрудник без
+    `settings.portal` ссылки не видит, а созданная категория доступна в выборе."""
+    admin = support.logged_in(support.make_admin())
+    form = admin.get("/tasks/new/").content.decode()
+    assert 'href="/settings/tasks/categories/"' in form and "Управлять категориями" in form
+    staff_form = support.logged_in(tasks.staff_user()).get("/tasks/new/").content.decode()
+    assert 'data-task-categories-link' not in staff_form
+    admin.post(CATALOG_URL, {"title": "Срочные"})
+    assert "Срочные" in admin.get("/tasks/new/").content.decode()
+    page = admin.get(CATALOG_URL).content.decode()
+    assert 'class="card card-body mb-3 tasks-category-add"' in page
+    assert 'data-category-title' in page and "Порядок" in page

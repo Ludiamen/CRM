@@ -1,34 +1,47 @@
 {% extends layout %}
 {% block title %}Категории задач{% endblock %}
 {% block content %}
-<div data-tasks-page="settings">
-  <header class="page-head"><h1 class="page-title">Категории задач</h1></header>
-  {% if error %}<div class="text-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
+<div data-tasks-page="settings" class="tasks-categories-page">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">Категории задач</h1>
+      <p class="portal-lead">Добавляйте категории — они сразу появятся в выборе категории при создании и правке задачи.</p>
+    </div>
+  </header>
+  {% if error %}<div class="alert alert-danger" role="alert" data-error="{{ error.field }}" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
   {% if confirm %}
-  <form method="post" action="/settings/tasks/categories/{{ confirm.category.pk }}/delete/" data-tasks-confirm>{% csrf_token %}
-    <p>Удалить категорию? Задачи останутся без категории</p>
-    <button class="btn btn-danger" type="submit" name="confirm" value="1">Подтвердить</button>
-  </form>
+  <div class="card card-body mb-3">
+    <form method="post" action="/settings/tasks/categories/{{ confirm.category.pk }}/delete/" data-tasks-confirm>
+      {% csrf_token %}
+      <p>Удалить категорию? Задачи останутся без категории</p>
+      <button class="btn btn-danger" type="submit" name="confirm" value="1">Подтвердить</button>
+      <a class="btn btn-outline-secondary" href="/settings/tasks/categories/">Отмена</a>
+    </form>
+  </div>
   {% else %}
-  <form method="post" action="/settings/tasks/categories/" class="d-flex gap-2 mb-3">{% csrf_token %}
-    <input class="form-control" name="title" placeholder="Название категории">
+  <form method="post" action="/settings/tasks/categories/" class="card card-body mb-3 tasks-category-add">{% csrf_token %}
+    <label class="visually-hidden" for="new-category-title">Название категории</label>
+    <input class="form-control" id="new-category-title" name="title" maxlength="100" placeholder="Название категории">
     <button class="btn btn-primary" type="submit">Добавить</button>
   </form>
-  <ol>
+  <ul class="list-group tasks-category-list">
     {% for category in categories %}
-    <li data-category-id="{{ category.pk }}">
-      <span data-category-title>{{ category.title }}</span>
-      <form method="post" action="/settings/tasks/categories/{{ category.pk }}/" class="d-inline-flex gap-2">{% csrf_token %}
-        <input class="form-control" name="title" value="{{ category.title }}">
-        <button class="btn btn-sm btn-outline-secondary" type="submit">Переименовать</button>
+    <li class="list-group-item tasks-category-row" data-category-id="{{ category.pk }}">
+      <span class="tasks-category-title" data-category-title>{{ category.title }}</span>
+      <form method="post" action="/settings/tasks/categories/{{ category.pk }}/" class="tasks-category-rename">{% csrf_token %}
+        <label class="visually-hidden" for="category-title-{{ category.pk }}">Название категории {{ category.title }}</label>
+        <input class="form-control form-control-sm" id="category-title-{{ category.pk }}" name="title" maxlength="100" value="{{ category.title }}">
+        <label class="visually-hidden" for="category-position-{{ category.pk }}">Порядок категории {{ category.title }}</label>
+        <input class="form-control form-control-sm tasks-category-position" id="category-position-{{ category.pk }}" name="position" type="number" min="0" value="{{ category.position }}" title="Порядок">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Сохранить</button>
       </form>
-      <form method="post" action="/settings/tasks/categories/{{ category.pk }}/delete/" class="d-inline">{% csrf_token %}
+      <form method="post" action="/settings/tasks/categories/{{ category.pk }}/delete/" class="tasks-category-delete">{% csrf_token %}
         <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
       </form>
     </li>
-    {% empty %}<li data-empty-state="categories">Категорий пока нет</li>{% endfor %}
-  </ol>
-  <p><a href="/settings/tasks/">Назад к настройкам задач</a></p>
+    {% empty %}<li class="list-group-item" data-empty-state="categories">Категорий пока нет</li>{% endfor %}
+  </ul>
+  <p class="mt-3"><a class="btn btn-outline-secondary" href="/settings/tasks/">Назад к настройкам задач</a></p>
   {% endif %}
 </div>
 {% endblock %}

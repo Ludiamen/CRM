@@ -51,8 +51,11 @@
       {% if error.field == "group" %}<div class="text-danger" data-error="group" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
     </div>{% endif %}
     {% if not parent %}<div class="mb-3">
-      <label class="form-label" for="id_category">Категория</label>
-      <select class="form-select" id="id_category" name="category" data-task-field="category">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <label class="form-label mb-0" for="id_category">Категория</label>
+        {% if can_manage_categories %}<a class="small" href="/settings/tasks/categories/" data-task-categories-link>Управлять категориями</a>{% endif %}
+      </div>
+      <select class="form-select mt-1" id="id_category" name="category" data-task-field="category">
         <option value="">Без категории</option>
         {% for category in categories %}<option value="{{ category.pk }}"{% if category.pk|stringformat:"s" == selected_category|stringformat:"s" %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
       </select>
