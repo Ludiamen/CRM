@@ -4,7 +4,7 @@ id: TASKS-045
 статус: черновик
 версия: 1
 зависит_от: PLAN-045
-основан_на: PLAN-045 sha256:525952e8078ded2446f82731ec91cad9d103b861aa96305391ffaec5068b94a2
+основан_на: PLAN-045 sha256:1fcc21f602ccc1af9f734a6bc56242c06beb2604811637c46372b855cf3dc4b7
 ---
 
 # Задачи среза 045
@@ -25,7 +25,8 @@ id: TASKS-045
   роли; меню содержит «Обратная связь» `/feedback/`; миграции `core 0028`,
   `feedback 0001`, `polls 0003` идемпотентны; прежние тесты прав/меню
   обновлены только по точным числам — `backend/tests/test_feedback_models.py`,
-  `backend/tests/test_permissions.py`, `backend/tests/test_org_permissions.py` —
+  `backend/tests/test_feedback_deploy.py`, `backend/tests/test_permissions.py`,
+  `backend/tests/test_org_permissions.py` —
   (FR-1309, FR-1312).
 - [ ] T-45002 [code] Новое приложение `apps.feedback`: `apps.py`, `models.py`,
   `urls.py`, `menu.py`, `audit_labels.py`, `notify_kinds.py`, `extensions.py`,

@@ -21,7 +21,7 @@ id: PLAN-045
 | секреты-в-коде | Секретов нет; в отчётах `***` | нет |
 | sql-только-параметры | ORM и параметризованные запросы; сырого SQL нет | нет |
 | стек | Django 5.2, PostgreSQL 17, HTMX 2, существующие пакеты; новых нет | нет |
-| тест-на-требование | Каждый FR-1301…1312 и NFR-907…910 закрыт тестом или артефактом | нет |
+| тест-на-требование | Каждый FR-1301…1313 и NFR-907…910 закрыт тестом или артефактом | нет |
 | один автор на файл | Общие файлы (`settings.py`, `polls/models.py`, `polls/services/create.py`) закреплены за этапами | нет |
 
 ## Технический контекст
@@ -129,7 +129,9 @@ id: PLAN-045
   `data:`, `vbscript:`), `//`, backslash, управляющих символов; до 10;
   подстановка основного `page` только если он проходит проверку. (FR-1303)
 - `services/files.py`: `MAX_FILES=5`, `MAX_FILE=20 МБ`, допустимые типы
-  PNG/JPEG/WebP/PDF через `uploads.reject_reason` и `detect_image`;
+  PNG/JPEG/WebP/PDF: изображения проверяются `uploads.reject_reason` и
+  `detect_image`, PDF — по сигнатуре/расширению в службе `feedback` (GIF не
+  принимается);
   `StoredFile` + `FeedbackAttachment`, постановка `scan_file`; точка
   `FilePurpose("feedback")` с `still_waiting`/`clean`/`found`; эскиз по
   образцу `feed.services.thumbs` (свой модуль, без импорта `feed`). (FR-1304)
@@ -156,9 +158,8 @@ id: PLAN-045
   обращения/ссылок; каталог уведомлений обновляется (число видов +2).
   (FR-1310)
 - Журнал: `feedback.item_status_changed`, `feedback.item_moderated`,
-  `feedback.item_support`? (поддержка не журналируется), `feedback.item_
-  reordered`; русские подписи в `audit_labels`; before/after без `text`,
-  `url`, `files`. (FR-1311)
+  `feedback.item_reordered`; русские подписи в `audit_labels`; before/after без
+  `text`, `url`, `files`; поддержка не журналируется. (FR-1311)
 
 ## Изменения по файлам
 
@@ -173,7 +174,7 @@ id: PLAN-045
 
 ### Тесты
 
-6. `backend/tests/test_feedback_items.py` — модели, создание/правка, пределы, ссылки, статусы, права, 403, совместимость; `test_feedback_support.py` — поддержка, уникальность, автор, сортировка; `test_feedback_files.py` — вложения, ClamAV, карантин, доступ, 360/тема; `test_feedback_backlog.py` — очередь, фильтры, порядок, аудит, уведомления; `test_feedback_polls.py` — выбор 2…10, создание опроса, связи, результаты, ручные опросы; `test_feedback_role.py` — право, роль, `/polls/new/`, меню; `test_feedback_deploy.py` — регистрация приложения/меню/статика/шаблоны; `test_login_password_toggle.py` — разметка и внешний скрипт показа пароля на `/login/`; тесты миграций.
+6. `backend/tests/test_feedback_models.py` — модели, ограничения и миграции; `test_feedback_items.py` — создание/правка, пределы, ссылки, статусы, права, 403, совместимость; `test_feedback_support.py` — поддержка, уникальность, автор, сортировка; `test_feedback_files.py` — вложения, ClamAV, карантин, доступ, 360/тема; `test_feedback_backlog.py` — очередь, фильтры, порядок, аудит, уведомления; `test_feedback_polls.py` — выбор 2…10, создание опроса, связи, результаты, ручные опросы; `test_feedback_role.py` — право, роль, `/polls/new/`, меню; `test_feedback_deploy.py` — регистрация приложения/меню/статика/шаблоны; `test_login_password_toggle.py` — разметка и внешний скрипт показа пароля на `/login/`.
 7. Регрессии: `test_permissions.py`, `test_org_permissions.py`, `test_polls_pages.py`, `test_polls_*`, `test_theme.py` (литеральные цвета/шкала/тени), `test_extensions.py`, тесты точных чисел меню/прав; браузерный проход (Playwright) для сценариев 1–6 на 360 px и роли Василькова.
 
 ## Интеграции
