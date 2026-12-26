@@ -1,7 +1,11 @@
 """Срез 045: показ пароля на странице входа по нажатию пиктограммы «глаз» (FR-1313)."""
 from pathlib import Path
 
+import pytest
+
 from tests import support
+
+pytestmark = pytest.mark.django_db
 
 BACKEND = Path(__file__).resolve().parents[1]
 
