@@ -4,7 +4,7 @@ id: PLAN-045
 статус: черновик
 версия: 1
 зависит_от: SPEC-045, CONST, TGT-ARCH, TGT-NFR
-основан_на: SPEC-045 sha256:de9b120c2ac828fe8c6ca60da3dafaa2d545ded2f88652cd6f079b172a36f5c3
+основан_на: SPEC-045 sha256:293a545ea5d0f68cc7c33d532888d252bfe9f9ba5cb11d63a7d4233801fd1f5d
 ---
 
 # План среза 045: обратная связь и развитие портала
