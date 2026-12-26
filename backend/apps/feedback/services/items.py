@@ -138,4 +138,4 @@ def move_item(actor, item, direction: str) -> FeedbackItem:
                 row.save(update_fields=["rank"])
         audit.record("feedback.item_reordered", actor=actor, object_type="feedback.item", object_id=item.pk,
                      after={"direction": direction})
-    return rows[target] if False else item
+    return item

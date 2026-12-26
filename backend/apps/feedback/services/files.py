@@ -35,8 +35,6 @@ def _check(uploaded) -> tuple[str, bytes]:
         image_format = uploads.detect_image(data)
     except uploads.ImageTooLarge:
         raise FeedbackError("file_type", "files", "Недопустимый тип файла.") from None
-    except uploads.ImageError:
-        raise FeedbackError("file_type", "files", "Недопустимый тип файла.") from None
     if image_format not in IMAGE_FORMATS:
         raise FeedbackError("file_type", "files", "Недопустимый тип файла.")
     return name, data
