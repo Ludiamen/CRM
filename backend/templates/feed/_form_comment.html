@@ -1,7 +1,8 @@
 <form method="post" action="/feed/{{ post.pk }}/comments/" hx-post="/feed/{{ post.pk }}/comments/" hx-target="this" hx-swap="outerHTML" data-feed-form data-feed-comment-form>
   {% csrf_token %}
   <label for="id_feed_comment_text_{{ post.pk }}">Комментарий</label>
-  <textarea id="id_feed_comment_text_{{ post.pk }}" name="text" data-feed-picker="mention" data-mention-names="{}">{{ text }}</textarea>
+  <p class="feed-hint" id="feed-comment-hint-{{ post.pk }}">Ответ увидят все, у кого есть доступ к записи. Упомяните коллегу через @; можно приложить до 3 файлов по 20 МБ.</p>
+  <textarea id="id_feed_comment_text_{{ post.pk }}" name="text" data-feed-picker="mention" data-mention-names="{}" aria-describedby="feed-comment-hint-{{ post.pk }}">{{ text }}</textarea>
   <div data-feed-pick-list="mention"></div>
   {% if errors.text %}<p data-error="text" data-code="{{ errors.text.code }}">{{ errors.text.message }}</p>{% endif %}
   <label for="id_feed_comment_files_{{ post.pk }}">Файлы</label><input id="id_feed_comment_files_{{ post.pk }}" type="file" data-feed-upload="comment" multiple>

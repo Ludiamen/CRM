@@ -1,9 +1,11 @@
 <form id="feed-comment-edit" method="post" action="/feed/comments/{{ comment.pk }}/edit/" data-form="feed-comment-edit" hx-post="/feed/comments/{{ comment.pk }}/edit/" hx-target="#c{{ comment.pk }}" hx-swap="outerHTML">
   {% csrf_token %}
   <label for="id_comment_edit_text">Текст</label>
+  <p class="feed-hint">Измените текст комментария. Упомянуть коллегу можно через @.</p>
   <textarea id="id_comment_edit_text" name="text" class="form-control">{{ text }}</textarea>
   {% include "feed/_form_error.html" with error=errors.text field="text" %}
   <fieldset><legend>Файлы</legend>
+    <p class="feed-hint">Отметьте файлы, которые нужно убрать, или добавьте новые — до 3 файлов по 20 МБ.</p>
     {% for file in form_files %}
     <div data-feed-file="{{ file.pk }}">
       <label><input type="checkbox" name="remove" value="{{ file.pk }}"{% if file.pk|stringformat:'s' in form_remove %} checked{% endif %}> Убрать «{{ file.name }}»</label>

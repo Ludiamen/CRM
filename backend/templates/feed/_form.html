@@ -1,42 +1,72 @@
 <form id="feed-form" data-feed-form method="post" action="/feed/posts/" hx-post="/feed/posts/" hx-target="#feed-list" hx-swap="afterbegin"{% if form_oob %} hx-swap-oob="true"{% endif %}>
   {% csrf_token %}
-  <fieldset><legend>Вид записи</legend>
-    {% for value, label in form_kinds %}<label><input type="radio" name="kind" value="{{ value }}"{% if form_values.kind == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+  <div class="feed-form-head">
+    <h2 class="feed-section-title">Новая запись</h2>
+    <p class="feed-hint">Выберите вид записи, напишите текст и укажите получателей. Запись появится в ленте у выбранных коллег.</p>
+  </div>
+  <fieldset class="feed-field">
+    <legend>Вид записи</legend>
+    <p class="feed-hint" id="feed-kind-hint">«Сообщение» — обычная запись; «Важное» закрепляется в блоке «Важное» до выбранного срока; «Событие» — приглашение с ответами «Пойду» и «Не смогу».</p>
+    <div class="feed-pills" aria-describedby="feed-kind-hint">
+      {% for value, label in form_kinds %}<label><input type="radio" name="kind" value="{{ value }}"{% if form_values.kind == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+    </div>
   </fieldset>
-  <label for="id_feed_text">Текст</label>
-  <textarea id="id_feed_text" name="text" class="form-control" data-feed-picker="mention" data-mention-names="{{ form_mention_names }}">{{ form_values.text }}</textarea>
-  {% include "feed/_form_error.html" with error=form_errors.text field="text" %}
-  <div data-feed-pick-list="mention"></div>
-  <fieldset><legend>Кому</legend>
+  <div class="feed-field">
+    <label for="id_feed_text">Текст</label>
+    <p class="feed-hint" id="feed-text-hint">Напишите сообщение. Чтобы упомянуть коллегу, введите @ и первые буквы имени — он увидит запись и получит уведомление.</p>
+    <textarea id="id_feed_text" name="text" class="form-control" data-feed-picker="mention" data-mention-names="{{ form_mention_names }}" aria-describedby="feed-text-hint">{{ form_values.text }}</textarea>
+    {% include "feed/_form_error.html" with error=form_errors.text field="text" %}
+    <div data-feed-pick-list="mention"></div>
+  </div>
+  <fieldset class="feed-field">
+    <legend>Кому</legend>
+    <p class="feed-hint" id="feed-to-hint">Кто увидит запись и получит уведомление. Начните вводить имя сотрудника или название подразделения; «Всем» доступно, если у вас есть право писать всем.</p>
     <div data-feed-to>
       {% for pill in form_pills %}<span data-to-pill="{{ pill.value }}">{{ pill.label }}<input type="hidden" name="to" value="{{ pill.value }}"><button type="button" data-action="to-remove" aria-label="Убрать адресата">×</button></span>{% endfor %}
       {% for id, name in form_mentioned %}<span data-to-pill="m{{ id }}" data-mentioned>{{ name }} — упомянут</span>{% endfor %}
     </div>
     {% if form_can_all %}<button type="button" data-pick-value="all" data-pick-label="Всем">Всем</button>{% endif %}
     <label for="id_feed_to">Добавить адресата</label>
-    <input id="id_feed_to" type="text" class="form-control" data-feed-picker="to" autocomplete="off">
+    <input id="id_feed_to" type="text" class="form-control" data-feed-picker="to" autocomplete="off" placeholder="Фамилия или подразделение" aria-describedby="feed-to-hint">
     <div data-feed-pick-list="to"></div>
     {% include "feed/_form_error.html" with error=form_errors.to field="to" %}
   </fieldset>
-  <fieldset data-kind-fields="important"><legend>Срок важного</legend>
-    {% for value, label in form_terms %}<label><input type="radio" name="term" value="{{ value }}"{% if form_values.term == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+  <fieldset class="feed-field" data-kind-fields="important">
+    <legend>Срок важного</legend>
+    <p class="feed-hint" id="feed-important-hint">До какого момента запись будет закреплена в блоке «Важное». После окончания срока она останется в ленте как обычная.</p>
+    <div class="feed-pills" aria-describedby="feed-important-hint">
+      {% for value, label in form_terms %}<label><input type="radio" name="term" value="{{ value }}"{% if form_values.term == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+    </div>
     {% include "feed/_form_error.html" with error=form_errors.term field="term" %}
-    <label for="id_feed_until">До даты</label>{{ form_until }}
+    <div class="feed-date-line">
+      <label for="id_feed_until">До даты</label>
+      {{ form_until }}
+    </div>
     {% include "feed/_form_error.html" with error=form_errors.until field="until" %}
   </fieldset>
-  <fieldset data-kind-fields="event"><legend>Событие</legend>
-    <label for="id_feed_event_title">Название</label><input id="id_feed_event_title" name="event_title" type="text" value="{{ form_values.event_title }}" class="form-control">
+  <fieldset class="feed-field" data-kind-fields="event">
+    <legend>Событие</legend>
+    <p class="feed-hint">Заполните название, место и время — коллеги увидят карточку события в ленте и смогут ответить «Пойду» или «Не смогу».</p>
+    <label for="id_feed_event_title">Название</label>
+    <input id="id_feed_event_title" name="event_title" type="text" value="{{ form_values.event_title }}" class="form-control" placeholder="Например, планёрка отдела">
     {% include "feed/_form_error.html" with error=form_errors.event_title field="event_title" %}
-    <label for="id_feed_event_place">Место</label><input id="id_feed_event_place" name="event_place" type="text" value="{{ form_values.event_place }}" class="form-control">
+    <label for="id_feed_event_place">Место</label>
+    <input id="id_feed_event_place" name="event_place" type="text" value="{{ form_values.event_place }}" class="form-control" placeholder="Корпус, кабинет или ссылка">
     {% include "feed/_form_error.html" with error=form_errors.event_place field="event_place" %}
-    <label for="id_feed_event_start">Начало (Москва)</label><input id="id_feed_event_start" name="event_start" type="datetime-local" value="{{ form_values.event_start }}" class="form-control">
+    <label for="id_feed_event_start">Начало (Москва)</label>
+    <input id="id_feed_event_start" name="event_start" type="datetime-local" value="{{ form_values.event_start }}" class="form-control">
     {% include "feed/_form_error.html" with error=form_errors.event_start field="event_start" %}
-    <label for="id_feed_event_end">Конец (Москва)</label><input id="id_feed_event_end" name="event_end" type="datetime-local" value="{{ form_values.event_end }}" class="form-control">
+    <label for="id_feed_event_end">Конец (Москва)</label>
+    <input id="id_feed_event_end" name="event_end" type="datetime-local" value="{{ form_values.event_end }}" class="form-control">
     {% include "feed/_form_error.html" with error=form_errors.event_end field="event_end" %}
   </fieldset>
-  <label for="id_feed_upload">Файлы</label><input id="id_feed_upload" type="file" data-feed-upload="post" multiple>
-  <div data-feed-files>{% for file in form_files %}{% include "feed/_file_pill.html" %}{% endfor %}</div>
-  {% include "feed/_form_error.html" with error=form_errors.files field="files" %}
+  <div class="feed-field">
+    <label for="id_feed_upload">Файлы</label>
+    <p class="feed-hint" id="feed-files-hint">До 10 файлов, каждый не больше 20 МБ. После загрузки файлы проверяются на вирусы и появляются у записи.</p>
+    <input id="id_feed_upload" type="file" data-feed-upload="post" multiple aria-describedby="feed-files-hint">
+    <div data-feed-files>{% for file in form_files %}{% include "feed/_file_pill.html" %}{% endfor %}</div>
+    {% include "feed/_form_error.html" with error=form_errors.files field="files" %}
+  </div>
   {% if pdn_found %}{% include "feed/_pdn_warning.html" %}{% endif %}
   <button type="submit" class="btn btn-primary">Опубликовать</button>
 </form>

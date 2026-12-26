@@ -1,5 +1,9 @@
 <form id="feed-form" data-feed-form data-form="feed-post-edit" method="post" action="/feed/{{ post.pk }}/edit/" hx-post="/feed/{{ post.pk }}/edit/" hx-target="#feed-post-{{ post.pk }}" hx-swap="outerHTML"{% if form_oob %} hx-swap-oob="true"{% endif %}>
   {% csrf_token %}
+  <div class="feed-form-head">
+    <h2 class="feed-section-title">Правка записи</h2>
+    <p class="feed-hint">Можно изменить текст и добавить получателей; уже выбранных адресатов убрать нельзя.</p>
+  </div>
   <input type="radio" name="kind" value="{{ form_values.kind }}" checked class="d-none">
   <label for="id_feed_text">Текст</label>
   <textarea id="id_feed_text" name="text" class="form-control" data-feed-picker="mention" data-mention-names="{{ form_mention_names }}">{{ form_values.text }}</textarea>
@@ -37,6 +41,7 @@
   </fieldset>
   {% endif %}
   <fieldset><legend>Файлы</legend>
+    <p class="feed-hint">Отметьте файлы, которые нужно убрать, или добавьте новые — до 10 файлов по 20 МБ.</p>
     {% for file in form_files %}
     <div data-feed-file="{{ file.pk }}">
       <label><input type="checkbox" name="remove" value="{{ file.pk }}"{% if file.pk in form_remove %} checked{% endif %}> Убрать «{{ file.name }}»</label>
