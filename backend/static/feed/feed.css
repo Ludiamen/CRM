@@ -1,24 +1,773 @@
-.feed-page { max-width: 64rem; min-width: 0; margin-inline: auto; overflow-wrap: anywhere; }
-.feed-list { list-style: none; padding: 0; margin: 0; }
-.feed-post { min-width: 0; }
-/* T-7301 (NFR-606): перенос строки шапки записи — в базовой части, вне медиа-блока: в headed Chrome
-   при окне 360 px и clientWidth 345 `matchMedia('(max-width:360px)')` оказывается false (замер
-   оркестратора на стенде, green-20261113-193900-scu02X), и правило внутри медиа-блока 360 px
-   не применяется. `flex-wrap: wrap` не меняет раскладку, пока строка помещается (на 1280 px контент
-   влезает — перенос не наступает, шапка одной строкой, как прежде), и уносит контейнер действий
-   «Править»/«Удалить» на свою строку, когда ширины не хватает (345 px — клиентская ширина окна 360
-   с вертикальной полосой). */
-.feed-post-head { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-start; margin-bottom: .75rem; }
+/* Живая лента: рабочая хронология портала в духе современной корпоративной ленты.
+   Все цвета — из токенов портала, чтобы лента совпадала с темой и тёмным режимом. */
+
+.feed-page {
+  --feed-gap: 1rem;
+  --feed-radius: var(--portal-radius-lg, 0.75rem);
+  --feed-shadow: 0 1px 2px rgba(15, 31, 61, 0.05), 0 8px 24px rgba(15, 31, 61, 0.04);
+  max-width: 56rem;
+  min-width: 0;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  padding-bottom: 2rem;
+}
+
+.feed-page[data-feed-page="home"] > .page-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+}
+
+.feed-page[data-feed-page="home"] > .page-title::after {
+  content: "Обновления, задачи и обсуждения команды";
+  color: var(--portal-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.feed-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--feed-gap);
+}
+
+.feed-list > li { min-width: 0; }
+.feed-list > li > .feed-post { margin-bottom: 0; }
+
+/* --- Карточка записи ------------------------------------------------------- */
+
+.feed-post {
+  min-width: 0;
+  background: var(--portal-card);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--feed-radius);
+  box-shadow: var(--feed-shadow);
+  padding: 1.1rem 1.25rem 1rem !important;
+  margin-bottom: var(--feed-gap);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.feed-post:hover {
+  border-color: color-mix(in srgb, var(--portal-primary) 24%, var(--portal-border));
+  box-shadow: 0 2px 4px rgba(15, 31, 61, 0.06), 0 12px 28px rgba(15, 31, 61, 0.06);
+}
+
+.feed-post--important {
+  border-left: 4px solid var(--portal-warn);
+}
+
+.feed-post--event {
+  border-left: 4px solid var(--portal-info);
+}
+
+.feed-post-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
 .feed-post-head > div { min-width: 0; }
-.feed-author-photo { width: 3rem; height: 3rem; object-fit: cover; border-radius: 50%; }
-.feed-text { overflow-wrap: anywhere; }
+
+.feed-post-avatar {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.feed-author-photo {
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+  border: 2px solid var(--portal-card);
+  box-shadow: 0 0 0 1px var(--portal-border);
+}
+
+.feed-post-avatar .feed-author-photo {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.feed-avatar-fallback {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--portal-primary-subtle);
+  color: var(--portal-primary);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1;
+  user-select: none;
+}
+
+.feed-avatar-fallback::after { content: attr(data-initials); }
+.feed-avatar-fallback--sm { width: 2rem; height: 2rem; font-size: 0.8rem; }
+
+.feed-post-meta {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.feed-post-authorline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  line-height: 1.35;
+}
+
+.feed-post-authorline [data-feed-author] {
+  font-weight: 600;
+  color: var(--portal-text);
+}
+
+.feed-post-authorline [data-feed-author] a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.feed-post-authorline [data-feed-author] a:hover { text-decoration: underline; }
+
+.feed-post-arrow { color: var(--portal-muted); }
+
+.feed-post-recipients {
+  color: var(--portal-ink-2, var(--portal-muted));
+  font-size: 0.875rem;
+}
+
+.feed-post-recipients [data-to-item] { white-space: nowrap; }
+
+.feed-post-recipients [data-to-item] + [data-to-item]::before { content: ", "; }
+.feed-post-time { margin-top: 0.15rem; font-size: 0.8125rem; color: var(--portal-muted); }
+
+/* Действия в шапке: избранное, поделиться, править, удалить */
+.feed-post-head > form[data-favorite-object],
+.feed-post-head > a[data-action="post-share"],
+.feed-post-head .feed-post-actions {
+  flex: 0 0 auto;
+}
+
+.feed-post-head .btn-link {
+  color: var(--portal-muted);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--portal-radius-sm);
+}
+
+.feed-post-head .btn-link:hover {
+  color: var(--portal-primary);
+  background: var(--portal-primary-subtle);
+}
+
+.feed-post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.feed-post-actions form { display: inline; }
+
+/* --- Текст и файлы --------------------------------------------------------- */
+
+.feed-text {
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  line-height: 1.58;
+  color: var(--portal-text);
+  margin: 0 0 0.65rem;
+}
+
+.feed-text p { margin: 0 0 0.65rem; }
+.feed-text p:last-child { margin-bottom: 0; }
+.feed-text a { color: var(--portal-primary); }
+
 .feed-page img { max-width: 100%; }
-.feed-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1rem; }
-.feed-filters label { min-width: 0; }
-.feed-more { margin-bottom: 1rem; }
-@media (max-width: 360px) {
+
+.feed-files,
+.feed-comment-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.55rem 0;
+}
+
+.feed-files:empty,
+.feed-comment-files:empty { display: none; }
+
+.feed-file {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: min(100%, 20rem);
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius);
+  background: var(--bs-tertiary-bg, var(--portal-sunken));
+  font-size: 0.8125rem;
+  color: var(--portal-ink-2, var(--portal-text));
+}
+
+.feed-file:has(img) { padding: 0.35rem; }
+.feed-file img {
+  display: block;
+  max-height: 240px;
+  max-width: 100%;
+  border-radius: calc(var(--portal-radius) - 0.1rem);
+  object-fit: cover;
+}
+.feed-file a { color: var(--portal-primary); text-decoration: none; }
+.feed-file a:hover { text-decoration: underline; }
+.feed-file [data-file-size] { color: var(--portal-muted); }
+
+.feed-post-task-link,
+.feed-comment-task-link {
+  font-size: 0.8125rem;
+  padding-left: 0;
+  padding-right: 0.35rem;
+  color: var(--portal-muted);
+}
+
+/* --- Важное и событие ------------------------------------------------------ */
+
+#feed-important {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+#feed-important::before {
+  content: "Важное";
+  display: block;
+  margin: 0 0 -0.35rem 0.2rem;
+  color: var(--portal-warn);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+#feed-important .feed-post { margin-bottom: 0; }
+
+.feed-post-imp { margin: 0.5rem 0; }
+
+[data-feed-imp-inner] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--portal-radius);
+  background: var(--portal-warn-bg);
+  border: 1px solid var(--portal-warn-line);
+  color: var(--portal-warn);
+  font-size: 0.8125rem;
+}
+
+[data-feed-imp-inner] [data-feed-was-important] { color: var(--portal-muted); }
+[data-feed-imp-inner] [data-feed-until] { font-weight: 600; }
+[data-feed-imp-inner] [data-feed-reads-count] { color: var(--portal-ink-2, var(--portal-warn)); text-decoration: none; }
+[data-feed-imp-inner] button[data-action="read"] {
+  margin-left: auto;
+  border: 1px solid var(--portal-warn-line);
+  background: var(--portal-card);
+  color: var(--portal-warn);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+[data-feed-imp-inner] button[data-action="read"]:hover { background: var(--portal-warn-bg); }
+
+[data-feed-event] {
+  margin: 0.65rem 0;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--portal-radius);
+  background: var(--portal-info-bg);
+  border: 1px solid var(--portal-info-line);
+  color: var(--portal-ink-2, var(--portal-text));
+  font-size: 0.875rem;
+}
+
+[data-feed-event] h3 {
+  margin: 0 0 0.45rem;
+  color: var(--portal-info);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+[data-feed-event] p { margin: 0.15rem 0; }
+[data-feed-event] form { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.55rem 0; }
+[data-feed-event] button[type="submit"] {
+  border: 1px solid var(--portal-info-line);
+  background: var(--portal-card);
+  color: var(--portal-info);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+[data-feed-event] button[type="submit"]:hover { background: var(--portal-info-bg); }
+[data-feed-event] a { color: var(--portal-info); }
+
+/* --- Лайки и число комментариев ------------------------------------------- */
+
+.feed-post-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.55rem 0 0.25rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--portal-border);
+}
+
+.feed-likes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.feed-likes [data-feed-like] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--portal-border);
+  border-radius: 999px;
+  background: var(--portal-card);
+  color: var(--portal-ink-2, var(--portal-text));
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.feed-likes [data-feed-like]::before { content: "♡"; font-size: 0.95rem; line-height: 1; }
+.feed-likes [data-feed-like]:hover { border-color: var(--portal-primary); color: var(--portal-primary); background: var(--portal-primary-subtle); }
+.feed-likes [data-feed-like][aria-pressed="true"] { background: var(--portal-primary-subtle); border-color: var(--portal-primary); color: var(--portal-primary); font-weight: 600; }
+.feed-likes [data-feed-like][aria-pressed="true"]::before { content: "♥"; }
+
+.feed-likes [data-feed-likers] {
+  color: var(--portal-muted);
+  font-size: 0.8125rem;
+  min-width: 0;
+}
+.feed-likes [data-feed-likers] a { color: var(--portal-primary); text-decoration: none; }
+
+.feed-comment-count {
+  font-size: 0.8125rem;
+  color: var(--portal-muted);
+}
+.feed-comment-count::before { content: "Комментарии: "; }
+
+/* --- Комментарии ----------------------------------------------------------- */
+
+.feed-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--portal-radius);
+  background: var(--bs-tertiary-bg, var(--portal-sunken));
+  border: 1px solid var(--portal-border);
+}
+
+.feed-comments > a[data-feed-comments-all] {
+  align-self: flex-start;
+  font-size: 0.8125rem;
+  color: var(--portal-primary);
+  text-decoration: none;
+}
+.feed-comments > a[data-feed-comments-all]:hover { text-decoration: underline; }
+
+.feed-comment {
+  display: flex;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--portal-radius);
+  background: var(--portal-card);
+  border: 1px solid var(--portal-border);
+  min-width: 0;
+}
+
+.feed-comment-avatar { flex: 0 0 auto; width: 2rem; height: 2rem; }
+.feed-comment-avatar .feed-author-photo { width: 2rem; height: 2rem; border: 0; box-shadow: none; }
+.feed-comment-main { flex: 1 1 auto; min-width: 0; }
+
+.feed-comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--portal-muted);
+}
+.feed-comment-head [data-feed-author] { color: var(--portal-text); font-weight: 600; }
+.feed-comment-head [data-feed-author] a { color: inherit; text-decoration: none; }
+.feed-comment-head [data-feed-author] a:hover { text-decoration: underline; }
+.feed-comment-head time { font-size: 0.75rem; }
+
+.feed-comment-head [data-comment-menu] {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.feed-comment-head [data-comment-menu] button {
+  border: 0;
+  background: transparent;
+  padding: 0.1rem 0.3rem;
+  color: var(--portal-muted);
+  font-size: 0.75rem;
+  border-radius: var(--portal-radius-sm);
+}
+.feed-comment-head [data-comment-menu] button:hover { color: var(--portal-primary); background: var(--portal-primary-subtle); }
+.feed-comment-head [data-comment-menu] form { display: inline; }
+
+.feed-comment-body { font-size: 0.9rem; line-height: 1.5; }
+.feed-comment .feed-likes { margin-top: 0.35rem; }
+.feed-comment .feed-likes [data-feed-like] { padding: 0.18rem 0.55rem; font-size: 0.75rem; }
+.feed-comment .feed-likes [data-feed-likers] { font-size: 0.75rem; }
+.feed-comment-reply {
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0;
+  margin-top: 0.25rem;
+  color: var(--portal-primary);
+  font-size: 0.75rem;
+}
+.feed-comment-reply:hover { text-decoration: underline; }
+
+form[data-feed-comment-form] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius);
+  background: var(--portal-card);
+}
+form[data-feed-comment-form] label { font-size: 0.75rem; color: var(--portal-muted); margin: 0; }
+form[data-feed-comment-form] textarea {
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-card);
+  color: var(--portal-text);
+  font: inherit;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+form[data-feed-comment-form] input[type="file"] { font-size: 0.75rem; max-width: 100%; }
+form[data-feed-comment-form] > button[type="submit"] {
+  align-self: flex-start;
+  border: 1px solid var(--portal-primary);
+  background: var(--portal-primary);
+  color: var(--portal-primary-foreground, #fff);
+  border-radius: var(--portal-radius-sm);
+  padding: 0.3rem 0.8rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--portal-primary-hover); }
+
+/* --- Форма публикации ------------------------------------------------------ */
+
+#feed-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.1rem;
+  background: var(--portal-card);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--feed-radius);
+  box-shadow: var(--feed-shadow);
+}
+
+#feed-form:not([data-form])::before {
+  content: "Новая запись";
+  color: var(--portal-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+#feed-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+}
+
+#feed-form legend {
+  float: none;
+  width: auto;
+  margin: 0 0.15rem 0 0;
+  padding: 0;
+  color: var(--portal-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+#feed-form > label,
+#feed-form fieldset > label:not(:has(input[type="radio"])) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  color: var(--portal-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+#feed-form fieldset label:has(input[type="radio"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--portal-border);
+  border-radius: 999px;
+  background: var(--portal-card);
+  color: var(--portal-ink-2, var(--portal-text));
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#feed-form fieldset label:has(input[type="radio"]:checked) {
+  background: var(--portal-primary-subtle);
+  border-color: var(--portal-primary);
+  color: var(--portal-primary);
+  font-weight: 600;
+}
+
+#feed-form input[type="radio"] { accent-color: var(--portal-primary); margin: 0; }
+
+#feed-form .form-control,
+#feed-form input[type="text"],
+#feed-form input[type="datetime-local"],
+#feed-form textarea {
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-card);
+  color: var(--portal-text);
+  font-size: 0.875rem;
+  padding: 0.45rem 0.6rem;
+}
+
+#feed-form .form-control:focus,
+#feed-form input:focus,
+#feed-form textarea:focus {
+  border-color: var(--portal-primary);
+  box-shadow: 0 0 0 0.2rem var(--portal-primary-subtle);
+  outline: 0;
+}
+
+#feed-form textarea#id_feed_text {
+  width: 100%;
+  min-height: 6.5rem;
+  resize: vertical;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#feed-form fieldset[data-kind-fields] {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius);
+  background: var(--bs-tertiary-bg, var(--portal-sunken));
+}
+
+#feed-form fieldset[data-kind-fields] legend { padding: 0 0.2rem; }
+#feed-form fieldset[data-kind-fields] label:not(:has(input[type="radio"])) { flex: 1 1 12rem; }
+#feed-form fieldset[data-kind-fields] input { width: 100%; }
+#feed-form fieldset[data-kind-fields] label:has(input[type="radio"]) { background: var(--portal-card); }
+
+#feed-form [data-to-pill] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--portal-primary-subtle);
+  color: var(--portal-primary);
+  font-size: 0.8125rem;
+}
+#feed-form [data-to-pill] button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0 0.1rem;
+  line-height: 1;
+  font-size: 0.95rem;
+}
+
+#feed-form [data-to-pill][data-mentioned] {
+  background: var(--portal-info-bg);
+  color: var(--portal-info);
+}
+
+#feed-form input[type="file"] { font-size: 0.8125rem; max-width: 100%; }
+#feed-form [data-feed-files] { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+#feed-form > button[type="submit"] {
+  align-self: flex-start;
+  min-width: 8rem;
+  border-radius: 999px;
+  padding: 0.4rem 1.1rem;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 31, 61, 0.08);
+}
+
+#feed-form [data-feed-pdn] {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--portal-warn-line);
+  border-radius: var(--portal-radius);
+  background: var(--portal-warn-bg);
+  color: var(--portal-warn);
+  font-size: 0.8125rem;
+}
+#feed-form [data-feed-pdn] p:last-child { margin-bottom: 0; }
+#feed-form [data-feed-pdn] button { margin-right: 0.4rem; }
+
+#feed-form [data-feed-pick-list],
+.feed-filters [data-feed-pick-list] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+#feed-form [data-feed-pick-list] button,
+.feed-filters [data-feed-pick-list] button {
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-card);
+  color: var(--portal-text);
+  font-size: 0.8125rem;
+  padding: 0.3rem 0.55rem;
+  text-align: left;
+}
+#feed-form [data-feed-pick-list] button:hover,
+.feed-filters [data-feed-pick-list] button:hover { border-color: var(--portal-primary); background: var(--portal-primary-subtle); }
+
+/* --- Фильтры, плашка новых записей, «Ещё записи» -------------------------- */
+
+.feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--portal-card);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--feed-radius);
+  box-shadow: 0 1px 2px rgba(15, 31, 61, 0.04);
+}
+
+.feed-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--portal-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.feed-filters .form-control,
+.feed-filters .form-select {
+  min-width: 7rem;
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.5rem;
+  border-color: var(--portal-border);
+  background-color: var(--portal-card);
+  color: var(--portal-text);
+}
+
+.feed-filters .datefield { min-width: 10rem; }
+.feed-filters .datefield .input-group .form-control { min-width: 0; }
+.feed-filters .datefield .btn { font-size: 0.75rem; padding: 0.3rem 0.5rem; }
+.feed-filters > button[type="submit"] { white-space: nowrap; }
+.feed-filters > a { font-size: 0.8125rem; align-self: center; }
+
+#feed-new {
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--portal-primary-border, var(--portal-primary));
+  border-radius: 999px;
+  background: var(--portal-primary-subtle);
+  color: var(--portal-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(31, 79, 153, 0.12);
+}
+#feed-new a { color: var(--portal-primary); font-weight: 700; margin-left: 0.35rem; }
+
+.feed-more { list-style: none; text-align: center; padding: 0.25rem 0; }
+.feed-more .btn { border-radius: 999px; padding-inline: 1.25rem; }
+
+[data-empty-state="feed"],
+[data-empty-state="feed-filter"] {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--portal-muted);
+  background: var(--portal-card);
+  border: 1px dashed var(--portal-border);
+  border-radius: var(--feed-radius);
+}
+
+/* Служебные узлы живого обновления не занимают места */
+#feed-live, #feed-synced { height: 0; overflow: hidden; }
+
+/* --- Адаптивность ---------------------------------------------------------- */
+
+@media (max-width: 767.98px) {
+  .feed-page { padding-bottom: 1rem; }
+  .feed-page[data-feed-page="home"] > .page-title { flex-direction: column; gap: 0.15rem; margin-bottom: 0.75rem; }
+  .feed-post { padding: 0.85rem !important; }
+  .feed-post-head { gap: 0.55rem; }
+  .feed-post-avatar, .feed-post-avatar .feed-author-photo, .feed-post-avatar .feed-avatar-fallback { width: 2.4rem; height: 2.4rem; }
+  .feed-text { font-size: 0.9rem; }
+  .feed-comments { padding: 0.55rem; }
+  .feed-comment { padding: 0.5rem; }
+  #feed-form { padding: 0.85rem; }
+  #feed-form fieldset[data-kind-fields] label:not(:has(input[type="radio"])) { flex-basis: 100%; }
+  .feed-filters { padding: 0.65rem; }
   .feed-filters label { flex: 1 1 100%; }
-  .feed-filters input, .feed-filters select { width: 100%; min-width: 0; }
-  .feed-post { padding: .75rem !important; }
+  .feed-filters .form-control, .feed-filters .form-select, .feed-filters .datefield { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 360px) {
+  .feed-post { padding: 0.75rem !important; }
   .feed-post-actions { flex-shrink: 0; }
+  .feed-filters input, .feed-filters select { width: 100%; min-width: 0; }
+  .feed-likes [data-feed-likers] { flex-basis: 100%; }
 }
