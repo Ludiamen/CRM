@@ -153,7 +153,8 @@ def test_purpose_messenger_choice_last_and_migration_0011_depends_on_0010():
         ("photo", "фото"), ("attachment", "вложение"), ("knowledge", "файл статьи"),
         ("lists", "файл записи списка"), ("feed", "вложение ленты"), ("messenger", "вложение сообщения чата"),
         ("task", "вложение задачи"), ("instruction", "вложение поручения"),
-        ("disk", "файл диска"), ("doc_template", "шаблон документа"), ("doc_output", "созданный документ")]
+        ("disk", "файл диска"), ("doc_template", "шаблон документа"), ("doc_output", "созданный документ"),
+        ("feedback", "вложение обращения")]
     assert tuple(StoredFile.Purpose.values) == PURPOSES_008 + ("feedback",)
     assert StoredFile.Purpose.MESSENGER == "messenger" and "instruction" in StoredFile.Purpose.values
     field = StoredFile._meta.get_field("purpose")

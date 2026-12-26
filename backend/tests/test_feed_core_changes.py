@@ -372,7 +372,8 @@ def test_stored_file_purpose_feed_is_last_and_previous_values_unchanged():
         ("photo", "фото"), ("attachment", "вложение"), ("knowledge", "файл статьи"),
         ("lists", "файл записи списка"), ("feed", "вложение ленты"), ("messenger", "вложение сообщения чата"),
         ("task", "вложение задачи"), ("instruction", "вложение поручения"),
-        ("disk", "файл диска"), ("doc_template", "шаблон документа"), ("doc_output", "созданный документ")]
+        ("disk", "файл диска"), ("doc_template", "шаблон документа"), ("doc_output", "созданный документ"),
+        ("feedback", "вложение обращения")]
     assert StoredFile.Purpose.FEED == "feed" and "instruction" in StoredFile.Purpose.values
     field = StoredFile._meta.get_field("purpose")
     assert field.max_length == 16 and field.default == "photo"
