@@ -251,8 +251,13 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 }
 
 /* --- разделы администратора: сетки, фильтры, формы (T-244…T-249) --- */
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.65rem 1rem; margin-bottom: 0.9rem; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.45rem 0.55rem; margin-bottom: 0.9rem; }
 .page-head .page-title { margin-bottom: 0; }
+.page-head > .page-title { flex: 1 1 18rem; min-width: 0; }
+.page-head > .actions,
+.page-head > .d-flex,
+.page-head > nav { display: flex; flex-wrap: wrap; flex: 0 1 auto; align-items: center; gap: 0.35rem !important; }
+.page-head > form { margin: 0; }
 .filter-bar { border: 1px solid var(--portal-border); border-radius: var(--portal-radius-lg); box-shadow: var(--portal-shadow-card); background: var(--portal-card); padding: 0.9rem 1rem; }
 .report-page { max-width: 100%; overflow-wrap: anywhere; }
 .disk-settings-form { max-width: 32rem; }
@@ -704,7 +709,19 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
   margin-bottom: 0.35rem;
 }
 
-.page-head .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.page-head .actions { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.portal-chips { gap: 0.35rem !important; }
+@media (min-width: 768px) {
+  .page-head .btn { padding: 0.32rem 0.75rem; }
+  .page-head .btn-sm { padding: 0.24rem 0.62rem; }
+}
+@media (max-width: 767.98px) {
+  .page-head > .page-title { flex-basis: 100%; }
+  .page-head > .actions,
+  .page-head > .d-flex,
+  .page-head > nav { width: 100%; }
+  .page-head .btn { flex: 0 1 auto; }
+}
 .portal-chips .btn[aria-pressed="true"] { border-color: var(--portal-primary); background: var(--portal-primary-subtle); color: var(--portal-primary); }
 
 /* Поверхности: карточки, панели, диалоги */

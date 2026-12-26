@@ -2,13 +2,15 @@
 {% block title %}Задачи{% endblock %}
 {% block content %}
 <div data-tasks-page="list">
-  <header class="page-head d-flex flex-wrap gap-2 align-items-center">
+  <header class="page-head">
     <h1 class="page-title">Задачи</h1>
-    <a class="btn btn-primary" href="/tasks/new/">Новая задача</a>
-    <a class="btn btn-outline-secondary" href="{% url 'tasks:templates' %}">Шаблоны</a>
-    <a class="btn btn-outline-secondary" href="{% url 'tasks:report' %}">Отчёты</a>
-    <a class="btn btn-outline-secondary" href="/tasks/board/status/">Канбан</a>
-    <a class="btn btn-outline-secondary" href="{% url 'tasks:gantt' %}">Диаграмма Ганта</a>
+    <div class="actions">
+      <a class="btn btn-primary" href="/tasks/new/">Новая задача</a>
+      <a class="btn btn-outline-secondary" href="{% url 'tasks:templates' %}">Шаблоны</a>
+      <a class="btn btn-outline-secondary" href="{% url 'tasks:report' %}">Отчёты</a>
+      <a class="btn btn-outline-secondary" href="/tasks/board/status/">Канбан</a>
+      <a class="btn btn-outline-secondary" href="{% url 'tasks:gantt' %}">Диаграмма Ганта</a>
+    </div>
   </header>
   <p class="portal-lead">Личные и командные задачи: сроки, исполнители и статусы в одном списке.</p>
   <nav class="portal-chips d-flex flex-wrap gap-2 mb-2" aria-label="Пресеты">
