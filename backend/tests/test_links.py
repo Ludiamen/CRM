@@ -86,6 +86,20 @@ def test_resend_invitation_revokes_previous_link(django_capture_on_commit_callba
     assert support.audit_actions(object_id=str(user.pk)).count("invitation.sent") == 2
 
 
+def test_staff_list_has_resend_button_only_for_invited_and_returns_to_list(django_capture_on_commit_callbacks):
+    admin = support.logged_in(support.make_admin())
+    invited = support.make_employee(state="invited", totp=False)
+    active = support.make_employee()
+    html = admin.get("/staff/").content.decode()
+    assert f'action="/staff/{invited.pk}/invite/"' in html
+    assert f'action="/staff/{active.pk}/invite/"' not in html
+    assert 'data-action="resend-invite"' in html
+    with django_capture_on_commit_callbacks(execute=True):
+        done = admin.post(f"/staff/{invited.pk}/invite/", {"next": "list"})
+    assert done.status_code == 302 and done["Location"] == "/staff/"
+    assert support.mails(to=invited.email, template="invitation").count() == 1
+
+
 def test_link_dead_after_use_expiry_block_or_new_link(clock):
     """FR-011: ссылка не работает после использования, 72 часов, блокировки записи и выпуска новой."""
     def make(purpose="activation"):

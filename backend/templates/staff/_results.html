@@ -23,7 +23,12 @@
           {% for head in heads %}{% if head.template %}<td data-cell="{{ head.key }}">{% include head.template %}</td>{% endif %}{% endfor %}
           <td data-cell="internal-phone">{{ person.internal_phone|default:"—" }}</td>
           <td data-cell="email">{{ person.email }}</td>
-          {% if can_manage %}<td data-cell="state">{% if person.state == "active" %}<span class="badge text-bg-success">активен</span>{% elif person.state == "invited" %}<span class="badge text-bg-warning">приглашён</span>{% elif person.state == "dismissed" %}<span class="badge text-bg-secondary">уволен</span>{% else %}<span class="badge text-bg-danger">заблокирован</span>{% endif %}</td>{% endif %}
+          {% if can_manage %}<td data-cell="state">{% if person.state == "active" %}<span class="badge text-bg-success">активен</span>{% elif person.state == "invited" %}<span class="badge text-bg-warning">приглашён</span>
+            <form method="post" action="/staff/{{ person.pk }}/invite/" class="d-inline ms-1">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="list">
+              <button class="btn btn-sm btn-outline-primary" type="submit" data-action="resend-invite" title="Отправить приглашение заново">Пригласить заново</button>
+            </form>{% elif person.state == "dismissed" %}<span class="badge text-bg-secondary">уволен</span>{% else %}<span class="badge text-bg-danger">заблокирован</span>{% endif %}</td>{% endif %}
         </tr>
         {% endfor %}
       </tbody>

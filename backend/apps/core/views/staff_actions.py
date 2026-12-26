@@ -148,6 +148,8 @@ def staff_invite(request, user_id: int):
         flash(request, str(error), error=True)
     else:
         flash(request, "Новое приглашение отправлено, прежняя ссылка не действует.")
+    if request.POST.get("next") == "list":
+        return HttpResponseRedirect("/staff/")
     return _card(user_id)
 
 
