@@ -760,8 +760,11 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
   font-size: 0.8125rem;
   padding: 0.45rem 0.6rem;
 }
-.app-main .form-control-sm,
-.app-main .form-select-sm { font-size: 0.75rem; padding: 0.32rem 0.5rem; }
+.app-main .form-select { padding-right: 2rem; }
+.app-main .form-control-sm { font-size: 0.75rem; padding: 0.32rem 0.5rem; }
+.app-main .form-select-sm { font-size: 0.75rem; padding: 0.32rem 1.75rem 0.32rem 0.5rem; }
+.app-main [data-report-filters] .form-select { min-width: 9rem; }
+.app-main [data-report-filters] label { gap: 0.5rem; }
 .app-main .form-control:focus,
 .app-main .form-select:focus {
   border-color: var(--portal-primary);
