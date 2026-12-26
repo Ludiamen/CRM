@@ -548,7 +548,7 @@ def test_purposes_are_8_and_instruction_last():
     purpose = stored.Purpose
 
     assert tuple(purpose.values) == sm.PURPOSES_008 + ("feedback",)
-    assert len(purpose.values) == 11 and "instruction" in purpose.values
+    assert len(purpose.values) == 12 and "instruction" in purpose.values
     assert purpose.MESSENGER == "messenger" and purpose.MESSENGER.label == "вложение сообщения чата"
     assert purpose.TASK == "task" and purpose.TASK.label == "вложение задачи"
     assert purpose.INSTRUCTION == "instruction" and purpose.INSTRUCTION.label == "вложение поручения"
