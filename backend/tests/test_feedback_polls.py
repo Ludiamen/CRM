@@ -87,7 +87,7 @@ def test_feedback_manage_opens_polls_new_and_manual_polls_still_work():
     assert employee.get("/polls/new/").status_code == 403
     moderator = support.logged_in(support.make_with_permissions("feed.moderate"))
     assert moderator.get("/polls/new/").status_code == 200
-    listing = support.logged_in(employee).get("/polls/").content.decode()
+    listing = employee.get("/polls/").content.decode()
     assert "Ручной опрос" in listing
 
 

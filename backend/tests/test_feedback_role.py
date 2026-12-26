@@ -31,7 +31,7 @@ def test_setup_feedback_role_is_idempotent_and_preserves_roles():
 def test_setup_feedback_role_requires_single_vasilkov_and_permission():
     support.make_admin()
     support.make_employee(email="vasilkov@gazpromvrn.ru")
-    support.make_employee(email="vasilkov2@gazpromvrn.ru")
+    support.make_employee(email="vasilkov@other.example")
     with pytest.raises(CommandError):
         call_command("setup_feedback_role")
 

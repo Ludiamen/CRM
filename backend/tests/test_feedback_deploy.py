@@ -26,7 +26,7 @@ def test_feedback_app_urls_static_templates_and_icon_are_wired():
 
 
 def test_notification_kinds_and_audit_labels_are_registered():
-    from apps.core.services import kinds
+    from apps.notify.services import kinds
 
     catalog = {kind.code: kind for kind in kinds.catalog()}
     status, new = catalog["feedback.status"], catalog["feedback.new"]
