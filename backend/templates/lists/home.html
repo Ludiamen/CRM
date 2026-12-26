@@ -7,6 +7,7 @@
     <h1 class="page-title">Списки</h1>
     {% if can_manage %}{% if rows %}<a class="btn btn-primary btn-sm" data-action="lists-create" href="{% url 'lists:new' %}">Создать список</a>{% endif %}{% endif %}
   </div>
+  <p class="portal-lead">Произвольные реестры и таблицы: оборудование, заявки, контакты и другие данные.</p>
   {% if rows %}
   <ul class="list-unstyled lists-home" data-lists-home>
     {% for row in rows %}

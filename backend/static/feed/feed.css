@@ -4,7 +4,7 @@
 .feed-page {
   --feed-gap: 1rem;
   --feed-radius: var(--portal-radius-lg, 0.75rem);
-  --feed-shadow: 0 1px 2px rgba(15, 31, 61, 0.05), 0 8px 24px rgba(15, 31, 61, 0.04);
+  --feed-shadow: var(--portal-shadow-card);
   max-width: 56rem;
   min-width: 0;
   margin-inline: auto;
@@ -118,9 +118,9 @@
 
 .feed-block-body { padding: 0.85rem 1rem 1rem; }
 
-.feed-block-body > #feed-form,
+.feed-block-body > [id="feed-form"],
 .feed-block-body > .feed-filters,
-.feed-block-important .feed-block-body > #feed-important {
+.feed-block-important .feed-block-body > [id="feed-important"] {
   margin: 0;
   padding: 0;
   border: 0;
@@ -129,8 +129,8 @@
   box-shadow: none;
 }
 
-.feed-block-important .feed-block-body > #feed-important { display: flex; flex-direction: column; gap: 0.75rem; }
-.feed-block-important #feed-important .feed-post { margin-bottom: 0; }
+.feed-block-important .feed-block-body > [id="feed-important"] { display: flex; flex-direction: column; gap: 0.75rem; }
+.feed-block-important [id="feed-important"] .feed-post { margin-bottom: 0; }
 
 /* Вложенные спойлеры записи: получатели/вложения и комментарии */
 .feed-post-spoiler,
@@ -223,7 +223,7 @@
 
 .feed-post:hover {
   border-color: color-mix(in srgb, var(--portal-primary) 24%, var(--portal-border));
-  box-shadow: 0 2px 4px rgba(15, 31, 61, 0.06), 0 12px 28px rgba(15, 31, 61, 0.06);
+  box-shadow: var(--portal-shadow-panel);
 }
 
 .feed-post--important {
@@ -412,13 +412,13 @@
 
 /* --- Важное и событие ------------------------------------------------------ */
 
-#feed-important {
+[id="feed-important"] {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-#feed-important .feed-post { margin-bottom: 0; }
+[id="feed-important"] .feed-post { margin-bottom: 0; }
 
 .feed-post-imp { margin: 0.5rem 0; }
 
@@ -641,7 +641,7 @@ form[data-feed-comment-form] > button[type="submit"] {
   align-self: flex-start;
   border: 1px solid var(--portal-primary);
   background: var(--portal-primary);
-  color: var(--portal-primary-foreground, #fff);
+  color: var(--portal-card);
   border-radius: var(--portal-radius-sm);
   padding: 0.3rem 0.8rem;
   font-size: 0.8125rem;
@@ -651,7 +651,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
 
 /* --- Форма публикации ------------------------------------------------------ */
 
-#feed-form {
+[id="feed-form"] {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -671,14 +671,14 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   border-bottom: 1px solid var(--portal-border);
 }
 
-#feed-form fieldset {
+[id="feed-form"] fieldset {
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
 }
 
-#feed-form .feed-field {
+[id="feed-form"] .feed-field {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -686,9 +686,9 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   min-width: 0;
 }
 
-#feed-form legend,
-#feed-form .feed-field > label,
-#feed-form .feed-date-line > label {
+[id="feed-form"] legend,
+[id="feed-form"] .feed-field > label,
+[id="feed-form"] .feed-date-line > label {
   float: none;
   width: auto;
   margin: 0;
@@ -699,7 +699,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   line-height: 1.4;
 }
 
-#feed-form fieldset > label:not(:has(input[type="radio"])) {
+[id="feed-form"] fieldset > label:not(:has(input[type="radio"])) {
   display: block;
   margin: 0;
   color: var(--portal-text);
@@ -719,7 +719,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   gap: 0.25rem;
 }
 
-#feed-form fieldset label:has(input[type="radio"]) {
+[id="feed-form"] fieldset label:has(input[type="radio"]) {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -734,19 +734,19 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-#feed-form fieldset label:has(input[type="radio"]:checked) {
+[id="feed-form"] fieldset label:has(input[type="radio"]:checked) {
   background: var(--portal-primary-subtle);
   border-color: var(--portal-primary);
   color: var(--portal-primary);
   font-weight: 600;
 }
 
-#feed-form input[type="radio"] { accent-color: var(--portal-primary); margin: 0; }
+[id="feed-form"] input[type="radio"] { accent-color: var(--portal-primary); margin: 0; }
 
-#feed-form .form-control,
-#feed-form input[type="text"],
-#feed-form input[type="datetime-local"],
-#feed-form textarea {
+[id="feed-form"] .form-control,
+[id="feed-form"] input[type="text"],
+[id="feed-form"] input[type="datetime-local"],
+[id="feed-form"] textarea {
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius-sm);
   background: var(--portal-card);
@@ -755,15 +755,15 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   padding: 0.45rem 0.6rem;
 }
 
-#feed-form .form-control:focus,
-#feed-form input:focus,
-#feed-form textarea:focus {
+[id="feed-form"] .form-control:focus,
+[id="feed-form"] input:focus,
+[id="feed-form"] textarea:focus {
   border-color: var(--portal-primary);
   box-shadow: 0 0 0 0.2rem var(--portal-primary-subtle);
   outline: 0;
 }
 
-#feed-form textarea#id_feed_text {
+[id="feed-form"] textarea#id_feed_text {
   width: 100%;
   min-height: 6.5rem;
   resize: vertical;
@@ -771,7 +771,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   line-height: 1.5;
 }
 
-#feed-form output[data-feed-count] {
+[id="feed-form"] output[data-feed-count] {
   align-self: flex-end;
   margin-top: -0.15rem;
   color: var(--portal-muted);
@@ -779,26 +779,26 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   line-height: 1.2;
 }
 
-#feed-form fieldset[data-kind-fields] {
+[id="feed-form"] fieldset[data-kind-fields] {
   padding: 0.75rem 0.8rem;
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius);
   background: var(--bs-tertiary-bg, var(--portal-sunken));
 }
 
-#feed-form fieldset[data-kind-fields] legend { padding: 0 0.35rem; }
-#feed-form fieldset[data-kind-fields] .form-control,
-#feed-form fieldset[data-kind-fields] input[type="text"],
-#feed-form fieldset[data-kind-fields] input[type="datetime-local"] { width: 100%; }
-#feed-form fieldset[data-kind-fields] label:has(input[type="radio"]) { background: var(--portal-card); }
+[id="feed-form"] fieldset[data-kind-fields] legend { padding: 0 0.35rem; }
+[id="feed-form"] fieldset[data-kind-fields] .form-control,
+[id="feed-form"] fieldset[data-kind-fields] input[type="text"],
+[id="feed-form"] fieldset[data-kind-fields] input[type="datetime-local"] { width: 100%; }
+[id="feed-form"] fieldset[data-kind-fields] label:has(input[type="radio"]) { background: var(--portal-card); }
 
-#feed-form [data-feed-to] {
+[id="feed-form"] [data-feed-to] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 
-#feed-form button[data-pick-value="all"] {
+[id="feed-form"] button[data-pick-value="all"] {
   align-self: flex-start;
   border: 1px solid var(--portal-border);
   background: var(--portal-card);
@@ -807,13 +807,13 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   padding: 0.25rem 0.7rem;
   font-size: 0.8125rem;
 }
-#feed-form button[data-pick-value="all"]:hover {
+[id="feed-form"] button[data-pick-value="all"]:hover {
   border-color: var(--portal-primary);
   background: var(--portal-primary-subtle);
   color: var(--portal-primary);
 }
 
-#feed-form [data-to-pill] {
+[id="feed-form"] [data-to-pill] {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -823,7 +823,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   color: var(--portal-primary);
   font-size: 0.8125rem;
 }
-#feed-form [data-to-pill] button {
+[id="feed-form"] [data-to-pill] button {
   border: 0;
   background: transparent;
   color: inherit;
@@ -832,12 +832,12 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   font-size: 0.95rem;
 }
 
-#feed-form [data-to-pill][data-mentioned] {
+[id="feed-form"] [data-to-pill][data-mentioned] {
   background: var(--portal-info-bg);
   color: var(--portal-info);
 }
 
-#feed-form input[type="file"] { font-size: 0.8125rem; max-width: 100%; }
+[id="feed-form"] input[type="file"] { font-size: 0.8125rem; max-width: 100%; }
 .feed-page input[type="file"]::file-selector-button {
   border: 1px solid var(--portal-border);
   background: var(--portal-card);
@@ -853,18 +853,18 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   color: var(--portal-primary);
   background: var(--portal-primary-subtle);
 }
-#feed-form [data-feed-files] { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+[id="feed-form"] [data-feed-files] { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
-#feed-form > button[type="submit"] {
+[id="feed-form"] > button[type="submit"] {
   align-self: flex-start;
   min-width: 8rem;
   border-radius: 999px;
   padding: 0.4rem 1.1rem;
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(15, 31, 61, 0.08);
+  box-shadow: var(--portal-shadow-card);
 }
 
-#feed-form [data-feed-pdn] {
+[id="feed-form"] [data-feed-pdn] {
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--portal-warn-line);
   border-radius: var(--portal-radius);
@@ -872,16 +872,16 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   color: var(--portal-warn);
   font-size: 0.8125rem;
 }
-#feed-form [data-feed-pdn] p:last-child { margin-bottom: 0; }
-#feed-form [data-feed-pdn] button { margin-right: 0.4rem; }
+[id="feed-form"] [data-feed-pdn] p:last-child { margin-bottom: 0; }
+[id="feed-form"] [data-feed-pdn] button { margin-right: 0.4rem; }
 
-#feed-form [data-feed-pick-list],
+[id="feed-form"] [data-feed-pick-list],
 .feed-filters [data-feed-pick-list] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
 }
-#feed-form [data-feed-pick-list] button,
+[id="feed-form"] [data-feed-pick-list] button,
 .feed-filters [data-feed-pick-list] button {
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius-sm);
@@ -891,7 +891,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   padding: 0.3rem 0.55rem;
   text-align: left;
 }
-#feed-form [data-feed-pick-list] button:hover,
+[id="feed-form"] [data-feed-pick-list] button:hover,
 .feed-filters [data-feed-pick-list] button:hover { border-color: var(--portal-primary); background: var(--portal-primary-subtle); }
 
 /* --- Фильтры, плашка новых записей, «Ещё записи» -------------------------- */
@@ -906,7 +906,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   background: var(--portal-card);
   border: 1px solid var(--portal-border);
   border-radius: var(--feed-radius);
-  box-shadow: 0 1px 2px rgba(15, 31, 61, 0.04);
+  box-shadow: var(--portal-shadow-card);
 }
 
 .feed-filters-head {
@@ -949,7 +949,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
 .feed-filters > button[type="submit"] { white-space: nowrap; }
 .feed-filters > a { font-size: 0.8125rem; align-self: center; }
 
-#feed-new {
+[id="feed-new"] {
   margin-bottom: 0.75rem;
   padding: 0.55rem 0.85rem;
   border: 1px solid var(--portal-primary-border, var(--portal-primary));
@@ -958,9 +958,9 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   color: var(--portal-primary);
   font-size: 0.875rem;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(31, 79, 153, 0.12);
+  box-shadow: var(--portal-shadow-card);
 }
-#feed-new a { color: var(--portal-primary); font-weight: 700; margin-left: 0.35rem; }
+[id="feed-new"] a { color: var(--portal-primary); font-weight: 700; margin-left: 0.35rem; }
 
 .feed-more { list-style: none; text-align: center; padding: 0.25rem 0; }
 .feed-more .btn { border-radius: 999px; padding-inline: 1.25rem; }
@@ -977,7 +977,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
 }
 
 /* Служебные узлы живого обновления не занимают места */
-#feed-live, #feed-synced { height: 0; overflow: hidden; }
+[id="feed-live"], [id="feed-synced"] { height: 0; overflow: hidden; }
 
 /* --- Адаптивность ---------------------------------------------------------- */
 
@@ -992,7 +992,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   .feed-text { font-size: 0.9rem; }
   .feed-comments { padding: 0.55rem; }
   .feed-comment { padding: 0.5rem; }
-  #feed-form { padding: 0.85rem; }
+  [id="feed-form"] { padding: 0.85rem; }
   .feed-filters { padding: 0.75rem 0.85rem; }
   .feed-filters label { flex: 1 1 100%; }
   .feed-filters .form-control, .feed-filters .form-select, .feed-filters .datefield { width: 100%; min-width: 0; }

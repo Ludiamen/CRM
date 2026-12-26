@@ -3,6 +3,7 @@
 {% block content %}
 <div class="messenger-page" data-messenger-page="{{ mode }}">
   <h1 class="page-title">Мессенджер</h1>
+  <p class="portal-lead messenger-lead">Личные и групповые чаты с коллегами и уведомления портала.</p>
   {% if mode == "write" %}
     {% include "messenger/_form.html" %}
   {% else %}

@@ -1,5 +1,5 @@
 {# Тело потока уведомлений: фильтр, «Прочитать все», строки, страницы (T-8218, CONTRACT-008 3.3, 10.2). #}
-<div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+<div class="d-flex flex-wrap gap-3 align-items-center mb-3 portal-tabs-row">
   <nav data-notify-filter aria-label="Фильтр" class="d-flex gap-2">
     <a data-filter="all" href="/notifications/" hx-get="/notifications/list/"
        hx-target="[data-notify-list]" hx-swap="innerHTML" hx-push-url="{{ push_base }}"{% if filter_value != "unread" %} aria-current="true"{% endif %}>Все</a>

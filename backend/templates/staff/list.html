@@ -8,6 +8,7 @@
     {% if can_manage %}<a class="btn btn-primary" href="/staff/new/">Добавить сотрудника</a>{% endif %}
   </div>
 </div>
+<p class="portal-lead">Справочник сотрудников, подразделений, ролей и статусов учётных записей.</p>
 <form id="staff-filter" class="filter-bar card card-body mb-3" method="get" action="/staff/"
       hx-get="/staff/" hx-target="#staff-results" hx-swap="innerHTML" hx-push-url="true" hx-trigger="submit, change">
   <div class="row g-2 align-items-end">
