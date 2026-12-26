@@ -205,7 +205,7 @@ def test_settings_tail_and_tasks_urls_are_guarded():
     from django.conf import settings
 
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == "apps.collabs" and installed[-2] == "apps.documents" and installed[-3] == "apps.disk" and installed[-4] == "apps.calendar" and installed[-5] == "apps.automation" and installed[-6] == "apps.instructions" and installed[-8] == "apps.tasks" and installed[-7] == "apps.groups"
+    assert installed[-2] == "apps.collabs" and installed[-3] == "apps.documents" and installed[-4] == "apps.disk" and installed[-5] == "apps.calendar" and installed[-6] == "apps.automation" and installed[-7] == "apps.instructions" and installed[-9] == "apps.tasks" and installed[-8] == "apps.groups"
 
     path = support.BACKEND_DIR / "config" / "urls.py"
     source = path.read_text(encoding="utf-8")
@@ -300,7 +300,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
     support_tasks.make_task("Задача прежнего поведения", author=person, assignee=person)
 
     full_menu = permissions.menu_for(admin)
-    assert len(full_menu) == 37, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
+    assert len(full_menu) == 38, f"пунктов меню с задачами и поручениями: {len(full_menu)}"
     assert "tasks" in [provider.key for func in extensions.registered("search_providers") for provider in func()]
 
     with _without_tasks():

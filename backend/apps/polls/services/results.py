@@ -10,7 +10,7 @@ def results(poll, viewer) -> list[dict]:
     Агрегаты двумя запросами на опрос; имена — третьим только в именованном
     режиме. В анонимном режиме имена не читаются вовсе.
     """
-    questions = list(poll.questions.prefetch_related("options"))
+    questions = list(poll.questions.prefetch_related("options__feedback_item"))
     counts = {(row["question_id"], row["option_id"]): row["total"]
               for row in PollVote.objects.filter(question__poll=poll)
               .values("question_id", "option_id").annotate(total=Count("id"))}

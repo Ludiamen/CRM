@@ -1,0 +1,42 @@
+{% extends layout %}
+{% block title %}{% if item %}Изменение обращения{% else %}Новое обращение{% endif %}{% endblock %}
+{% block content %}
+<h1 class="page-title">{% if item %}Изменение обращения{% else %}Новое обращение{% endif %}</h1>
+<form method="post" action="{{ action }}" enctype="multipart/form-data" class="card card-body feedback-form" data-feedback-form>
+  {% csrf_token %}
+  {% if error and error.field == "ids" %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <div class="mb-3">
+    <label class="form-label" for="id_kind">Вид обращения</label>
+    <select class="form-select{% if error.field == 'kind' %} is-invalid{% endif %}" id="id_kind" name="kind">
+      {% for value, label in kinds %}<option value="{{ value }}"{% if values.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if error.field == "kind" %}<div class="invalid-feedback d-block" data-feedback-error="kind">{{ error }}</div>{% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="id_title">Заголовок</label>
+    <input class="form-control{% if error.field == 'title' %} is-invalid{% endif %}" id="id_title" name="title" maxlength="200" required value="{{ values.title }}">
+    {% if error.field == "title" %}<div class="invalid-feedback d-block" data-feedback-error="title">{{ error }}</div>{% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="id_text">Описание</label>
+    <textarea class="form-control{% if error.field == 'text' %} is-invalid{% endif %}" id="id_text" name="text" rows="6" maxlength="5000" required>{{ values.text }}</textarea>
+    {% if error.field == "text" %}<div class="invalid-feedback d-block" data-feedback-error="text">{{ error }}</div>{% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="id_links">Ссылки на страницы портала</label>
+    <textarea class="form-control{% if error.field == 'links' %} is-invalid{% endif %}" id="id_links" name="links" rows="3" placeholder="/tasks/">{% if values.links %}{{ values.links }}{% endif %}</textarea>
+    <div class="form-text">Одна ссылка в строке, до 10. Внутренний путь портала или адрес того же хоста.</div>
+    {% if error.field == "links" %}<div class="invalid-feedback d-block" data-feedback-error="links">{{ error }}</div>{% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="id_files">Вложения</label>
+    <input class="form-control{% if error.field == 'files' %} is-invalid{% endif %}" id="id_files" name="files" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf">
+    <div class="form-text">До 5 файлов, каждый не больше 20 МБ: PNG, JPEG, WebP или PDF. Файлы проверяются ClamAV.</div>
+    {% if error.field == "files" %}<div class="invalid-feedback d-block" data-feedback-error="files">{{ error }}</div>{% endif %}
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button class="btn btn-primary" type="submit">{% if item %}Сохранить{% else %}Отправить{% endif %}</button>
+    <a class="btn btn-link" href="{% if item %}/feedback/{{ item.pk }}/{% else %}/feedback/{% endif %}">Отмена</a>
+  </div>
+</form>
+{% endblock %}

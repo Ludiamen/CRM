@@ -23,6 +23,7 @@ class StoredFile(models.Model):
         DISK = "disk", "файл диска"
         DOC_TEMPLATE = "doc_template", "шаблон документа"
         DOC_OUTPUT = "doc_output", "созданный документ"
+        FEEDBACK = "feedback", "вложение обращения"
 
     class Status(models.TextChoices):
         PENDING = "pending", "проверяется"

@@ -11,7 +11,7 @@ from apps.core.views.common import flash, render_page
 from apps.polls.models import Poll
 from apps.polls.services import create, listing, results as result_service, vote
 from apps.core.services import permissions
-from apps.core.services.permissions import require_permission
+from apps.core.services.permissions import require_any_permission, require_permission
 
 QUESTION_KEY = re.compile(r"^q(\d+)_text$")
 
@@ -38,10 +38,10 @@ def list_page(request):
     for poll in rows:
         poll.open_now = poll.ends_at is None or today <= poll.ends_at
     return render_page(request, "polls/list.html", {"polls": rows,
-        "can_create": permissions.has_permission(request.user, "feed.moderate")})
+        "can_create": permissions.has_any_permission(request.user, ("feed.moderate", "feedback.manage"))})
 
 
-@require_permission("feed.moderate")
+@require_any_permission("feed.moderate", "feedback.manage")
 @require_http_methods(["GET", "POST"])
 def new(request):
     error = None
@@ -73,7 +73,7 @@ def detail(request, poll_id: int):
     open_now = vote.is_open(poll)
     rows = result_service.results(poll, request.user) if voted or not open_now else None
     return render_page(request, "polls/detail.html", {
-        "poll": poll, "questions": list(poll.questions.prefetch_related("options")),
+        "poll": poll, "questions": list(poll.questions.prefetch_related("options__feedback_item")),
         "voted": voted, "open_now": open_now, "results": rows,
     })
 

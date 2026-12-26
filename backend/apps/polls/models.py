@@ -47,12 +47,15 @@ class PollQuestion(models.Model):
 class PollOption(models.Model):
     question = models.ForeignKey(PollQuestion, on_delete=models.CASCADE, related_name="options")
     text = models.CharField(max_length=200)
+    feedback_item = models.ForeignKey("feedback.FeedbackItem", null=True, blank=True,
+                                      on_delete=models.SET_NULL, related_name="poll_options")
     order = models.PositiveIntegerField(default=100)
 
     class Meta:
         default_permissions = ()
         ordering = ("order", "pk")
-        indexes = [models.Index(fields=["question", "order"], name="polls_option_order_idx")]
+        indexes = [models.Index(fields=["question", "order"], name="polls_option_order_idx"),
+                   models.Index(fields=["feedback_item"], name="polls_option_feedback_idx")]
 
 
 class PollBallot(models.Model):

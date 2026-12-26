@@ -13,6 +13,7 @@
 {% if ns == "calendar" %}<link rel="stylesheet" href="{% static 'calendar/calendar.css' %}">{% endif %}
 {% if ns == "instructions" %}<link rel="stylesheet" href="{% static 'instructions/instructions.css' %}">{% endif %}
 {% if ns == "polls" %}<link rel="stylesheet" href="{% static 'polls/polls.css' %}">{% endif %}
+{% if ns == "feedback" %}<link rel="stylesheet" href="{% static 'feedback/feedback.css' %}">{% endif %}
 {% if view|slice:":7" == "collab-" %}<link rel="stylesheet" href="{% static 'collab/collab.css' %}">{% endif %}
 {% if view|slice:":3" == "sd-" %}<link rel="stylesheet" href="{% static 'servicedesk/lists.css' %}">{% endif %}
 <script src="{% static 'js/shell-init.js' %}"></script>

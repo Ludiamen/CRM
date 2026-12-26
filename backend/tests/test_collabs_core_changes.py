@@ -28,7 +28,7 @@ def test_collabs_use_permission_and_module_row():
     """FR-1200: право `collabs.use` (37-е) у администратора; строка модуля `collabs` с префиксом."""
     Permission, Role, PortalModule = (model("core.Permission"), model("core.Role"),
                                       model("core.PortalModule"))
-    assert Permission.objects.count() == 38
+    assert Permission.objects.count() == 39
     permission = Permission.objects.get(code="collabs.use")
     assert permission.title == "Создавать коллабы и приглашать гостей"
     admin = Role.objects.get(name=support.ADMIN_ROLE, is_builtin=True)

@@ -42,7 +42,7 @@ def test_three_builtin_roles_with_initial_permissions():
                                                                                      "groups.use", "groups.create",
                                                                                      "modules.manage", "fields.manage",
                                                                                      "disk.use", "disk.manage",
-                                                                                     "documents.use", "documents.manage", "bots.manage", "collabs.use", "rooms.manage"))
+                                                                                     "documents.use", "documents.manage", "bots.manage", "collabs.use", "rooms.manage", "feedback.manage"))
     assert set(builtin[support.MANAGER_ROLE].permissions.values_list("code", flat=True)) == {
         "staff.view", "feed.post_all", "servicedesk.reports"}
     assert set(builtin[support.STAFF_ROLE].permissions.values_list("code", flat=True)) == {

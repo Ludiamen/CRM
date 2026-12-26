@@ -1,0 +1,56 @@
+{% extends layout %}
+{% block title %}Опрос по предложениям{% endblock %}
+{% block content %}
+<h1 class="page-title">Опрос по предложениям</h1>
+{% if error %}<div class="alert alert-danger" role="alert" data-feedback-poll-error="{{ error.field }}">{{ error }}</div>{% endif %}
+{% if items %}
+<form method="post" action="/feedback/polls/new/" class="card card-body feedback-form" data-feedback-poll-form>
+  {% csrf_token %}
+  {% for item in items %}<input type="hidden" name="ids" value="{{ item.pk }}">{% endfor %}
+  <div class="mb-3">
+    <label class="form-label" for="id_title">Название опроса</label>
+    <input class="form-control" id="id_title" name="title" maxlength="200" required value="{{ title }}">
+  </div>
+  <div class="row g-2 mb-3">
+    <div class="col-md-6">
+      <label class="form-label" for="id_anonymity">Анонимность</label>
+      <select class="form-select" id="id_anonymity" name="anonymity">
+        {% for value, label in anonymity_choices %}<option value="{{ value }}"{% if anonymity == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_ends_at">Дата окончания (необязательно)</label>
+      <div class="datefield" data-datefield>
+        <div class="input-group">
+          <input class="form-control" id="id_ends_at" name="ends_at" type="text" inputmode="numeric" data-datefield-input placeholder="ДД.ММ.ГГГГ" maxlength="10" value="{{ ends_at }}">
+          <button class="btn btn-outline-secondary" type="button" data-datefield-open aria-expanded="false"
+                  aria-controls="id_ends_at-picker" hx-get="/ui/date-picker/?month={{ picker_month }}"
+                  hx-target="#id_ends_at-picker" hx-swap="innerHTML">Выбрать дату</button>
+        </div>
+        <div id="id_ends_at-picker" class="datefield-picker" data-datefield-picker hidden></div>
+      </div>
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="id_question_text">Текст вопроса</label>
+    <input class="form-control" id="id_question_text" name="question_text" maxlength="300" value="{{ question_text }}">
+  </div>
+  <fieldset class="mb-3">
+    <legend class="h6">Варианты из выбранных обращений</legend>
+    {% for option in options %}
+    <div class="mb-2">
+      <label class="visually-hidden" for="id_option_{{ forloop.counter }}">Вариант {{ forloop.counter }}</label>
+      <input class="form-control" id="id_option_{{ forloop.counter }}" name="option" maxlength="200" value="{{ option }}">
+    </div>
+    {% endfor %}
+    <div class="form-text">Выбрано обращений: {{ items|length }}. Можно изменить формулировку вариантов.</div>
+  </fieldset>
+  <div class="d-flex gap-2 flex-wrap">
+    <button class="btn btn-primary" type="submit">Создать опрос</button>
+    <a class="btn btn-link" href="/feedback/backlog/">Отмена</a>
+  </div>
+</form>
+{% else %}
+<p><a class="btn btn-link" href="/feedback/backlog/">Вернуться к очереди</a></p>
+{% endif %}
+{% endblock %}

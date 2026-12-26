@@ -40,12 +40,12 @@ def uncommented(text: str) -> str:
 def test_permissions_are_38_and_collabs_use_belongs_to_portal_admin():
     """FR-1200/FR-1299: всего прав 38; `collabs.use` есть у «Администратора портала» (37 прав)."""
     Permission, Role = model("core.Permission"), model("core.Role")
-    assert Permission.objects.count() == 38
+    assert Permission.objects.count() == 39
     permission = Permission.objects.get(code="collabs.use")
     assert permission.title == "Создавать коллабы и приглашать гостей"
     admin = Role.objects.get(name=support.ADMIN_ROLE, is_builtin=True)
     assert permission in admin.permissions.all()
-    assert len(admin.permissions.all()) == 37
+    assert len(admin.permissions.all()) == 38
 
 
 def test_admin_menu_has_36_items_with_collabs_fifth():
@@ -55,7 +55,7 @@ def test_admin_menu_has_36_items_with_collabs_fifth():
 
     admin = support.make_admin(full_name="Администратор Коллаб")
     items = permissions.menu_for(admin)
-    assert len(items) == 37, f"пунктов меню у администратора: {len(items)}"
+    assert len(items) == 38, f"пунктов меню у администратора: {len(items)}"
     assert [item["title"] for item in items].count("Коллабы") == 1
     described = [item for func in extensions.registered("menu_items") for item in func()]
     collab = next(item for item in described if item["url"] == "/collab/")
@@ -74,11 +74,11 @@ def test_module_row_has_collabs_with_prefix():
 def test_installed_apps_has_collabs_right_after_documents():
     """FR-1200: `apps.collabs` сразу после `apps.documents` в хвосте `INSTALLED_APPS`."""
     installed = list(settings.INSTALLED_APPS)
-    assert installed[-1] == APP and installed[-2] == "apps.documents"
-    assert installed[-3] == "apps.disk"
-    assert installed[-10:] == [
+    assert installed[-2] == APP and installed[-3] == "apps.documents"
+    assert installed[-4] == "apps.disk"
+    assert installed[-11:] == [
         "apps.feed", "apps.messenger", "apps.tasks", "apps.groups", "apps.instructions",
-        "apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs"]
+        "apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs", "apps.feedback"]
 
 
 @pytest.mark.parametrize("name", NGINX_FILES)

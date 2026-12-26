@@ -41,9 +41,9 @@ def cron_options(node) -> dict:
 def test_permissions_stay_37_and_admin_keeps_36():
     """FR-1212: всего прав 37 без нового права; у «Администратора портала» по-прежнему 36."""
     Permission, Role = model("core.Permission"), model("core.Role")
-    assert Permission.objects.count() == 38
+    assert Permission.objects.count() == 39
     admin = Role.objects.get(name=support.ADMIN_ROLE, is_builtin=True)
-    assert len(admin.permissions.all()) == 37
+    assert len(admin.permissions.all()) == 38
 
 
 def test_admin_menu_has_37_items_with_zabbix_settings_order_69():
@@ -53,7 +53,7 @@ def test_admin_menu_has_37_items_with_zabbix_settings_order_69():
 
     admin = support.make_admin(full_name="Администратор Zabbix")
     items = permissions.menu_for(admin)
-    assert len(items) == 37, f"пунктов меню у администратора: {len(items)}"
+    assert len(items) == 38, f"пунктов меню у администратора: {len(items)}"
     assert [item["title"] for item in items].count("Настройки Zabbix") == 1
     described = [item for func in extensions.registered("menu_items") for item in func()]
     zabbix = next(item for item in described if item["url"] == "/settings/zabbix/")

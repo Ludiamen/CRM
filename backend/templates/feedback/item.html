@@ -1,0 +1,82 @@
+{% extends layout %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<article class="feedback-item" data-feedback-item="{{ item.pk }}" data-feedback-status="{{ item.status }}">
+  <p><a class="btn btn-link" href="/feedback/">Назад к обращениям</a></p>
+  <header class="page-head feedback-head">
+    <div>
+      <h1 class="page-title">{{ item.title }}</h1>
+      <div class="feedback-meta small text-muted">
+        <span class="badge text-bg-light">{{ kind_label }}</span>
+        <span class="badge text-bg-secondary">{{ status_label }}</span>
+        {% if item.release_label %}<span class="badge text-bg-info">Релиз {{ item.release_label }}</span>{% endif %}
+        <span>{{ item.author.full_name }}</span>
+        <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"d.m.Y H:i" }}</time>
+      </div>
+    </div>
+    <div class="actions">
+      {% if can_edit %}<a class="btn btn-outline-secondary" href="/feedback/{{ item.pk }}/edit/" data-feedback-edit>Изменить</a>{% endif %}
+      {% if can_manage %}<a class="btn btn-outline-secondary" href="/feedback/backlog/">Очередь развития</a>{% endif %}
+    </div>
+  </header>
+
+  <section class="card card-body mb-3">
+    <h2 class="h6">Описание</h2>
+    <p class="feedback-text mb-0">{{ item.text|linebreaksbr }}</p>
+  </section>
+
+  <section class="card card-body mb-3" data-feedback-links>
+    <h2 class="h6">Ссылки на страницы портала</h2>
+    {% if item.links.all %}
+    <ul class="feedback-links mb-0">
+      {% for link in item.links.all %}<li><a href="{{ link.url }}">{{ link.url }}</a></li>{% endfor %}
+    </ul>
+    {% else %}<p class="text-muted mb-0">Ссылок нет.</p>{% endif %}
+  </section>
+
+  <section class="card card-body mb-3" data-feedback-files>
+    <h2 class="h6">Вложения</h2>
+    {% if item.attachments.all %}
+    <ul class="feedback-files mb-0">
+      {% for attachment in item.attachments.all %}
+      <li data-feedback-file="{{ attachment.pk }}" data-file-status="{{ attachment.file.status }}">
+        {% if attachment.file.status == "clean" %}
+          {% if attachment.thumb %}<a href="/feedback/{{ item.pk }}/files/{{ attachment.pk }}/"><img class="feedback-thumb" src="/feedback/{{ item.pk }}/files/{{ attachment.pk }}/thumb/" alt="Эскиз {{ attachment.name }}" loading="lazy"></a>{% endif %}
+          <a href="/feedback/{{ item.pk }}/files/{{ attachment.pk }}/">{{ attachment.name }}</a>
+        {% elif attachment.file.status == "pending" %}
+          <span>{{ attachment.name }}</span> <span class="badge text-bg-warning">проверяется</span>
+        {% else %}
+          <span>{{ attachment.name }}</span> <span class="badge text-bg-danger">карантин</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted mb-0">Вложений нет.</p>{% endif %}
+  </section>
+
+  <section class="card card-body mb-3" data-feedback-support>
+    <h2 class="h6">Поддержка</h2>
+    <p class="mb-2" data-support-count="{{ item.supports_count }}">Поддерживают: {{ item.supports_count }}</p>
+    {% if item.supports_list %}
+    <p class="small text-muted">{% for row in item.supports_list %}{{ row.user.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if item.author_id != request.user.pk %}
+    <form method="post" action="/feedback/{{ item.pk }}/support/">
+      {% csrf_token %}
+      <button class="btn btn-sm {% if item.supported_by_me %}btn-primary{% else %}btn-outline-primary{% endif %}" type="submit" aria-pressed="{% if item.supported_by_me %}true{% else %}false{% endif %}">{% if item.supported_by_me %}Снять поддержку{% else %}Поддерживаю{% endif %}</button>
+    </form>
+    {% else %}
+    <p class="small text-muted mb-0">Своё обращение поддерживать нельзя.</p>
+    {% endif %}
+  </section>
+
+  <section class="card card-body" data-feedback-polls>
+    <h2 class="h6">Опросы по обращению</h2>
+    {% if item.poll_options.all %}
+    <ul class="feedback-links mb-0">
+      {% for option in item.poll_options.all %}<li><a href="/polls/{{ option.question.poll_id }}/">{{ option.question.poll.title }}</a> — {{ option.text }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="text-muted mb-0">Обращение пока не участвует в опросах.</p>{% endif %}
+  </section>
+</article>
+{% endblock %}

@@ -52,10 +52,17 @@ def _questions(values) -> list[dict]:
         text = _text(raw.get("text"), QUESTION_LIMIT, f"Введите текст вопроса {number}.", f"question-{number}")
         options = []
         for option in raw.get("options", ()):
+            feedback_item_id = None
+            if isinstance(option, dict):
+                feedback_item_id = option.get("feedback_item_id")
+                linked = option.get("feedback_item")
+                if feedback_item_id is None and linked is not None:
+                    feedback_item_id = getattr(linked, "pk", linked)
+                option = option.get("text")
             value = _text(option, OPTION_LIMIT, f"Введите вариант вопроса {number}.", f"option-{number}")
-            if value.casefold() in {item.casefold() for item in options}:
+            if value.casefold() in {item["text"].casefold() for item in options}:
                 raise PollError("Варианты не должны повторяться.", f"question-{number}")
-            options.append(value)
+            options.append({"text": value, "feedback_item_id": feedback_item_id})
         if not MIN_OPTIONS <= len(options) <= MAX_OPTIONS:
             raise PollError(f"Вариантов от {MIN_OPTIONS} до {MAX_OPTIONS}.", f"question-{number}")
         cleaned.append({"text": text, "multiple": bool(raw.get("multiple")), "options": options})
@@ -75,8 +82,9 @@ def create_poll(author, *, title, anonymity: str, ends_at=None, questions=()) ->
             row = PollQuestion.objects.create(poll=poll, text=question["text"], multiple=question["multiple"],
                                              order=question_order)
             PollOption.objects.bulk_create([
-                PollOption(question=row, text=text, order=option_order)
-                for option_order, text in enumerate(question["options"], 1)
+                PollOption(question=row, text=option["text"], feedback_item_id=option["feedback_item_id"],
+                           order=option_order)
+                for option_order, option in enumerate(question["options"], 1)
             ])
         audit.record("poll.created", actor=author, object_type="polls.poll", object_id=poll.pk,
                      after={"title": poll.title, "anonymity": anonymity, "questions": len(prepared)})

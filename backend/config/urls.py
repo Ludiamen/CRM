@@ -54,6 +54,9 @@ if apps.is_installed("apps.documents"):
 if apps.is_installed("apps.collabs"):
     urlpatterns.append(path("", include("apps.collabs.urls")))  # /collab/…, вход гостя
 
+if apps.is_installed("apps.feedback"):
+    urlpatterns.append(path("", include("apps.feedback.urls")))  # /feedback/…
+
 handler400 = "apps.core.views.pages.bad_request"
 handler403 = "apps.core.views.pages.forbidden"
 handler404 = "apps.core.views.pages.not_found"

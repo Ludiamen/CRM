@@ -1,0 +1,76 @@
+{% extends layout %}
+{% block title %}Очередь развития{% endblock %}
+{% block content %}
+<div data-feedback-backlog>
+  <header class="page-head feedback-head">
+    <div>
+      <h1 class="page-title">Очередь развития</h1>
+      <p class="portal-lead">Статусы, релизы и ручной порядок обращений. Доступно только с правом «Вести обратную связь».</p>
+    </div>
+    <div class="actions"><a class="btn btn-outline-secondary" href="/feedback/">К списку обращений</a></div>
+  </header>
+
+  <form class="filter-bar card card-body mb-3 portal-filter" method="get" action="/feedback/backlog/" data-feedback-backlog-filters>
+    <label class="portal-filter-field">
+      <span>Статус</span>
+      <select class="form-select form-select-sm" name="status">
+        <option value="">Все статусы</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="portal-filter-field">
+      <span>Метка релиза</span>
+      <input class="form-control form-control-sm" type="search" name="release" value="{{ filters.release }}" placeholder="Например, 2027.1">
+    </label>
+    <button class="btn btn-sm btn-primary" type="submit">Показать</button>
+  </form>
+
+  <form id="feedback-poll-select-form" class="feedback-select-bar" method="get" action="/feedback/polls/new/">
+    <button class="btn btn-sm btn-outline-primary" type="submit">Создать опрос из выбранных</button>
+    <span class="small text-muted">Отметьте от 2 до 10 обращений · всего в очереди: {{ total }}</span>
+  </form>
+
+  {% if groups %}
+  {% for group in groups %}
+  <section class="feedback-group mb-3" data-feedback-group="{{ group.value }}">
+    <h2 class="h6">{{ group.label }} <span class="badge text-bg-light">{{ group.items|length }}</span></h2>
+    {% for item in group.items %}
+    <article class="card card-body feedback-card mb-2" data-feedback-item="{{ item.pk }}" data-feedback-status="{{ item.status }}">
+      <div class="feedback-card-top">
+        <input class="form-check-input mt-1" type="checkbox" name="ids" value="{{ item.pk }}" form="feedback-poll-select-form" aria-label="Выбрать обращение {{ item.pk }}">
+        <div class="feedback-card-main">
+          <h3 class="h6 mb-1"><a href="/feedback/{{ item.pk }}/">{{ item.title }}</a></h3>
+          <div class="feedback-meta small text-muted">
+            <span class="badge text-bg-light">{{ item.get_kind_display }}</span>
+            <span>{{ item.author.full_name }}</span>
+            <span>Поддерживают: {{ item.supports_count }}</span>
+            {% if item.release_label %}<span class="badge text-bg-info" data-release-label>Релиз {{ item.release_label }}</span>{% endif %}
+          </div>
+          <div class="feedback-moderation">
+            <form class="feedback-moderate-form" method="post" action="/feedback/{{ item.pk }}/moderate/">
+              {% csrf_token %}
+              <label class="visually-hidden" for="status-{{ item.pk }}">Статус</label>
+              <select class="form-select form-select-sm" id="status-{{ item.pk }}" name="status">
+                {% for value, label in statuses %}<option value="{{ value }}"{% if item.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <label class="visually-hidden" for="release-{{ item.pk }}">Метка релиза</label>
+              <input class="form-control form-control-sm" id="release-{{ item.pk }}" name="release_label" maxlength="100" value="{{ item.release_label }}" placeholder="Метка релиза">
+              <button class="btn btn-sm btn-primary" type="submit">Сохранить</button>
+            </form>
+            <form class="feedback-move-form" method="post" action="/feedback/{{ item.pk }}/move/">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary" type="submit" name="direction" value="up" aria-label="Поднять выше">↑</button>
+              <button class="btn btn-sm btn-outline-secondary" type="submit" name="direction" value="down" aria-label="Опустить ниже">↓</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  {% else %}
+  <div class="alert alert-info" role="status" data-feedback-backlog-empty>Обращений по выбранным фильтрам нет.</div>
+  {% endif %}
+</div>
+{% endblock %}
