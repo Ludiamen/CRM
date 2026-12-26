@@ -554,7 +554,7 @@ def test_purposes_are_8_and_instruction_last():
     assert purpose.INSTRUCTION == "instruction" and purpose.INSTRUCTION.label == "вложение поручения"
     assert tuple(purpose.labels) == ("фото", "вложение", "файл статьи", "файл записи списка", "вложение ленты",
                                     "вложение сообщения чата", "вложение задачи", "вложение поручения",
-                                    "файл диска", "шаблон документа", "созданный документ")
+                                    "файл диска", "шаблон документа", "созданный документ", "вложение обращения")
     field = stored._meta.get_field("purpose")
     assert field.max_length == 16, "длина поля назначения изменилась"
     assert dict(field.choices)["messenger"] == "вложение сообщения чата"

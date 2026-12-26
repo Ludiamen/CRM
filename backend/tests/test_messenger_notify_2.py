@@ -47,7 +47,7 @@ EXTERNAL_CHANNELS = ("email", "push", "telegram", "max")
 # таблица «код вида → модуль» (CONTRACT-008, 7.4): двадцать два вида семи модулей
 MODULE_COUNTS = {"Сервис-деск": 7, "База знаний": 3, "Списки": 1, "Лента": 8, "Мессенджер": 3, "Задачи": 9,
                  "Поручения": 10, "Ядро": 3, "Уведомления": 1, "Автоматизация": 1, "Согласования": 5,
-                 "Календарь": 4, "Группы": 4}
+                 "Календарь": 4, "Группы": 4, "Обратная связь": 2}
 
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -261,8 +261,11 @@ def test_catalog_has_40_kinds_and_two_messenger_rows():
     feed_codes = [kind.code for kind in catalog if kind.module == "Лента"]
     assert feed_codes, "видов ленты в каталоге нет"
     after_feed = codes.index(feed_codes[-1]) + 1
-    assert codes[after_feed:after_feed + 3] == list(messenger.MESSENGER_CODES), (
-        f"после видов ленты идут {codes[after_feed:after_feed + 3]}")
+    assert codes[after_feed:after_feed + 2] == ["feedback.status", "feedback.new"], (
+        f"после видов ленты идут {codes[after_feed:after_feed + 2]}")
+    after_feedback = after_feed + 2
+    assert codes[after_feedback:after_feedback + 3] == list(messenger.MESSENGER_CODES), (
+        f"после обратной связи идут {codes[after_feedback:after_feedback + 3]}")
 
     for code, title, module, order, mandatory, channels, events, external in messenger.MESSENGER_KINDS:
         kind = notify_kinds.get(code)
