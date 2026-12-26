@@ -53,7 +53,7 @@ def test_invalid_status_and_release_over_limit_rejected_with_flash():
     bad_release = client.post(f"/feedback/{item.pk}/moderate/", {"status": "new", "release_label": "x" * 101})
     assert bad_release.status_code == 302
     item.refresh_from_db()
-    assert item.release_label == ""
+    assert item.release_label == "2028.1"
 
 
 def test_move_up_down_preserves_order_and_audits():
