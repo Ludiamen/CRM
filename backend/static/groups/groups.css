@@ -13,3 +13,21 @@
   [data-groups-page] { overflow-wrap: anywhere; }
   .groups-list li, .groups-members li { display: block; }
 }
+
+/* Форма создания и правки группы: один стиль с карточками портала, поля не слипаются. */
+.groups-form-page .page-head { margin-bottom: .75rem; }
+.group-form { display: flex; flex-direction: column; gap: 1rem; max-width: 62rem; }
+.group-form-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem 1rem; }
+.group-form-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.group-form-field .form-label { margin-bottom: 0; }
+.group-form-field .form-control, .group-form-field .form-select, .group-form-field .datefield { width: 100%; }
+.group-form-field-title { flex: 2 1 18rem; }
+.group-form-field-kind { flex: 1 1 10rem; }
+.group-form-field-privacy { flex: 1 1 10rem; }
+.group-form-field-description { flex: 2 1 18rem; }
+.group-form-field-deadline { flex: 1 1 14rem; }
+.group-form-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 600px) {
+  .group-form-row { flex-direction: column; align-items: stretch; }
+  .group-form-field { flex: 1 1 auto; width: 100%; }
+}

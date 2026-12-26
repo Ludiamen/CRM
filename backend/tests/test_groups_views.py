@@ -246,3 +246,22 @@ def test_groups_pagination_and_archived_pending_hidden():
     groups.archive(owner, group)
     body = support.logged_in(owner).get(f"/groups/{group.pk}/").content.decode()
     assert "data-request-user" not in body and "data-invite-user" not in body
+
+
+def test_group_form_uses_portal_card_layout_and_keeps_ergonomics():
+    owner = _user("Автор формы")
+    body = support.logged_in(owner).get("/groups/new/").content.decode()
+    for marker in (
+        'class="page-head"', "portal-lead", 'class="card card-body group-form"',
+        'class="group-form-row"', "group-form-field-title", "group-form-field-description",
+        "group-form-field-deadline", 'class="group-form-actions"', 'data-form="group"',
+        'id="group-title"', 'id="group-kind"', 'id="group-privacy"', 'id="group-description"',
+        'data-datefield-input',
+    ):
+        assert marker in body, marker
+    for label in ("Название", "Вид", "Конфиденциальность", "Описание", "Срок проекта", "Сохранить", "Отмена"):
+        assert label in body
+    css = support.repo_file("backend/static/groups/groups.css").read_text(encoding="utf-8")
+    for marker in (".group-form {", ".group-form-row", ".group-form-field", ".group-form-actions",
+                   "max-width: 600px"):
+        assert marker in css, marker
