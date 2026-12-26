@@ -12,7 +12,8 @@ id: TASKS-045
 Этапы идут последовательно; следующий не начинается, пока предыдущий не закрыт
 независимым ревью. Внутри этапа — RED → GREEN. Общие файлы — один автор за раз:
 `config/settings.py`, `apps/feedback/models.py`, миграции — этап 1;
-`apps/polls/{models.py,services/create.py}` — этап 4; `notify_kinds.py`/меню —
+`apps/polls/models.py` и миграция `polls 0003` — T-45002 (этап 1),
+`apps/polls/services/create.py` — T-45015 (этап 4); `notify_kinds.py`/меню —
 этапы 1–3 последовательно. Прогоны с общей базой — под
 `crm-work/slice045/test.lock`, долгие — `systemd-run --user`, стенд не
 сбрасывать. Секреты в отчётах — `***`.
@@ -123,39 +124,39 @@ id: TASKS-045
 
 ## Этап 5 — показ пароля на странице входа
 
-- [ ] T-45023 [code] RED: на `/login/` у поля пароля есть кнопка-глаз
+- [ ] T-45018 [code] RED: на `/login/` у поля пароля есть кнопка-глаз
   `type="button"`, `aria-controls="id_password"`, `aria-pressed="false"`,
   доступная подпись; внешний скрипт переключает `password`/`text`, не
   отправляет форму и не сохраняет значение; CSP/тема без inline-стилей —
   `backend/tests/test_login_password_toggle.py` — (FR-1313, NFR-909).
-- [ ] T-45024 [code] Реализация: разметка поля и SVG-пиктограммы в
+- [ ] T-45019 [code] Реализация: разметка поля и SVG-пиктограммы в
   `backend/templates/auth/login.html`, подключение внешнего
   `backend/static/js/password-toggle.js` в `_assets.html`, стили кнопки в
   `portal.css`; браузерная проверка фокуса/клавиатуры и регрессия
   `test_login.py`, `test_theme.py` — `backend/templates/auth/login.html`,
   `backend/static/js/password-toggle.js`, `backend/static/theme/portal.css`,
   `backend/templates/_assets.html` — (FR-1313).
-- [ ] T-45025 [review] Независимое ревью этапа 5 (доступность, CSP,
+- [ ] T-45020 [review] Независимое ревью этапа 5 (доступность, CSP,
   безопасность входа) — `docs/reviews/CODE-045-stage5.md` — (FR-1313).
 
 ## Этап 6 — приёмка
 
-- [ ] T-45026 [code] Стенд: миграции и команда роли; проверить, что роль
+- [ ] T-45021 [code] Стенд: миграции и команда роли; проверить, что роль
   «Развитие портала» есть, назначена Василькову М. В. и не изменила его
   прежние роли; проверить `/feedback/backlog/` и `/polls/new/` под его
   учётной записью, отсутствие доступа к модерации ленты — `crm-work/slice045/stand-check.*` —
   (FR-1309).
-- [ ] T-45027 [arch] Браузерные сценарии 1–6 (создание со скриншотом и
+- [ ] T-45022 [arch] Браузерные сценарии 1–6 (создание со скриншотом и
   ссылкой, поддержка/сортировка, очередь/модерация, опрос из предложений,
   роль Василькова) и 360 px; артефакты — `crm-work/slice045/browser/` —
   (FR-1301…1313, NFR-907, NFR-909).
-- [ ] T-45028 [arch] Проверка NFR-907: 500 обращений, страница по 20, p95
+- [ ] T-45023 [arch] Проверка NFR-907: 500 обращений, страница по 20, p95
   открытия ≤1 с и постоянное число SQL-запросов; полный серверный прогон
   `systemd-run --user`, ворота — `crm-work/slice045/full.*`,
   `crm-work/slice045/perf.*` — (NFR-907, FR-1312).
-- [ ] T-45029 [code] Отчёт приёмки — `specs/045-feedback/acceptance.md` —
+- [ ] T-45024 [code] Отчёт приёмки — `specs/045-feedback/acceptance.md` —
   (все FR/NFR).
-- [ ] T-45030 [review] Независимое ревью приёмки — `docs/reviews/ACCEPT-045.md`
+- [ ] T-45025 [review] Независимое ревью приёмки — `docs/reviews/ACCEPT-045.md`
   — (все).
 
 ## Точные числа и границы
