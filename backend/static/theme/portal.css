@@ -976,3 +976,29 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
   .app-main .kb-section { padding: 0.85rem 0.9rem; }
   .app-main .messenger-chat { padding: 0.85rem; }
 }
+/* Показ пароля на странице входа (FR-1313, срез 045) */
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 2.75rem; }
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--portal-radius-sm);
+  background: transparent;
+  color: var(--portal-muted);
+  cursor: pointer;
+}
+.password-toggle:hover { color: var(--portal-primary); background: var(--portal-primary-subtle); }
+.password-toggle:focus-visible { outline: 2px solid var(--portal-primary); outline-offset: 1px; }
+.password-toggle svg { width: 1.25rem; height: 1.25rem; display: block; }
+.password-toggle .password-eye-closed { display: none; }
+.password-toggle[aria-pressed="true"] .password-eye-open { display: none; }
+.password-toggle[aria-pressed="true"] .password-eye-closed { display: block; }
