@@ -27,7 +27,7 @@ def test_models_choices_constraints_and_unique_support():
         FeedbackItem.objects.create(author=user, kind="other", title="т", text="т")
     with pytest.raises(IntegrityError), transaction.atomic():
         FeedbackItem.objects.create(author=user, kind="idea", title="т", text="т", status="other")
-    FeedbackSupport.objects.create(item=item, user=_user())
+    FeedbackSupport.objects.create(item=item, user=user)
     with pytest.raises(IntegrityError), transaction.atomic():
         FeedbackSupport.objects.create(item=item, user=user)
     assert FeedbackSupport.objects.filter(item=item).count() == 1
