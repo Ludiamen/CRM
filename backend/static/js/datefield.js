@@ -27,7 +27,7 @@
   /* Дата из текста поля: ДД.ММ.ГГГГ или ГГГГ-ММ-ДД; неверная — null. */
   function parseText(text) {
     var value = (text || '').trim();
-    var found = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value);
+    var found = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
     var parts = null;
     if (found) {
       parts = [Number(found[3]), Number(found[2]), Number(found[1])];
@@ -67,7 +67,111 @@
     var form = wrapper.closest('form');
     var field = form ? form.querySelector('[name="' + source + '"]') : null;
     var kind = field ? field.value : '';
-    return kind === 'week' || kind === 'month' ? kind : null;
+    return ['day', 'week', 'month', 'year', 'custom'].indexOf(kind) >= 0 ? kind : null;
+  }
+
+  function formatDay(value) {
+    var parts = parseText(value);
+    return parts ? pad(parts.day, 2) + '.' + pad(parts.month, 2) + '.' + pad(parts.year, 4) : '';
+  }
+
+  function formatIntervals(intervals) {
+    return intervals.map(function (item) {
+      var start = formatDay(item[0]);
+      var end = formatDay(item[1]);
+      return start === end ? start : start + ' — ' + end;
+    }).join(', ');
+  }
+
+  function shiftIso(value, delta) {
+    var parts = parseText(value);
+    if (!parts) {
+      return null;
+    }
+    var moved = shiftDays(parts, delta);
+    return moved ? iso(moved.year, moved.month, moved.day) : null;
+  }
+
+  function mergeIntervals(intervals) {
+    var sorted = intervals.filter(function (item) {
+      return item && item[0] && item[1];
+    }).map(function (item) {
+      return item[0] <= item[1] ? [item[0], item[1]] : [item[1], item[0]];
+    }).sort(function (a, b) {
+      return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
+    });
+    var merged = [];
+    sorted.forEach(function (item) {
+      if (!merged.length) {
+        merged.push([item[0], item[1]]);
+        return;
+      }
+      var last = merged[merged.length - 1];
+      var next = shiftIso(last[1], 1);
+      if (item[0] <= last[1] || (next && item[0] === next)) {
+        if (item[1] > last[1]) {
+          last[1] = item[1];
+        }
+      } else {
+        merged.push([item[0], item[1]]);
+      }
+    });
+    return merged;
+  }
+
+  function parseDateList(text) {
+    var value = (text || '').trim();
+    if (!value) {
+      return [];
+    }
+    var intervals = [];
+    value.split(/[,;]/).forEach(function (chunk) {
+      var tokens = [];
+      var match;
+      var expression = /\d{1,2}\.\d{1,2}\.\d{4}|\d{4}-\d{2}-\d{2}/g;
+      while ((match = expression.exec(chunk))) {
+        var parts = parseText(match[0]);
+        if (parts) {
+          tokens.push(iso(parts.year, parts.month, parts.day));
+        }
+      }
+      if (tokens.length === 1) {
+        intervals.push([tokens[0], tokens[0]]);
+      } else if (tokens.length === 2) {
+        intervals.push(tokens[0] <= tokens[1] ? [tokens[0], tokens[1]] : [tokens[1], tokens[0]]);
+      }
+    });
+    return mergeIntervals(intervals);
+  }
+
+  function inIntervals(dateIso, intervals) {
+    return intervals.some(function (item) {
+      return dateIso >= item[0] && dateIso <= item[1];
+    });
+  }
+
+  function toggleDay(intervals, dateIso) {
+    var result = [];
+    var found = false;
+    intervals.forEach(function (item) {
+      if (dateIso < item[0] || dateIso > item[1]) {
+        result.push([item[0], item[1]]);
+        return;
+      }
+      found = true;
+      var before = shiftIso(dateIso, -1);
+      var after = shiftIso(dateIso, 1);
+      if (item[0] < dateIso && before) {
+        result.push([item[0], before]);
+      }
+      if (dateIso < item[1] && after) {
+        result.push([after, item[1]]);
+      }
+    });
+    if (!found) {
+      result.push([dateIso, dateIso]);
+    }
+    return mergeIntervals(result);
   }
 
   function rangeBounds(kind, chosen) {
@@ -82,25 +186,45 @@
       return {start: iso(chosen.year, chosen.month, 1),
               end: iso(chosen.year, chosen.month, daysIn(chosen.year, chosen.month))};
     }
+    if (kind === 'year') {
+      return {start: iso(chosen.year, 1, 1), end: iso(chosen.year, 12, 31)};
+    }
     return null;
   }
 
-  /* Выбранный день — по значению поля; для периода неделя/месяц — весь интервал от его начала. */
+  /* Выбранный день/интервал по значению поля; произвольный режим — несколько интервалов. */
   function markSelected(wrapper) {
     var grid = shownGrid(wrapper);
     var parts = fieldParts(wrapper);
     if (!grid || !parts.input) {
       return;
     }
-    var chosen = parseText(parts.input.value);
+    var kind = rangeKind(wrapper);
+    var intervals = parseDateList(parts.input.value);
+    var chosen = intervals.length ? parseIso(intervals[0][0]) : null;
     var chosenIso = chosen ? iso(chosen.year, chosen.month, chosen.day) : '';
-    var range = chosen ? rangeBounds(rangeKind(wrapper), chosen) : null;
+    if (kind === 'custom') {
+      grid.querySelectorAll('button[data-date]').forEach(function (button) {
+        var date = button.getAttribute('data-date');
+        var selected = inIntervals(date, intervals);
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        button.classList.toggle('date-day-range', selected);
+        button.classList.toggle('date-day-range-start', false);
+        button.classList.toggle('date-day-selected', selected);
+      });
+      if (intervals.length && !wrapper._datefieldAnchor) {
+        wrapper._datefieldAnchor = intervals[intervals.length - 1][1];
+      }
+      return;
+    }
+    var range = kind && chosen ? rangeBounds(kind, chosen) : null;
     grid.querySelectorAll('button[data-date]').forEach(function (button) {
       var date = button.getAttribute('data-date');
       var inRange = !!range && date >= range.start && date <= range.end;
       button.setAttribute('aria-pressed', (range ? inRange : date === chosenIso) ? 'true' : 'false');
       button.classList.toggle('date-day-range', inRange);
       button.classList.toggle('date-day-range-start', inRange && date === chosenIso);
+      button.classList.toggle('date-day-selected', false);
     });
   }
 
@@ -152,10 +276,46 @@
     if (!date || !parts.input) {
       return;
     }
-    parts.input.value = pad(date.day, 2) + '.' + pad(date.month, 2) + '.' + pad(date.year, 4);
+    var kind = rangeKind(wrapper);
+    if (kind && kind !== 'custom') {
+      var bounds = rangeBounds(kind, date);
+      parts.input.value = bounds ? formatIntervals([[bounds.start, bounds.end]]) : formatDay(dateIso);
+    } else {
+      parts.input.value = formatDay(dateIso);
+      if (kind === 'custom') {
+        wrapper._datefieldAnchor = dateIso;
+      }
+    }
     parts.input.dispatchEvent(new Event('input', { bubbles: true }));
     parts.input.dispatchEvent(new Event('change', { bubbles: true }));
     closePicker(wrapper, 'input');
+  }
+
+  function selectCustom(wrapper, dateIso, shift, ctrl) {
+    var parts = fieldParts(wrapper);
+    if (!parts.input) {
+      return;
+    }
+    var intervals = parseDateList(parts.input.value);
+    var anchor = wrapper._datefieldAnchor;
+    if (shift) {
+      if (!anchor) {
+        anchor = dateIso;
+      }
+      var range = anchor <= dateIso ? [[anchor, dateIso]] : [[dateIso, anchor]];
+      intervals = ctrl ? mergeIntervals(intervals.concat(range)) : range;
+      wrapper._datefieldAnchor = anchor;
+    } else if (ctrl) {
+      intervals = toggleDay(intervals, dateIso);
+      wrapper._datefieldAnchor = dateIso;
+    } else {
+      intervals = [[dateIso, dateIso]];
+      wrapper._datefieldAnchor = dateIso;
+    }
+    parts.input.value = formatIntervals(intervals);
+    parts.input.dispatchEvent(new Event('input', { bubbles: true }));
+    parts.input.dispatchEvent(new Event('change', { bubbles: true }));
+    markSelected(wrapper);
   }
 
   function loadMonth(wrapper, year, month) {
@@ -234,7 +394,11 @@
     }
     if (key === 'Enter') {
       event.preventDefault();
-      choose(wrapper, button.getAttribute('data-date'));
+      if (rangeKind(wrapper) === 'custom') {
+        selectCustom(wrapper, button.getAttribute('data-date'), event.shiftKey, event.ctrlKey || event.metaKey);
+      } else {
+        choose(wrapper, button.getAttribute('data-date'));
+      }
       return;
     }
     var date = parseIso(button.getAttribute('data-date'));
@@ -257,7 +421,11 @@
     if (button) {
       var wrapper = button.closest('[data-datefield]');
       if (wrapper) {
-        choose(wrapper, button.getAttribute('data-date'));
+        if (rangeKind(wrapper) === 'custom') {
+          selectCustom(wrapper, button.getAttribute('data-date'), event.shiftKey, event.ctrlKey || event.metaKey);
+        } else {
+          choose(wrapper, button.getAttribute('data-date'));
+        }
       }
       return;
     }
@@ -330,18 +498,56 @@
     }
   });
 
-  /* Смена вида периода в форме отчёта обновляет подсветку открытой сетки без запроса. */
+  function normalizeRangeDisplay(wrapper) {
+    var kind = rangeKind(wrapper);
+    if (!kind) {
+      return;
+    }
+    var parts = fieldParts(wrapper);
+    if (!parts.input) {
+      return;
+    }
+    var intervals = parseDateList(parts.input.value);
+    if (!intervals.length) {
+      return;
+    }
+    if (kind === 'custom') {
+      parts.input.value = formatIntervals(intervals);
+      return;
+    }
+    var first = parseText(intervals[0][0]);
+    if (!first) {
+      return;
+    }
+    if (kind === 'day') {
+      parts.input.value = formatDay(intervals[0][0]);
+      return;
+    }
+    var bounds = rangeBounds(kind, first);
+    if (bounds) {
+      parts.input.value = formatIntervals([[bounds.start, bounds.end]]);
+    }
+  }
+
+  /* Смена вида периода или даты в форме отчёта обновляет подпись и подсветку без запроса. */
   document.addEventListener('change', function (event) {
     var field = event.target;
     if (!field || !field.hasAttribute || !field.hasAttribute('name')) {
+      return;
+    }
+    var wrapper = field.closest ? field.closest('[data-datefield]') : null;
+    if (wrapper && field.hasAttribute('data-datefield-input')) {
+      normalizeRangeDisplay(wrapper);
+      markSelected(wrapper);
       return;
     }
     var form = field.closest ? field.closest('form') : null;
     if (!form) {
       return;
     }
-    form.querySelectorAll('[data-datefield-range]').forEach(function (wrapper) {
-      markSelected(wrapper);
+    form.querySelectorAll('[data-datefield-range]').forEach(function (item) {
+      normalizeRangeDisplay(item);
+      markSelected(item);
     });
   });
 

@@ -441,6 +441,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .date-day[aria-pressed="true"] { background: var(--bs-primary); color: #fff; }
 .datefield[data-datefield-range] .date-day[aria-pressed="true"] { background: var(--portal-primary-subtle); color: var(--portal-primary); border-color: var(--portal-primary); font-weight: 600; }
 .datefield[data-datefield-range] .date-day.date-day-range-start { background: var(--portal-primary); color: var(--portal-card); border-color: var(--portal-primary); }
+.datefield[data-datefield-range] .date-day.date-day-selected { background: var(--portal-primary); color: var(--portal-card); border-color: var(--portal-primary); font-weight: 600; }
 @media (max-width: 767.98px) {
   .datefield-picker { position: fixed; left: 0.5rem; right: auto; top: auto; bottom: 0.5rem; width: 18rem; max-width: calc(100vw - 1rem); min-width: 0; }
   .date-day { min-height: 2.75rem; }
@@ -766,8 +767,18 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .app-main .form-control-sm { font-size: 0.75rem; padding: 0.32rem 0.5rem; }
 .app-main .form-select-sm { font-size: 0.75rem; padding: 0.32rem 1.75rem 0.32rem 0.5rem; }
 .app-main [data-report-filters] .form-select { min-width: 9rem; }
-.app-main [data-report-filters] .report-date-field { flex: 1 1 16rem; }
-.app-main [data-report-filters] .datefield .input-group { flex-wrap: nowrap; }
+.app-main [data-report-filters] .portal-filter-field > span,
+.app-main [data-report-filters] .portal-filter-field > label { display: block; margin: 0; color: var(--portal-text); font-size: 0.75rem; font-weight: 600; line-height: 1.35; }
+.app-main [data-report-filters] .datefield { width: 100%; }
+.app-main [data-report-filters] .datefield .input-group { flex-wrap: nowrap; align-items: stretch; }
+.app-main [data-report-filters] .datefield .input-group > .form-control { flex: 1 1 auto; min-width: 0; }
+.app-main [data-report-filters] .datefield .input-group > .btn { flex: 0 0 auto; white-space: nowrap; }
+@media (min-width: 768px) {
+  .app-main [data-report-filters] { width: fit-content; max-width: 100%; align-items: flex-end; }
+  .app-main [data-report-filters] .portal-filter-field { flex: 0 0 auto; }
+  .app-main [data-report-filters] .portal-filter-field:first-child { width: 10rem; }
+  .app-main [data-report-filters] .report-date-field { width: 22rem; max-width: 100%; }
+}
 .app-main .form-control:focus,
 .app-main .form-select:focus {
   border-color: var(--portal-primary);

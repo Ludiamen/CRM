@@ -23,7 +23,7 @@ def test_report_date_uses_portal_calendar_and_keeps_period_range():
     assert 'data-datefield' in html
     assert 'data-datefield-range="period"' in html
     assert 'id="id_report_date"' in html
-    assert 'name="date" value="11.03.2026"' in html
+    assert 'name="date" value="09.03.2026 — 15.03.2026"' in html
     assert 'data-datefield-open' in html
     assert 'aria-controls="id_report_date-picker"' in html
     assert 'hx-get="/ui/date-picker/?month=2026-03"' in html
@@ -36,13 +36,27 @@ def test_report_date_uses_portal_calendar_and_keeps_period_range():
     assert 'data-report-period="month"' in month
     assert 'hx-get="/ui/date-picker/?month=2026-03"' in month
     assert "01.03.2026" in month and "31.03.2026" in month
+    assert 'name="date" value="01.03.2026 — 31.03.2026"' in month
+
+    year = _report(client, period="year", date="11.03.2026")
+    assert 'data-report-period="year"' in year
+    assert 'name="date" value="01.01.2026 — 31.12.2026"' in year
+    assert "01.01.2026 — 31.12.2026" in year
+
+    custom = _report(client, period="custom", date="01.12.2026 — 05.12.2026, 10.12.2026")
+    assert 'data-report-period="custom"' in custom
+    assert 'name="date" value="01.12.2026 — 05.12.2026, 10.12.2026"' in custom
+    assert 'hx-get="/ui/date-picker/?month=2026-12"' in custom
+    assert "01.12.2026 — 05.12.2026, 10.12.2026" in custom
 
 
 def test_datefield_script_marks_week_and_month_ranges():
     source = (BACKEND / "static" / "js" / "datefield.js").read_text(encoding="utf-8")
     assert "data-datefield-range" in source
     assert "date-day-range" in source and "date-day-range-start" in source
-    assert "kind === 'week'" in source and "kind === 'month'" in source
+    assert "kind === 'week'" in source and "kind === 'month'" in source and "kind === 'year'" in source
+    assert "selectCustom" in source and "parseDateList" in source and "toggleDay" in source
+    assert "event.shiftKey" in source and "event.ctrlKey" in source
     assert "form.querySelectorAll('[data-datefield-range]')" in source
     assert "eval(" not in source and "new Function" not in source
 
@@ -51,3 +65,6 @@ def test_report_range_styles_use_theme_tokens():
     css = (BACKEND / "static" / "theme" / "portal.css").read_text(encoding="utf-8")
     assert ".datefield[data-datefield-range] .date-day[aria-pressed=\"true\"]" in css
     assert ".datefield[data-datefield-range] .date-day.date-day-range-start" in css
+    assert ".datefield[data-datefield-range] .date-day.date-day-selected" in css
+    assert "width: fit-content" in css
+    assert "width: 22rem" in css

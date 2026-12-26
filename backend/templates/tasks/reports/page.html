@@ -19,7 +19,7 @@
       <div class="datefield" data-datefield data-datefield-range="period">
         <div class="input-group">
           <input class="form-control" id="id_report_date" type="text" name="date" value="{{ date_value }}"
-                 data-datefield-input inputmode="numeric" maxlength="10" placeholder="ДД.ММ.ГГГГ">
+                 data-datefield-input inputmode="text" maxlength="500" placeholder="ДД.ММ.ГГГГ" title="Для периода «Произвольный»: Shift — интервал, Ctrl — отдельные дни">
           <button type="button" class="btn btn-outline-secondary" data-datefield-open
                   aria-expanded="false" aria-controls="id_report_date-picker"
                   hx-get="/ui/date-picker/?month={{ picker_month }}" hx-target="#id_report_date-picker"
@@ -32,8 +32,7 @@
       <button type="submit" class="btn btn-primary">Показать</button>
     </div>
   </form>
-  <p data-report-period="{{ period.kind }}">Период: {{ period.date_from|date:"d.m.Y" }} —
-    {{ period.date_to|date:"d.m.Y" }} (Москва)</p>
+  <p data-report-period="{{ period.kind }}">Период: {{ period.display }} (Москва)</p>
   {% if has_data %}
   <div class="table-responsive">
     <table class="table table-sm align-middle" data-report-table>

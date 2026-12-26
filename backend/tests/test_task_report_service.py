@@ -67,7 +67,7 @@ def test_invalid_period_date_rejected():
             _period(period=kind, date=date)
         assert overflow.value.code == "report_period_date"
     with pytest.raises(reports().ReportError) as bad_kind:
-        _period(period="year", date="15.12.2026")
+        _period(period="decade", date="15.12.2026")
     assert bad_kind.value.code == "report_period_kind"
 
 
@@ -299,3 +299,43 @@ def test_query_count_constant_for_five_and_fifty_users():
     small = measure(5)
     large = measure(50)
     assert large == small
+
+
+def test_period_year_and_custom_ranges_and_display():
+    """FR-973: год и произвольный период — интервалы, объединение и отображаемая подпись."""
+    year = _period(period="year", date="15.12.2026")
+    assert (year.date_from, year.date_to) == (datetime.date(2026, 1, 1), datetime.date(2026, 12, 31))
+    assert year.start.isoformat() == "2026-01-01T00:00:00+03:00"
+    assert year.end.isoformat() == "2027-01-01T00:00:00+03:00"
+    assert year.display == "01.01.2026 — 31.12.2026"
+
+    custom = _period(period="custom", date="01.12.2026 — 05.12.2026, 10.12.2026")
+    assert custom.intervals == (
+        (datetime.date(2026, 12, 1), datetime.date(2026, 12, 5)),
+        (datetime.date(2026, 12, 10), datetime.date(2026, 12, 10)),
+    )
+    assert (custom.date_from, custom.date_to) == (datetime.date(2026, 12, 1), datetime.date(2026, 12, 10))
+    assert custom.display == "01.12.2026 — 05.12.2026, 10.12.2026"
+
+    single = _period(period="custom", date="15.12.2026")
+    assert single.intervals == ((datetime.date(2026, 12, 15), datetime.date(2026, 12, 15)),)
+    assert single.display == "15.12.2026"
+    merged = _period(period="custom", date="03.12.2026, 01.12.2026, 02.12.2026")
+    assert merged.intervals == ((datetime.date(2026, 12, 1), datetime.date(2026, 12, 3)),)
+    for bad in ("abc", "01.12.2026 — 32.12.2026", "01.12.2026 — 02.12.2026 — 03.12.2026"):
+        with pytest.raises(reports().ReportError) as error:
+            _period(period="custom", date=bad)
+        assert error.value.code == "report_period_date"
+
+
+def test_custom_period_gaps_month_gaps_and_year_counts():
+    """Произвольный период считает только выбранные дни, не заполняя промежутки; год — весь год."""
+    user = support_tasks.staff_user()
+    author = support_tasks.staff_user()
+    for day in (1, 3, 8, 10):
+        _task(f"День {day}", user, author=author, status="done",
+              completed_at=datetime.datetime(2026, 12, day, 12, 0, tzinfo=MOSCOW))
+    custom = reports().build(user, {"period": "custom", "date": "01.12.2026 — 03.12.2026, 10.12.2026"}, now=NOW)
+    assert _row(custom, user)["completed"] == 3
+    year = reports().build(user, {"period": "year", "date": "15.12.2026"}, now=NOW)
+    assert _row(year, user)["completed"] == 4

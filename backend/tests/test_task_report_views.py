@@ -194,7 +194,7 @@ def test_http_methods_csv_errors_and_employee_param_ignored():
     bad_date = client.get("/tasks/reports/export.csv", {"period": "month", "date": "32.13.2026"})
     assert bad_date.status_code == 400
     assert 'data-code="report_period_date"' in bad_date.content.decode()
-    bad_kind = client.get("/tasks/reports/export.csv", {"period": "year"})
+    bad_kind = client.get("/tasks/reports/export.csv", {"period": "decade"})
     assert bad_kind.status_code == 400
     assert 'data-code="report_period_kind"' in bad_kind.content.decode()
     text = client.get("/tasks/reports/export.csv", {"period": "month", "date": _date(moscow_today()),
