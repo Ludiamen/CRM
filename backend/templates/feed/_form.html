@@ -1,9 +1,5 @@
 <form id="feed-form" data-feed-form method="post" action="/feed/posts/" hx-post="/feed/posts/" hx-target="#feed-list" hx-swap="afterbegin"{% if form_oob %} hx-swap-oob="true"{% endif %}>
   {% csrf_token %}
-  <div class="feed-form-head">
-    <h2 class="feed-section-title">Новая запись</h2>
-    <p class="feed-hint">Выберите вид записи, напишите текст и укажите получателей. Запись появится в ленте у выбранных коллег.</p>
-  </div>
   <fieldset class="feed-field">
     <legend>Вид записи</legend>
     <p class="feed-hint" id="feed-kind-hint">«Сообщение» — обычная запись; «Важное» закрепляется в блоке «Важное» до выбранного срока; «Событие» — приглашение с ответами «Пойду» и «Не смогу».</p>

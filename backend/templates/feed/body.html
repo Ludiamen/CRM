@@ -7,41 +7,58 @@
 <div class="feed-page" data-feed-page="home">
   <header class="feed-page-head">
     <h1 class="page-title">Лента</h1>
-    <p class="feed-lead">Новости, объявления и события коллег в одном месте. Важные записи закрепляются отдельно, а обсуждение идёт в комментариях.</p>
+    <p class="feed-lead">Новости, объявления и события коллег в одном месте. Подробности, вложения и обсуждение — под спойлерами.</p>
   </header>
   {% include "_home_notices.html" %}
-  {% include "feed/_form.html" %}
-  <form id="feed-filters" data-feed-filters method="get" action="/" class="feed-filters">
-    <div class="feed-filters-head">
-      <h2 class="feed-section-title">Поиск по ленте</h2>
-      <p class="feed-hint" id="feed-filters-hint">Фильтры применяются к основной ленте: можно сочетать вид записей, автора и период.</p>
+  <details class="feed-block feed-block-composer" id="feed-composer">
+    <summary class="feed-block-summary">
+      <span class="feed-block-title">Новая запись</span>
+      <span class="feed-block-hint">Сообщение, важное объявление или событие</span>
+    </summary>
+    <div class="feed-block-body">{% include "feed/_form.html" %}</div>
+  </details>
+  <details class="feed-block feed-block-filters" id="feed-filters-block">
+    <summary class="feed-block-summary">
+      <span class="feed-block-title">Поиск по ленте</span>
+      <span class="feed-block-hint">Вид записей, автор и период</span>
+    </summary>
+    <div class="feed-block-body">
+      <form id="feed-filters" data-feed-filters method="get" action="/" class="feed-filters">
+        <label>Вид записей <select name="f" class="form-select">{% for value, label in filter_options %}<option value="{{ value }}"{% if flt.f == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label for="id_feed_author">Автор</label>
+        <input id="id_feed_author" type="text" class="form-control" data-feed-picker="author" autocomplete="off" value="{{ filter_author_name|default:'' }}" placeholder="Начните вводить ФИО" aria-describedby="feed-filters-hint">
+        <div data-feed-pick-list="author"></div>
+        <input type="hidden" name="author" value="{{ filter_values.author|default:'' }}">
+        <div class="feed-filter-date"><label for="id_feed_date_from">С даты</label>{{ date_from }}</div>
+        <div class="feed-filter-date"><label for="id_feed_date_to">По дату</label>{{ date_to }}</div>
+        <button type="submit" class="btn btn-outline-primary">Показать</button>
+        <a href="/">Сбросить</a>
+        <p class="feed-hint feed-filters-hint" id="feed-filters-hint">Фильтры применяются к основной ленте: можно сочетать вид записей, автора и период.</p>
+      </form>
     </div>
-    <label>Вид записей <select name="f" class="form-select">{% for value, label in filter_options %}<option value="{{ value }}"{% if flt.f == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label for="id_feed_author">Автор</label>
-    <input id="id_feed_author" type="text" class="form-control" data-feed-picker="author" autocomplete="off" value="{{ filter_author_name|default:'' }}" placeholder="Начните вводить ФИО" aria-describedby="feed-filters-hint">
-    <div data-feed-pick-list="author"></div>
-    <input type="hidden" name="author" value="{{ filter_values.author|default:'' }}">
-    <div class="feed-filter-date"><label for="id_feed_date_from">С даты</label>{{ date_from }}</div>
-    <div class="feed-filter-date"><label for="id_feed_date_to">По дату</label>{{ date_to }}</div>
-    <button type="submit" class="btn btn-outline-primary">Показать</button>
-    <a href="/">Сбросить</a>
-  </form>
+  </details>
   <div id="feed-new" class="d-none" data-count="0"></div>
-  {% if important %}<div class="feed-important-block">
-    <div class="feed-section-head">
-      <h2 class="feed-section-title">Важное</h2>
-      <p class="feed-hint">Закреплённые объявления с неистёкшим сроком — их нужно прочитать или отметить «Прочитано».</p>
+  {% if important %}<details class="feed-block feed-block-important" id="feed-important-block">
+    <summary class="feed-block-summary">
+      <span class="feed-block-title">Важное</span>
+      <span class="feed-block-hint">Закреплённые объявления с неистёкшим сроком</span>
+    </summary>
+    <div class="feed-block-body">
+      <section id="feed-important" data-feed-important aria-label="Важные записи">
+        {% for item in important %}{% include "feed/_post.html" with opened=opened %}{% endfor %}
+      </section>
     </div>
-    <section id="feed-important" data-feed-important aria-label="Важные записи">
-      {% for item in important %}{% include "feed/_post.html" with opened=opened %}{% endfor %}
-    </section>
-  </div>{% endif %}
-  <div class="feed-section-head feed-section-head--list">
-    <h2 class="feed-section-title">Записи</h2>
-    <p class="feed-hint">Публикации в порядке добавления: новые сверху. В комментариях можно обсудить запись и приложить файлы.</p>
-  </div>
-  <ol id="feed-list" data-feed-list-main class="feed-list">{% include "feed/_lists.html" %}</ol>
-  {% if not posts and not important %}{% if filtered %}<p data-empty-state="feed-filter">По фильтру записей нет</p>{% else %}<p data-empty-state="feed">Записей пока нет</p>{% endif %}{% endif %}
+  </details>{% endif %}
+  <details class="feed-block feed-block-list" id="feed-list-block" open>
+    <summary class="feed-block-summary">
+      <span class="feed-block-title">Записи</span>
+      <span class="feed-block-hint">Новые сверху. Автор, текст и действия — сразу, остальное под спойлерами</span>
+    </summary>
+    <div class="feed-block-body">
+      <ol id="feed-list" data-feed-list-main class="feed-list">{% include "feed/_lists.html" %}</ol>
+      {% if not posts and not important %}{% if filtered %}<p data-empty-state="feed-filter">По фильтру записей нет</p>{% else %}<p data-empty-state="feed">Записей пока нет</p>{% endif %}{% endif %}
+    </div>
+  </details>
   <div id="feed-live" hx-ext="ws" ws-connect="{{ ws_url }}" data-ws="connecting" data-opened="{{ opened.isoformat }}"></div>
   <div id="feed-synced"></div>
 </div>
