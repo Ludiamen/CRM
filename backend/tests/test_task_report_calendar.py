@@ -68,3 +68,11 @@ def test_report_range_styles_use_theme_tokens():
     assert ".datefield[data-datefield-range] .date-day.date-day-selected" in css
     assert "width: fit-content" in css
     assert "width: 22rem" in css
+
+
+def test_calendar_header_selects_stay_inside_picker():
+    css = (BACKEND / "static" / "theme" / "portal.css").read_text(encoding="utf-8")
+    assert ".date-grid-head { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;" in css
+    assert ".app-main .date-grid-head .form-select" in css
+    assert ".app-main [data-report-filters] select[name=\"period\"] { min-width: 9rem; }" in css
+    assert ".app-main [data-report-filters] .form-select { min-width: 9rem; }" not in css

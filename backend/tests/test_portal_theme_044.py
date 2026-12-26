@@ -81,4 +81,4 @@ def test_form_select_reserves_space_for_native_chevron():
     css = _read(THEME)
     assert ".app-main .form-select { padding-right: 2rem; }" in css
     assert ".app-main .form-select-sm { font-size: 0.75rem; padding: 0.32rem 1.75rem 0.32rem 0.5rem; }" in css
-    assert ".app-main [data-report-filters] .form-select { min-width: 9rem; }" in css
+    assert ".app-main [data-report-filters] select[name=\"period\"] { min-width: 9rem; }" in css
