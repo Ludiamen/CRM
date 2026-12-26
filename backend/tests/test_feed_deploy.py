@@ -173,13 +173,13 @@ def test_feed_is_in_installed_apps_tail_after_search():
     from django.conf import settings
 
     assert list(settings.INSTALLED_APPS)[-16:] == feed.APPS_TAIL + ["apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs", "apps.feedback"]
-    assert list(settings.INSTALLED_APPS)[-10] == "apps.feed"
-    assert list(settings.INSTALLED_APPS)[-9] == "apps.messenger"
-    assert list(settings.INSTALLED_APPS)[-8] == "apps.tasks"
-    assert list(settings.INSTALLED_APPS)[-7] == "apps.groups"
-    assert list(settings.INSTALLED_APPS)[-6] == "apps.instructions"
-    assert list(settings.INSTALLED_APPS)[-5] == "apps.automation"
-    assert list(settings.INSTALLED_APPS)[-4] == "apps.calendar"
+    assert list(settings.INSTALLED_APPS)[-11] == "apps.feed"
+    assert list(settings.INSTALLED_APPS)[-10] == "apps.messenger"
+    assert list(settings.INSTALLED_APPS)[-9] == "apps.tasks"
+    assert list(settings.INSTALLED_APPS)[-8] == "apps.groups"
+    assert list(settings.INSTALLED_APPS)[-7] == "apps.instructions"
+    assert list(settings.INSTALLED_APPS)[-6] == "apps.automation"
+    assert list(settings.INSTALLED_APPS)[-5] == "apps.calendar"
     config = apps.get_app_config("feed")
     assert type(config).__name__ == "FeedConfig"
     assert config.label == "feed"

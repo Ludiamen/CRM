@@ -115,7 +115,7 @@ def test_purpose_task_is_last_and_migration_0012_alters_purpose():
     `task` можно создать."""
     StoredFile = support.model("core.StoredFile")
     assert tuple(StoredFile.Purpose.values) == ("photo", "attachment", "knowledge", "lists", "feed", "messenger",
-                                                "task", "instruction", "disk", "doc_template", "doc_output")
+                                                "task", "instruction", "disk", "doc_template", "doc_output", "feedback")
     assert StoredFile.Purpose.TASK == "task" and StoredFile.Purpose.TASK.label == "вложение задачи"
     field = StoredFile._meta.get_field("purpose")
     assert field.max_length == 16 and field.default == "photo"
@@ -309,7 +309,7 @@ def test_previous_menu_search_card_and_file_purposes_without_tasks():
         purposes = [purpose.purpose for func in _own("file_purposes") for purpose in func()]
         sections = [section for func in _own("card_sections") for section in func(person, person)]
 
-    assert len(menu) == 33, f"пунктов меню без задач: {len(menu)}"
+    assert len(menu) == 34, f"пунктов меню без задач: {len(menu)}"
     assert [item for item in full_menu
             if item["url"] not in ("/tasks/", "/settings/tasks/", "/instructions/",
                                     "/settings/instructions/")] == menu

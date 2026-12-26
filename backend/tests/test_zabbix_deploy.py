@@ -82,8 +82,8 @@ def test_unchanged_exact_numbers_points_notifications_file_purposes():
     from apps.notify.services import kinds as notify_kinds
 
     assert len(extensions.POINTS) == 35
-    assert len(notify_kinds.catalog()) == 67
-    assert len(tuple(StoredFile.Purpose.values)) == 11
+    assert len(notify_kinds.catalog()) == 69
+    assert len(tuple(StoredFile.Purpose.values)) == 12
 
 
 def test_installed_apps_has_zabbix_right_after_mail_and_no_module_row():

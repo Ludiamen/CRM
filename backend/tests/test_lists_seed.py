@@ -171,7 +171,7 @@ def test_portal_has_twenty_permissions_after_seed():
     порядку создания (раздел 1.4 контракта)."""
     _start()
     Permission = _model("core.Permission")
-    assert Permission.objects.count() == 39
+    assert Permission.objects.count() == 38
     ls.run_seed(using="default")
     assert Permission.objects.count() == 39
     assert Permission.objects.order_by("-pk").first().code == "lists.manage"

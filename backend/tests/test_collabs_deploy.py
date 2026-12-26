@@ -99,5 +99,5 @@ def test_unchanged_exact_numbers_cron_points_notifications_and_file_purposes():
 
     assert cron_register_count() == 50
     assert len(extensions.POINTS) == 35
-    assert len(notify_kinds.catalog()) == 67
-    assert len(tuple(StoredFile.Purpose.values)) == 11
+    assert len(notify_kinds.catalog()) == 69
+    assert len(tuple(StoredFile.Purpose.values)) == 12

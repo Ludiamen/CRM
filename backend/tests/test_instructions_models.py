@@ -21,7 +21,7 @@ def test_purpose_instruction_is_last():
     StoredFile = support.model("core.StoredFile")
     assert tuple(StoredFile.Purpose.values) == (
         "photo", "attachment", "knowledge", "lists", "feed", "messenger", "task", "instruction",
-        "disk", "doc_template", "doc_output")
+        "disk", "doc_template", "doc_output", "feedback")
     assert StoredFile.Purpose.INSTRUCTION.label == "вложение поручения"
     field = StoredFile._meta.get_field("purpose")
     assert field.max_length == 16 and field.default == "photo"

@@ -276,9 +276,9 @@ def test_messenger_is_in_installed_apps_tail():
 
     installed = list(settings.INSTALLED_APPS)
     assert tuple(installed[-16:]) == tuple(APPS_TAIL) + ("apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs", "apps.feedback"), f"хвост INSTALLED_APPS: {installed[-13:]}"
-    assert (installed[-10] == "apps.feed" and installed[-9] == APP and installed[-8] == "apps.tasks"
+    assert (installed[-11] == "apps.feed" and installed[-10] == APP and installed[-9] == "apps.tasks"
             and installed[-8] == "apps.groups" and installed[-7] == "apps.instructions" and installed[-6] == "apps.automation" and installed[-5] == "apps.calendar" and installed[-4] == "apps.disk" and installed[-3] == "apps.documents" and installed[-2] == "apps.collabs" and installed[-1] == "apps.feedback")
-    assert len(installed) == installed.index("apps.messenger") + 9, "после apps.messenger tasks, instructions, automation, calendar, disk, documents, collabs"
+    assert len(installed) == installed.index("apps.messenger") + 10, "после apps.messenger tasks, instructions, automation, calendar, disk, documents, collabs"
     config = apps.get_app_config("messenger")
     assert type(config).__name__ == "MessengerConfig"
     assert config.label == "messenger"
@@ -484,9 +484,9 @@ def test_slice_numbers_nineteen_points_forty_kinds_eight_purposes_and_order_61()
     assert tuple(extensions.POINTS[18:23]) == messenger.POINTS_008
     assert set(extensions._registry) == set(extensions.POINTS)
     purposes = tuple(StoredFile.Purpose.values)
-    assert purposes == messenger.PURPOSES_008, f"назначения файлов: {purposes}"
+    assert purposes == messenger.PURPOSES_008 + ("feedback",), f"назначения файлов: {purposes}"
     catalog = notify_kinds.catalog()
-    assert len(catalog) == 67, f"видов уведомлений {len(catalog)}"
+    assert len(catalog) == 69, f"видов уведомлений {len(catalog)}"
     orders = {kind.code: kind.order for kind in catalog}
     assert (orders.get("messenger.message"), orders.get("messenger.mention"),
             orders.get("messenger.reminder")) == (80, 81, 82), orders

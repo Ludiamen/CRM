@@ -246,7 +246,7 @@ def test_catalog_has_40_kinds_and_two_messenger_rows():
     catalog = notify_kinds.catalog()
     employee = _employee("Проверяющий Каталог")
 
-    assert len(catalog) == 67, f"видов в каталоге: {len(catalog)}"
+    assert len(catalog) == 69, f"видов в каталоге: {len(catalog)}"
     assert len({kind.code for kind in catalog}) == 67, "коды видов в каталоге повторяются"
     modules = [kind.module for kind in catalog]
     for module, count in MODULE_COUNTS.items():

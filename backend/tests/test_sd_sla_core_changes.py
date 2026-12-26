@@ -162,11 +162,11 @@ def test_installed_apps_tail_keeps_calendar_last():
 
     installed = list(settings.INSTALLED_APPS)
     assert installed[-2] == "apps.collabs" and installed[-3] == "apps.documents"
-    assert installed[-3] == "apps.disk"
-    assert installed[-4] == "apps.calendar"
-    assert installed[-5] == "apps.automation"
-    assert installed[-6] == "apps.instructions"
-    assert installed[-8] == "apps.tasks" and installed[-7] == "apps.groups"
+    assert installed[-4] == "apps.disk"
+    assert installed[-5] == "apps.calendar"
+    assert installed[-6] == "apps.automation"
+    assert installed[-7] == "apps.instructions"
+    assert installed[-9] == "apps.tasks" and installed[-8] == "apps.groups"
 
 
 def test_servicedesk_0004_depends_on_core_0016():

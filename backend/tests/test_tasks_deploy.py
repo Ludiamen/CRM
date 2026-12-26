@@ -200,7 +200,7 @@ def test_tasks_is_in_installed_apps_tail_with_config_label_and_name():
 
     installed = list(django_settings.INSTALLED_APPS)
     assert installed[-11:] == ["apps.feed", "apps.messenger", "apps.tasks", "apps.groups", "apps.instructions", "apps.automation", "apps.calendar", "apps.disk", "apps.documents", "apps.collabs", "apps.feedback"], f"хвост INSTALLED_APPS: {installed[-11:]}"
-    assert installed.count("apps.tasks") == 1 and installed.index("apps.tasks") == len(installed) - 8
+    assert installed.count("apps.tasks") == 1 and installed.index("apps.tasks") == len(installed) - 9
     config = registry.get_app_config("tasks")
     assert type(config).__name__ == "TasksConfig"
     assert (config.label, config.verbose_name) == ("tasks", "Задачи")
