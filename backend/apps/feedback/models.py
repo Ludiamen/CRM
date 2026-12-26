@@ -29,7 +29,7 @@ class FeedbackItem(models.Model):
 
     class Meta:
         default_permissions = ()
-        ordering = ("-created_at", "-pk")
+        ordering = ("-created_at", "-id")
         constraints = [
             models.CheckConstraint(condition=Q(kind__in=["remark", "idea"]), name="feedback_item_kind_chk"),
             models.CheckConstraint(
@@ -38,9 +38,9 @@ class FeedbackItem(models.Model):
             ),
         ]
         indexes = [
-            models.Index(fields=["status", "release_label", "rank", "pk"], name="feedback_item_queue_idx"),
-            models.Index(fields=["author", "-created_at", "-pk"], name="feedback_item_author_idx"),
-            models.Index(fields=["-created_at", "-pk"], name="feedback_item_new_idx"),
+            models.Index(fields=["status", "release_label", "rank", "id"], name="feedback_item_queue_idx"),
+            models.Index(fields=["author", "-created_at", "-id"], name="feedback_item_author_idx"),
+            models.Index(fields=["-created_at", "-id"], name="feedback_item_new_idx"),
         ]
 
 
@@ -52,7 +52,7 @@ class FeedbackLink(models.Model):
 
     class Meta:
         default_permissions = ()
-        ordering = ("order", "pk")
+        ordering = ("order", "id")
 
 
 class FeedbackAttachment(models.Model):
@@ -65,7 +65,7 @@ class FeedbackAttachment(models.Model):
 
     class Meta:
         default_permissions = ()
-        ordering = ("pk",)
+        ordering = ("id",)
 
 
 class FeedbackSupport(models.Model):

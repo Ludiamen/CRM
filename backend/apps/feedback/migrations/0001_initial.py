@@ -22,13 +22,13 @@ class Migration(migrations.Migration):
                 ("updated_at", models.DateTimeField(default=django.utils.timezone.now)),
                 ("author", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="+", to="core.user")),
             ],
-            options={"ordering": ("-created_at", "-pk"), "default_permissions": ()},
+            options={"ordering": ("-created_at", "-id"), "default_permissions": ()},
         ),
         migrations.AddConstraint(model_name="feedbackitem", constraint=models.CheckConstraint(condition=models.Q(("kind__in", ["remark", "idea"])), name="feedback_item_kind_chk")),
         migrations.AddConstraint(model_name="feedbackitem", constraint=models.CheckConstraint(condition=models.Q(("status__in", ["new", "review", "accepted", "in_progress", "done", "rejected"])), name="feedback_item_status_chk")),
-        migrations.AddIndex(model_name="feedbackitem", index=models.Index(fields=["status", "release_label", "rank", "pk"], name="feedback_item_queue_idx")),
-        migrations.AddIndex(model_name="feedbackitem", index=models.Index(fields=["author", "-created_at", "-pk"], name="feedback_item_author_idx")),
-        migrations.AddIndex(model_name="feedbackitem", index=models.Index(fields=["-created_at", "-pk"], name="feedback_item_new_idx")),
+        migrations.AddIndex(model_name="feedbackitem", index=models.Index(fields=["status", "release_label", "rank", "id"], name="feedback_item_queue_idx")),
+        migrations.AddIndex(model_name="feedbackitem", index=models.Index(fields=["author", "-created_at", "-id"], name="feedback_item_author_idx")),
+        migrations.AddIndex(model_name="feedbackitem", index=models.Index(fields=["-created_at", "-id"], name="feedback_item_new_idx")),
         migrations.CreateModel(
             name="FeedbackLink",
             fields=[
@@ -38,7 +38,7 @@ class Migration(migrations.Migration):
                 ("order", models.PositiveIntegerField(default=0)),
                 ("item", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="links", to="feedback.feedbackitem")),
             ],
-            options={"ordering": ("order", "pk"), "default_permissions": ()},
+            options={"ordering": ("order", "id"), "default_permissions": ()},
         ),
         migrations.CreateModel(
             name="FeedbackAttachment",
@@ -51,7 +51,7 @@ class Migration(migrations.Migration):
                 ("item", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="attachments", to="feedback.feedbackitem")),
                 ("uploaded_by", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="+", to="core.user")),
             ],
-            options={"ordering": ("pk",), "default_permissions": ()},
+            options={"ordering": ("id",), "default_permissions": ()},
         ),
         migrations.CreateModel(
             name="FeedbackSupport",
