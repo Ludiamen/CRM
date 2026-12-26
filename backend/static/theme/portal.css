@@ -439,6 +439,8 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .date-day-workday { border-color: var(--bs-success); }
 .date-day-short { border-style: dashed; border-color: var(--bs-warning); }
 .date-day[aria-pressed="true"] { background: var(--bs-primary); color: #fff; }
+.datefield[data-datefield-range] .date-day[aria-pressed="true"] { background: var(--portal-primary-subtle); color: var(--portal-primary); border-color: var(--portal-primary); font-weight: 600; }
+.datefield[data-datefield-range] .date-day.date-day-range-start { background: var(--portal-primary); color: var(--portal-card); border-color: var(--portal-primary); }
 @media (max-width: 767.98px) {
   .datefield-picker { position: fixed; left: 0.5rem; right: auto; top: auto; bottom: 0.5rem; width: 18rem; max-width: calc(100vw - 1rem); min-width: 0; }
   .date-day { min-height: 2.75rem; }
@@ -764,7 +766,8 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .app-main .form-control-sm { font-size: 0.75rem; padding: 0.32rem 0.5rem; }
 .app-main .form-select-sm { font-size: 0.75rem; padding: 0.32rem 1.75rem 0.32rem 0.5rem; }
 .app-main [data-report-filters] .form-select { min-width: 9rem; }
-.app-main [data-report-filters] label { gap: 0.5rem; }
+.app-main [data-report-filters] .report-date-field { flex: 1 1 16rem; }
+.app-main [data-report-filters] .datefield .input-group { flex-wrap: nowrap; }
 .app-main .form-control:focus,
 .app-main .form-select:focus {
   border-color: var(--portal-primary);

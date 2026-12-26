@@ -59,7 +59,33 @@
     return wrapper.querySelector('[data-datefield-grid]');
   }
 
-  /* Выбранный день — по значению поля, только если он в показанном месяце. */
+  function rangeKind(wrapper) {
+    var source = wrapper.getAttribute('data-datefield-range');
+    if (!source) {
+      return null;
+    }
+    var form = wrapper.closest('form');
+    var field = form ? form.querySelector('[name="' + source + '"]') : null;
+    var kind = field ? field.value : '';
+    return kind === 'week' || kind === 'month' ? kind : null;
+  }
+
+  function rangeBounds(kind, chosen) {
+    if (kind === 'week') {
+      var weekday = (new Date(Date.UTC(chosen.year, chosen.month - 1, chosen.day)).getUTCDay() + 6) % 7;
+      var start = shiftDays(chosen, -weekday);
+      var end = shiftDays(chosen, 6 - weekday);
+      return start && end ? {start: iso(start.year, start.month, start.day),
+                             end: iso(end.year, end.month, end.day)} : null;
+    }
+    if (kind === 'month') {
+      return {start: iso(chosen.year, chosen.month, 1),
+              end: iso(chosen.year, chosen.month, daysIn(chosen.year, chosen.month))};
+    }
+    return null;
+  }
+
+  /* Выбранный день — по значению поля; для периода неделя/месяц — весь интервал от его начала. */
   function markSelected(wrapper) {
     var grid = shownGrid(wrapper);
     var parts = fieldParts(wrapper);
@@ -68,8 +94,13 @@
     }
     var chosen = parseText(parts.input.value);
     var chosenIso = chosen ? iso(chosen.year, chosen.month, chosen.day) : '';
+    var range = chosen ? rangeBounds(rangeKind(wrapper), chosen) : null;
     grid.querySelectorAll('button[data-date]').forEach(function (button) {
-      button.setAttribute('aria-pressed', button.getAttribute('data-date') === chosenIso ? 'true' : 'false');
+      var date = button.getAttribute('data-date');
+      var inRange = !!range && date >= range.start && date <= range.end;
+      button.setAttribute('aria-pressed', (range ? inRange : date === chosenIso) ? 'true' : 'false');
+      button.classList.toggle('date-day-range', inRange);
+      button.classList.toggle('date-day-range-start', inRange && date === chosenIso);
     });
   }
 
@@ -297,6 +328,21 @@
     } else if (wasHidden) {
       focusInitial(grid);
     }
+  });
+
+  /* Смена вида периода в форме отчёта обновляет подсветку открытой сетки без запроса. */
+  document.addEventListener('change', function (event) {
+    var field = event.target;
+    if (!field || !field.hasAttribute || !field.hasAttribute('name')) {
+      return;
+    }
+    var form = field.closest ? field.closest('form') : null;
+    if (!form) {
+      return;
+    }
+    form.querySelectorAll('[data-datefield-range]').forEach(function (wrapper) {
+      markSelected(wrapper);
+    });
   });
 
   /* Ввод с клавиатуры: маска ДД.ММ.ГГГГ; выбранный день в открытой сетке обновляется по значению поля. */

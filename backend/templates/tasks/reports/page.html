@@ -8,17 +8,29 @@
     <a class="btn btn-outline-secondary btn-sm" data-report-export
        href="/tasks/reports/export.csv?{{ request.GET.urlencode }}">Скачать CSV</a>
   </header>
-  <form method="get" action="/tasks/reports/" class="d-flex flex-wrap gap-2 mb-3" data-report-filters>
-    <label class="d-flex gap-2 align-items-center">Период
+  <form method="get" action="/tasks/reports/" class="portal-filter" data-report-filters>
+    <label class="portal-filter-field"><span>Период</span>
       <select name="period" class="form-select" data-report-period-kind>
         {% for key, title in periods %}<option value="{{ key }}"{% if period.kind == key %} selected{% endif %}>{{ title }}</option>{% endfor %}
       </select>
     </label>
-    <label class="d-flex gap-2 align-items-center">Дата
-      <span class="datefield" data-datefield><input type="text" name="date" value="{{ date_value }}"
-        data-datefield-input inputmode="numeric" maxlength="10" placeholder="ДД.ММ.ГГГГ"></span>
-    </label>
-    <button type="submit" class="btn btn-outline-primary">Показать</button>
+    <div class="portal-filter-field report-date-field">
+      <label class="form-label mb-0" for="id_report_date">Дата</label>
+      <div class="datefield" data-datefield data-datefield-range="period">
+        <div class="input-group">
+          <input class="form-control" id="id_report_date" type="text" name="date" value="{{ date_value }}"
+                 data-datefield-input inputmode="numeric" maxlength="10" placeholder="ДД.ММ.ГГГГ">
+          <button type="button" class="btn btn-outline-secondary" data-datefield-open
+                  aria-expanded="false" aria-controls="id_report_date-picker"
+                  hx-get="/ui/date-picker/?month={{ picker_month }}" hx-target="#id_report_date-picker"
+                  hx-swap="innerHTML">Выбрать дату</button>
+        </div>
+        <div id="id_report_date-picker" class="datefield-picker" data-datefield-picker hidden></div>
+      </div>
+    </div>
+    <div class="portal-filter-actions">
+      <button type="submit" class="btn btn-primary">Показать</button>
+    </div>
   </form>
   <p data-report-period="{{ period.kind }}">Период: {{ period.date_from|date:"d.m.Y" }} —
     {{ period.date_to|date:"d.m.Y" }} (Москва)</p>

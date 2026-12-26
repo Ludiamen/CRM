@@ -4,7 +4,7 @@ from django.views.decorators.http import require_GET
 
 from apps.core.services import permissions
 from apps.core.views.common import render_page
-from apps.core.widgets import moscow_today
+from apps.core.widgets import moscow_today, parse_date
 from apps.tasks.services import reports
 
 
@@ -30,8 +30,10 @@ def report_page(request):
     for row in data["rows"]:
         row["avg_text"] = _minutes(row["avg_minutes"])
     date_value = (request.GET.get("date") or "").strip() or moscow_today().strftime("%d.%m.%Y")
+    chosen = parse_date(date_value) or moscow_today()
     return render_page(request, "tasks/reports/page.html", {
         **data, "params": request.GET, "date_value": date_value,
+        "picker_month": chosen.strftime("%Y-%m"),
         "periods": (("day", "День"), ("week", "Неделя"), ("month", "Месяц")),
     })
 
