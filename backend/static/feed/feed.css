@@ -91,7 +91,7 @@
   content: "▸";
   flex: 0 0 auto;
   color: var(--portal-muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -275,13 +275,13 @@
   background: var(--portal-primary-subtle);
   color: var(--portal-primary);
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1;
   user-select: none;
 }
 
 .feed-avatar-fallback::after { content: attr(data-initials); }
-.feed-avatar-fallback--sm { width: 2rem; height: 2rem; font-size: 0.8rem; }
+.feed-avatar-fallback--sm { width: 2rem; height: 2rem; font-size: 0.8125rem; }
 
 .feed-post-meta {
   flex: 1 1 14rem;
@@ -353,7 +353,7 @@
 
 .feed-text {
   overflow-wrap: anywhere;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.58;
   color: var(--portal-text);
   margin: 0 0 0.65rem;
@@ -516,7 +516,7 @@
   line-height: 1.2;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.feed-likes [data-feed-like]::before { content: "♡"; font-size: 0.95rem; line-height: 1; }
+.feed-likes [data-feed-like]::before { content: "♡"; font-size: 0.875rem; line-height: 1; }
 .feed-likes [data-feed-like]:hover { border-color: var(--portal-primary); color: var(--portal-primary); background: var(--portal-primary-subtle); }
 .feed-likes [data-feed-like][aria-pressed="true"] { background: var(--portal-primary-subtle); border-color: var(--portal-primary); color: var(--portal-primary); font-weight: 600; }
 .feed-likes [data-feed-like][aria-pressed="true"]::before { content: "♥"; }
@@ -599,7 +599,7 @@
 .feed-comment-head [data-comment-menu] button:hover { color: var(--portal-primary); background: var(--portal-primary-subtle); }
 .feed-comment-head [data-comment-menu] form { display: inline; }
 
-.feed-comment-body { font-size: 0.9rem; line-height: 1.5; }
+.feed-comment-body { font-size: 0.875rem; line-height: 1.5; }
 .feed-comment .feed-likes { margin-top: 0.35rem; }
 .feed-comment .feed-likes [data-feed-like] { padding: 0.18rem 0.55rem; font-size: 0.75rem; }
 .feed-comment .feed-likes [data-feed-likers] { font-size: 0.75rem; }
@@ -767,7 +767,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   width: 100%;
   min-height: 6.5rem;
   resize: vertical;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -829,7 +829,7 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
   color: inherit;
   padding: 0 0.1rem;
   line-height: 1;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
 }
 
 [id="feed-form"] [data-to-pill][data-mentioned] {
@@ -983,13 +983,13 @@ form[data-feed-comment-form] > button[type="submit"]:hover { background: var(--p
 
 @media (max-width: 767.98px) {
   .feed-page { padding-bottom: 1rem; }
-  .feed-page .page-title { font-size: 1.35rem; }
+  .feed-page .page-title { font-size: 1.25rem; }
   .feed-block > summary { padding: 0.75rem 0.85rem; }
   .feed-block-body { padding: 0.75rem 0.85rem 0.85rem; }
   .feed-post { padding: 0.85rem !important; }
   .feed-post-head { gap: 0.55rem; }
   .feed-post-avatar, .feed-post-avatar .feed-author-photo, .feed-post-avatar .feed-avatar-fallback { width: 2.4rem; height: 2.4rem; }
-  .feed-text { font-size: 0.9rem; }
+  .feed-text { font-size: 0.875rem; }
   .feed-comments { padding: 0.55rem; }
   .feed-comment { padding: 0.5rem; }
   [id="feed-form"] { padding: 0.85rem; }
