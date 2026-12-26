@@ -11,5 +11,6 @@ def audit_labels() -> dict:
             "feedback.item_reordered": "Порядок обращения изменён",
         },
         "object_types": {"feedback.item": "обращение"},
-        "fields": {"release_label": "метка релиза", "rank": "порядок", "status": "статус", "kind": "вид"},
+        "fields": {"release_label": "метка релиза", "rank": "порядок", "status": "статус", "kind": "вид",
+                   "direction": "направление"},
     }

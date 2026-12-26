@@ -118,7 +118,7 @@ def _own(point: str) -> list:
     """Функции точки, определённые в модулях `apps.feed.*`."""
     from apps.core import extensions
 
-    return [f for f in extensions.registered(point) if getattr(f, "__module__", "").startswith("apps.feed")]
+    return [f for f in extensions.registered(point) if getattr(f, "__module__", "").startswith("apps.feed.")]
 
 
 @contextlib.contextmanager
@@ -366,7 +366,7 @@ def test_feed_subscribes_to_task_source_and_publishes_only_object_viewed():
     публикации есть (карточка записи)."""
     from apps.core import events
 
-    own = {name: [h for h in handlers if getattr(h, "__module__", "").startswith("apps.feed")]
+    own = {name: [h for h in handlers if getattr(h, "__module__", "").startswith("apps.feed.")]
            for name, handlers in events._registry.items()}
     assert {name: [h.__name__ for h in found] for name, found in own.items() if found} == \
         {"tasks.task_source_created": ["mark"]}, "подписки feed на шину изменились"

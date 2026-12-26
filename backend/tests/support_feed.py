@@ -364,7 +364,7 @@ def without_feed():
 
     saved = {point: list(funcs) for point, funcs in extensions._registry.items()}
     for funcs in extensions._registry.values():
-        funcs[:] = [f for f in funcs if not getattr(f, "__module__", "").startswith("apps.feed")]
+        funcs[:] = [f for f in funcs if not getattr(f, "__module__", "").startswith("apps.feed.")]
     try:
         yield
     finally:

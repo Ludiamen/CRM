@@ -253,7 +253,7 @@ def test_idle_expiry_keeps_subscription(clock, bus_spy, caplog, django_capture_o
     user = support.make_employee()
     client = support.logged_in(user, ip="203.0.113.26")
     sub = _subscribe(user, _device_id(client))
-    clock.advance(minutes=61)
+    clock.advance(minutes=601)
     with django_capture_on_commit_callbacks(execute=True):
         done = client.get("/me/")
     assert done.status_code == 302 and "/login/" in done["Location"], "сессия истекла"

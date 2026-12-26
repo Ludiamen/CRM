@@ -115,7 +115,7 @@ def test_provider_key_feed_title_order_60_after_lists():
     в сборщике поиска группа идёт после «Списков» (50)."""
     from apps.core import extensions
 
-    registered = [func for func in extensions.registered("search_providers") if func.__module__.startswith("apps.feed")]
+    registered = [func for func in extensions.registered("search_providers") if func.__module__.startswith("apps.feed.")]
     assert len(registered) == 1
     provider = _provider()
     assert (provider.key, provider.title, provider.order) == fd.FEED_SEARCH == ("feed", "Лента", 60)

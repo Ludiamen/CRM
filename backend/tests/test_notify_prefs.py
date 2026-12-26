@@ -15,6 +15,9 @@ import pytest
 from tests import support, support_notify, support_org, support_servicedesk
 from tests.support import HX, model
 from tests.support_feed import FEED_BOXED, FEED_CODES, FEED_LIKE, FEED_MODULE, FEED_TITLES
+FEEDBACK_CODES = ["feedback.status", "feedback.new"]
+FEEDBACK_TITLES = {"feedback.status": "Статус обращения изменён", "feedback.new": "Новое обращение"}
+FEEDBACK_MODULE = "Обратная связь"
 from tests.support_messenger import MESSENGER_CODES, MESSENGER_MODULE, MESSENGER_TITLES
 
 pytestmark = pytest.mark.django_db
@@ -39,7 +42,7 @@ REPORT_KINDS = ["org.report_submitted", "org.report_confirmed", "org.report_due"
 TITLES = {NEW_IN_QUEUE: "Новая заявка в моей очереди", ASSIGNED: "Мне назначили заявку",
           REPLIED: "Заявитель ответил", FAILED: "Ответ заявителю не ушёл",
           RUBRIC_KIND: "Статья в рубрике по подписке", LISTS_KIND: "Срок в записи списка", **FEED_TITLES,
-          **MESSENGER_TITLES,
+          **FEEDBACK_TITLES, **MESSENGER_TITLES,
           "servicedesk.sla_due_soon": "Срок заявки приближается",
           "servicedesk.sla_overdue": "Заявка просрочена", "servicedesk.sla_digest": "Сводка по срокам заявок", AUTOMATION_KIND: "Сообщение правила",
           CAL_KINDS[0]: "Приглашение на встречу", CAL_KINDS[1]: "Встреча изменена", CAL_KINDS[2]: "Встреча отменена",
@@ -225,12 +228,13 @@ def test_table_rows_show_kind_title_and_module():
     doc = _get(client)
     table = one(doc, "table", {"data-notify-table": True})
     rows = find(doc, "tr", {"data-notify-kind": True}, within=table)
-    assert [r.attrs["data-notify-kind"] for r in rows] == list(SD_KINDS) + [RUBRIC_KIND, LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + list(SLA_KINDS) + [AUTOMATION_KIND] + CAL_KINDS + ORG_KINDS + REPORT_KINDS, (
+    assert [r.attrs["data-notify-kind"] for r in rows] == list(SD_KINDS) + [RUBRIC_KIND, LISTS_KIND] + FEED_CODES + FEEDBACK_CODES + list(MESSENGER_CODES) + list(SLA_KINDS) + [AUTOMATION_KIND] + CAL_KINDS + ORG_KINDS + REPORT_KINDS, (
         "строки видов или их порядок")
     for row in rows:
         code = row.attrs["data-notify-kind"]
         assert one(doc, None, {"data-field": "title"}, within=row).text == TITLES[code]
         modules = {RUBRIC_KIND: "База знаний", LISTS_KIND: "Списки", **{c: FEED_MODULE for c in FEED_CODES},
+                   **{c: FEEDBACK_MODULE for c in FEEDBACK_CODES},
                    **{c: MESSENGER_MODULE for c in MESSENGER_CODES}, AUTOMATION_KIND: "Автоматизация",
                    **{c: "Календарь" for c in CAL_KINDS}, **{c: "Отсутствия" for c in ORG_KINDS}, **{c: "Рабочие отчёты" for c in REPORT_KINDS}}
         expected_module = modules.get(code, "Сервис-деск")  # CONTRACT-006, 7.3; CONTRACT-007, 7.1; CONTRACT-008, 7.4
@@ -260,7 +264,7 @@ def test_table_has_five_channel_columns_in_order():
     doc = _get(support.logged_in(plain))
     table = one(doc, "table", {"data-notify-table": True})
     assert [h.attrs["data-channel"] for h in find(doc, "th", {"data-channel": True}, within=table)] == list(CHANNELS)
-    assert [r.attrs["data-notify-kind"] for r in find(doc, "tr", {"data-notify-kind": True})] == [RUBRIC_KIND, LISTS_KIND] + FEED_CODES + list(MESSENGER_CODES) + [AUTOMATION_KIND] + CAL_KINDS + ORG_KINDS + REPORT_KINDS, (
+    assert [r.attrs["data-notify-kind"] for r in find(doc, "tr", {"data-notify-kind": True})] == [RUBRIC_KIND, LISTS_KIND] + FEED_CODES + FEEDBACK_CODES + list(MESSENGER_CODES) + [AUTOMATION_KIND] + CAL_KINDS + ORG_KINDS + REPORT_KINDS, (
         "у сотрудника без прав и очередей в таблице ровно двенадцать строк — виды «по подписке», «Срок в записи списка», "
         "восемь видов ленты и два вида мессенджера (доступны всем)")
     one(doc, "tbody", {"data-fixed-rows": True})
@@ -526,6 +530,7 @@ def test_save_with_changed_cell_writes_matrix():
                           # виды ленты (CONTRACT-007): умолчание ("portal", "email") без `portal`; снимок пишет и
                           # «Нравится» (внешних каналов нет) — пустой список (решение 43 (б))
                           **{code: ["email"] for code in FEED_BOXED}, FEED_LIKE: [],
+                          **{code: [] for code in FEEDBACK_CODES},
                           # виды сроков SLA (срез 011): умолчание — все пять, в снимке без `portal`
                           **{code: EXTERNAL for code in SLA_KINDS},
                           # виды мессенджера (CONTRACT-008, 7.1): умолчание ("portal", "email") без `portal`

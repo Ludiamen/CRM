@@ -228,7 +228,7 @@ def test_feed_cron_entries_are_under_is_installed_guard():
     assert all(_guarded_by_feed(node, parents) for node in imports), "импорт apps.feed.tasks вне проверки"
     names = {alias.name for node in imports for alias in node.names}
     assert names == {"remind_events", "retention_night"}, f"импортируются {sorted(names)}"
-    top_level = [node for node in tree.body if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("apps.feed")]
+    top_level = [node for node in tree.body if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("apps.feed.")]
     assert not top_level, "импорт apps.feed на верхнем уровне cron.py"
 
 

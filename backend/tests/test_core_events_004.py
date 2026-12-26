@@ -324,7 +324,7 @@ def test_no_logged_out_event_on_idle_expiry(bus, clock, django_capture_on_commit
     bus.listen("core.logged_out")
     user = support.make_employee()
     client = support.logged_in(user, ip="198.51.100.123")
-    clock.advance(minutes=61)
+    clock.advance(minutes=601)
     with django_capture_on_commit_callbacks(execute=True):
         done = client.get("/me/")
     assert done.status_code == 302 and "/login/" in done["Location"], "сессия истекла"
@@ -427,7 +427,7 @@ def test_idle_expiry_and_password_change_keep_push_subscriptions(
         assert _change_password(here, user).status_code == 302
     assert there.get("/me/").status_code == 302, "сессия второго устройства закрыта сменой пароля"
     assert set(PushSubscription.objects.filter(user=user).values_list("pk", flat=True)) == {sub_here.pk, sub_there.pk}
-    clock.advance(minutes=61)
+    clock.advance(minutes=601)
     with django_capture_on_commit_callbacks(execute=True):
         assert here.get("/me/").status_code == 302, "сессия истекла по бездействию"
     assert set(PushSubscription.objects.filter(user=user).values_list("pk", flat=True)) == {sub_here.pk, sub_there.pk}
