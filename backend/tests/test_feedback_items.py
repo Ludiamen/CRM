@@ -149,3 +149,23 @@ def test_validation_limits_title_and_text_length():
     client = support.logged_in(_employee())
     assert _create(client, title="x" * 201).status_code == 200
     assert model("feedback.FeedbackItem").objects.count() == 0
+    assert _create(client, text="т" * 5001).status_code == 200
+    assert model("feedback.FeedbackItem").objects.count() == 0
+    assert _create(client, text="т" * 5000).status_code == 302
+    assert model("feedback.FeedbackItem").objects.count() == 1
+
+
+def test_edit_button_on_card_visible_only_to_author_while_new():
+    author, other = _employee(), _employee()
+    client = support.logged_in(author)
+    _create(client)
+    item = model("feedback.FeedbackItem").objects.get()
+    own_card = client.get(f"/feedback/{item.pk}/").content.decode()
+    assert f'href="/feedback/{item.pk}/edit/"' in own_card and "data-feedback-edit" in own_card
+    assert f'href="/feedback/{item.pk}/edit/"' in client.get("/feedback/").content.decode()
+    stranger_card = support.logged_in(other).get(f"/feedback/{item.pk}/").content.decode()
+    assert f'href="/feedback/{item.pk}/edit/"' not in stranger_card
+    item.status = "review"
+    item.save(update_fields=["status"])
+    own_card = client.get(f"/feedback/{item.pk}/").content.decode()
+    assert f'href="/feedback/{item.pk}/edit/"' not in own_card

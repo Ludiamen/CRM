@@ -1,5 +1,5 @@
 """Поддержка обращений одним голосом (SPEC-045 FR-1305)."""
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.feedback.models import FeedbackSupport
@@ -14,5 +14,9 @@ def toggle(user, item) -> bool:
         if row is not None:
             row.delete()
             return False
-        FeedbackSupport.objects.create(item=item, user=user, created_at=timezone.now())
+        try:
+            with transaction.atomic():
+                FeedbackSupport.objects.create(item=item, user=user, created_at=timezone.now())
+        except IntegrityError:
+            return True
         return True

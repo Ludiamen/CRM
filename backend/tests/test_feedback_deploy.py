@@ -22,7 +22,8 @@ def test_feedback_app_urls_static_templates_and_icon_are_wired():
         assert (BACKEND / rel).is_file(), rel
     assets = (BACKEND / "templates" / "_assets.html").read_text(encoding="utf-8")
     assert 'ns == "feedback"' in assets and "feedback/feedback.css" in assets
-    assert '/' in (BACKEND / "static" / "feedback" / "feedback.css").read_text(encoding="utf-8")
+    css = (BACKEND / "static" / "feedback" / "feedback.css").read_text(encoding="utf-8")
+    assert ".feedback-grid" in css and "var(--" in css
 
 
 def test_notification_kinds_and_audit_labels_are_registered():

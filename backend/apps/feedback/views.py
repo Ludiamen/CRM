@@ -90,7 +90,8 @@ def card(request, item_id):
         pk=item_id)
     _decorate([item], request.user)
     return render_page(request, "feedback/item.html", {
-        "item": item, "can_manage": has_permission(request.user, "feedback.manage"),
+        "item": item, "can_edit": item.can_edit,
+        "can_manage": has_permission(request.user, "feedback.manage"),
         "kind_label": item.get_kind_display(), "status_label": item.get_status_display(),
     })
 

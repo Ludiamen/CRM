@@ -41,6 +41,11 @@ def test_invalid_status_and_release_over_limit_rejected_with_flash():
     author = support.make_employee()
     item = _create(support.logged_in(author))
     client = support.logged_in(manager)
+    same = client.post(f"/feedback/{item.pk}/moderate/", {"status": "new", "release_label": "2028.1"})
+    assert same.status_code == 302
+    assert model("core.AuditEvent").objects.filter(action="feedback.item_moderated").exists()
+    item.refresh_from_db()
+    assert item.release_label == "2028.1"
     bad_status = client.post(f"/feedback/{item.pk}/moderate/", {"status": "unknown", "release_label": ""})
     assert bad_status.status_code == 302
     item.refresh_from_db()
