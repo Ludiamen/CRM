@@ -107,7 +107,7 @@ id: TASKS-041
   (все FR/NFR).
 - [x] T-41019 [review] Независимое ревью приёмки —
   `docs/reviews/ACCEPT-041.md` — (все).
-- [ ] T-41020 [code] После приёмки — REF-CAP: CAP-55/56/108 → MVP, ворота и
+- [x] T-41020 [code] После приёмки — REF-CAP: CAP-55/56/108 → MVP, ворота и
   счётчики; отдельная подпись владельца — `docs/reference/capabilities.md` —
   (REF-CAP).
 
