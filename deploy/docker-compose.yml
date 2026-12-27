@@ -474,6 +474,13 @@ services:
     env_file: .env
     environment:
       VALKEY_URL: redis://valkey:6379/15
+      # Тестовая почта всегда идёт в Mailpit контура test, а не в боевой SMTP установки.
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURITY: none
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      E2E_MAILPIT_URL: http://mailpit:8025
       TELEGRAM_API_BASE: http://fakebots:8099
       MAX_API_BASE: http://fakebots:8099/max
       CLAMAV_HOST: "${CLAMAV_HOST:-clamav}"

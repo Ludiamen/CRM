@@ -186,8 +186,11 @@ def post_password(client, user_or_email, password: str | None = None, **extra):
 def login(client, user, **extra):
     """Полный вход: пароль, затем код TOTP. Возвращает ответ второго шага."""
     first = post_password(client, user, **extra)
-    assert first.status_code == 302 and first["Location"].endswith("/login/code/"), (
-        f"шаг пароля: ожидали переход на /login/code/, получили {first.status_code} {first.get('Location')}")
+    if first.status_code != 302 or not first["Location"].endswith("/login/code/"):
+        detail = first.content.decode("utf-8", "replace")[:200].replace("\n", " ")
+        raise AssertionError(
+            f"шаг пароля: ожидали переход на /login/code/, получили {first.status_code} "
+            f"{first.get('Location')}; ответ: {detail!r}")
     second = client.post("/login/code/", {"code": current_code(user)}, **extra)
     assert second.status_code == 302, f"шаг кода: {second.status_code}"
     return second

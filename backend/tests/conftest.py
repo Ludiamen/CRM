@@ -51,6 +51,7 @@ def valkey_clean(request):
         pytest.exit("тесты не чистят базу 0 Valkey: в VALKEY_URL укажите другую (…/15)", returncode=3)
     client.flushdb()
     yield client
+    client.flushdb()
     client.close()
 
 
