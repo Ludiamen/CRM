@@ -27,7 +27,7 @@ def _cat(key):
 
 
 def _options(html):
-    select = re.search(r'<select name="category".*?</select>', html, re.S)
+    select = re.search(r'<select[^>]*name="category".*?</select>', html, re.S)
     assert select, "нет выбора категории"
     return re.findall(r'<option value="([^"]*)"[^>]*>([^<]*)</option>', select.group(0))
 
@@ -126,7 +126,7 @@ def test_unknown_key_on_create_refused_and_field_error():
 
 def test_filter_counts_include_other_filters_exclude_category_and_sum_matches_all():
     viewer = support_tasks.staff_user()
-    peer = support.make_employee()
+    peer = support_tasks.staff_user(full_name="Ограниченный сотрудник")
     today = timezone.localdate()
     cat = _cat("systems")
     infra = _cat("infra")
@@ -174,7 +174,7 @@ def test_filter_counts_before_pagination_and_list_shows_category():
                                 category=cat if index % 2 else None)
     html = client.get("/tasks/?preset=mine").content.decode()
     counts = _option_counts(html)
-    assert counts[""] == 25 and counts["workplace"] == 13 and counts["none"] == 12
+    assert counts[""] == 25 and counts["workplace"] == 12 and counts["none"] == 13
     assert "Страница 1 из 2" in html
     assert 'data-task-category="workplace"' in html and "Рабочие места и техника" in html
     assert 'data-task-category=""' in html

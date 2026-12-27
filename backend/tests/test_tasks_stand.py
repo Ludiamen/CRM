@@ -204,7 +204,8 @@ def test_stand_reset_on_empty_tables_creates_settings_and_is_repeatable(protecte
 
     with _commit_callbacks(django_capture_on_commit_callbacks):
         stand_reset()
-    assert _counts() == {name: 0 for name in TABLES if name != "TaskSettings"} | {"TaskSettings": 1}
+    assert _counts() == {name: 0 for name in TABLES if name not in ("TaskSettings", "TaskCategory")} | {
+        "TaskSettings": 1, "TaskCategory": 8}
     assert _on("tasks.TaskSettings").get(pk=1).retention_years == 3
     assert list(protected_root.iterdir()) == [], "сброс создал или тронул файлы тома protected"
 
