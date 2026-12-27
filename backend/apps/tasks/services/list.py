@@ -6,14 +6,14 @@
 """
 import datetime
 
-from django.db.models import BooleanField, Case, F, IntegerField, OuterRef, Q, Subquery, Sum, Value, When
+from django.db.models import BooleanField, Case, Count, F, IntegerField, OuterRef, Q, Subquery, Sum, Value, When
 from django.db.models.functions import Coalesce
 
 from apps.core.models import UserKind
 from apps.core.widgets import moscow_today
 from apps.org.services import structure
 from apps.tasks.models import Task, TimeEntry
-from apps.tasks.services import access
+from apps.tasks.services import access, categories
 
 PRESETS = ("mine", "authored", "subordinate", "work", "overdue", "groups")
 DEADLINE_FILTERS = ("today", "week", "overdue", "none")
@@ -75,22 +75,9 @@ def _with_time(query):
     return query.annotate(time_overrun=overrun)
 
 
-def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -> dict:
-    """Страница списка: `rows`, `total`, `pages`, `page`, `per_page`."""
-    filters = dict(filters or {})
+def _filtered(viewer, preset: str, filters: dict, *, ignore_category: bool = False):
     if preset not in PRESETS:
         preset = "mine"
-    try:
-        per_page = int(per_page)
-    except (TypeError, ValueError):
-        per_page = 20
-    if per_page not in PER_PAGE:
-        per_page = 20
-    try:
-        page = max(1, int(page))
-    except (TypeError, ValueError):
-        page = 1
-
     query = _base(viewer)
     if preset == "mine":
         query = query.filter(assignee=viewer)
@@ -124,15 +111,47 @@ def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -
             query = query.filter(group_id=int(group_id))
         except (TypeError, ValueError):
             pass
-    category = filters.get("category")
-    if category == "none":
-        query = query.filter(category__isnull=True)
-    elif category not in (None, ""):
-        try:
-            query = query.filter(category_id=int(category))
-        except (TypeError, ValueError):
-            pass
+    if not ignore_category:
+        category = filters.get("category")
+        if category == "none":
+            query = query.filter(category__isnull=True)
+        elif category not in (None, ""):
+            found = categories.resolve(category)
+            if found is not None:
+                query = query.filter(category=found)
+    return query
 
+
+def category_counts(viewer, *, preset="mine", filters=None) -> dict:
+    """Счётчики по категориям (и «Без категории» / «Все») с учётом прав и остальных фильтров."""
+    filters = dict(filters or {})
+    query = _filtered(viewer, preset, filters, ignore_category=True)
+    by_id = {row["category_id"]: row["total"]
+             for row in query.values("category_id").annotate(total=Count("id", distinct=True))}
+    all_count = query.count()
+    result = {"all": all_count, "none": by_id.get(None, 0)}
+    for category in categories.ordered_categories():
+        result[category.key or str(category.pk)] = by_id.get(category.pk, 0)
+    return result
+
+
+def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -> dict:
+    """Страница списка: `rows`, `total`, `pages`, `page`, `per_page`, `category_counts`."""
+    filters = dict(filters or {})
+    if preset not in PRESETS:
+        preset = "mine"
+    try:
+        per_page = int(per_page)
+    except (TypeError, ValueError):
+        per_page = 20
+    if per_page not in PER_PAGE:
+        per_page = 20
+    try:
+        page = max(1, int(page))
+    except (TypeError, ValueError):
+        page = 1
+
+    query = _filtered(viewer, preset, filters)
     if sort == "updated":
         query = query.order_by("-updated_at", "-pk")
     else:  # по умолчанию и sort=deadline
@@ -142,6 +161,7 @@ def rows(viewer, *, preset="mine", filters=None, sort="", page=1, per_page=20) -
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
     offset = (page - 1) * per_page
-    query = _with_time(query).select_related("assignee")
+    query = _with_time(query).select_related("assignee", "category")
     return {"rows": list(query[offset:offset + per_page]), "total": total, "pages": pages, "page": page,
-            "per_page": per_page}
+            "per_page": per_page,
+            "category_counts": category_counts(viewer, preset=preset, filters=filters)}

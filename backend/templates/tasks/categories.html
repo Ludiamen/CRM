@@ -28,6 +28,9 @@
     {% for category in categories %}
     <li class="list-group-item tasks-category-row" data-category-id="{{ category.pk }}">
       <span class="tasks-category-title" data-category-title>{{ category.title }}</span>
+      {% if category.key %}
+      <span class="badge text-bg-light" data-category-key="{{ category.key }}">системная</span>
+      {% else %}
       <form method="post" action="/settings/tasks/categories/{{ category.pk }}/" class="tasks-category-rename">{% csrf_token %}
         <label class="visually-hidden" for="category-title-{{ category.pk }}">Название категории {{ category.title }}</label>
         <input class="form-control form-control-sm" id="category-title-{{ category.pk }}" name="title" maxlength="100" value="{{ category.title }}">
@@ -38,6 +41,7 @@
       <form method="post" action="/settings/tasks/categories/{{ category.pk }}/delete/" class="tasks-category-delete">{% csrf_token %}
         <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
       </form>
+      {% endif %}
     </li>
     {% empty %}<li class="list-group-item" data-empty-state="categories">Категорий пока нет</li>{% endfor %}
   </ul>

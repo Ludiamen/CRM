@@ -150,8 +150,19 @@ class TaskMember(models.Model):
 
 
 class TaskCategory(models.Model):
-    """Категория задач — справочник администратора."""
+    """Категория задач: стабильный ключ фиксированного справочника (SPEC-046/категории)."""
 
+    class Key(models.TextChoices):
+        SYSTEMS = "systems", "1С и другие ИС"
+        WORKPLACE = "workplace", "Рабочие места и техника"
+        INFRA = "infra", "Серверы и сети"
+        TELECOM = "telecom", "Связь и ГЛОНАСС"
+        SECURITY = "security", "Доступы и ИБ"
+        FINANCE = "finance", "Закупки и бюджет"
+        REPORTING = "reporting", "Отчётность и аналитика"
+        MANAGEMENT = "management", "Управление отделом"
+
+    key = models.CharField("ключ", max_length=32, choices=Key.choices, unique=True, null=True, blank=True)
     title = models.CharField("название", max_length=100, unique=True)
     position = models.PositiveIntegerField("порядок", default=0)
 

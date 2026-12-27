@@ -42,8 +42,9 @@ class Command(BaseCommand):
         today = timezone.localdate()
 
         with transaction.atomic():
-            categories = [TaskCategory.objects.get_or_create(title=title, defaults={"position": index})[0]
-                          for index, title in enumerate(CATEGORIES)]
+            fixed = list(TaskCategory.objects.filter(key__in=("systems", "workplace")).order_by("position", "pk"))
+            categories = fixed or [TaskCategory.objects.get_or_create(title=title, defaults={"position": index})[0]
+                                   for index, title in enumerate(CATEGORIES)]
             for index, (title, description) in enumerate(TASKS):
                 Task.objects.get_or_create(
                     title=title,

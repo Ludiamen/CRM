@@ -12,7 +12,7 @@ from apps.core.services import permissions
 from apps.core.views.common import render_page
 from apps.core.widgets import parse_date
 from apps.tasks.models import TaskCategory, TaskTemplateSchedule
-from apps.tasks.services import access, templates, template_recurrence, template_runs
+from apps.tasks.services import access, categories as categories_service, templates, template_recurrence, template_runs
 from apps.tasks.services.errors import TasksError
 from apps.tasks.views import actions
 
@@ -45,7 +45,7 @@ def _context(request, template, error=None, posted=None):
         "error": error,
         "posted": posted if posted is not None else {},
         "people": User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state="dismissed").order_by("full_name", "pk"),
-        "categories": TaskCategory.objects.order_by("position", "pk"),
+        "categories": categories_service.ordered_categories(),
         "groups": group_access.visible_groups(request.user).filter(
             members__user=request.user, archived_at__isnull=True).order_by("title", "pk"),
         "selected_group": (posted.get("group", "") if posted is not None
@@ -113,15 +113,15 @@ def template_edit(request, template_id):
     if request.method == "GET":
         return render_page(request, "tasks/templates/edit.html", _context(request, template))
     data = request.POST
-    fields = {
-        "title": data.get("title", ""),
-        "description": data.get("description", ""),
-        "assignee": actions._user(data.get("assignee"), template.assignee),
-        "category": actions._category(data.get("category")),
-        "members": actions._people(request),
-        "group": data.get("group") or None,
-    }
     try:
+        fields = {
+            "title": data.get("title", ""),
+            "description": data.get("description", ""),
+            "assignee": actions._user(data.get("assignee"), template.assignee),
+            "category": actions._category(data.get("category")),
+            "members": actions._people(request),
+            "group": data.get("group") or None,
+        }
         template = templates.save_template(request.user, template_id=template.pk, **fields)
     except TasksError as exc:
         return render_page(request, "tasks/templates/edit.html",

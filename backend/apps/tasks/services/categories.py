@@ -4,17 +4,49 @@
 Новая задача без выбора — «Без категории».
 """
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 
 from apps.tasks.models import TaskCategory
 from apps.tasks.services.errors import TasksError
 
 TITLE_MAX = 100
+FIXED_KEYS = tuple(TaskCategory.Key.values)
+
+
+def fixed_categories() -> list[TaskCategory]:
+    """Фиксированные категории в установленном порядке ключей."""
+    rows = {category.key: category for category in TaskCategory.objects.filter(key__in=FIXED_KEYS)}
+    return [rows[key] for key in FIXED_KEYS if key in rows]
+
+
+def ordered_categories() -> list[TaskCategory]:
+    """Фиксированные категории первыми в своём порядке, затем пользовательские по порядку."""
+    custom = list(TaskCategory.objects.filter(Q(key__isnull=True) | Q(key="")).order_by("position", "pk"))
+    return fixed_categories() + custom
 
 
 def all() -> list[TaskCategory]:
-    """Категории по порядку."""
-    return list(TaskCategory.objects.order_by("position", "pk"))
+    """Все категории: фиксированные в установленном порядке, затем пользовательские."""
+    return ordered_categories()
+
+
+def resolve(value) -> TaskCategory | None:
+    """Найти категорию по стабильному ключу (или унаследованному числовому id)."""
+    text = str(value or "").strip()
+    if text in ("", "none"):
+        return None
+    category = TaskCategory.objects.filter(key=text).first()
+    if category is not None:
+        return category
+    if text.isdigit():
+        return TaskCategory.objects.filter(pk=int(text)).first()
+    return None
+
+
+def value_of(category: TaskCategory | None) -> str:
+    if category is None:
+        return ""
+    return category.key or str(category.pk)
 
 
 def _clean_title(value) -> str:
@@ -36,7 +68,9 @@ def add(actor, title) -> TaskCategory:
 
 @transaction.atomic
 def rename(actor, category, title, position=None) -> TaskCategory:
-    """Переименовать категорию и при желании задать её порядок."""
+    """Переименовать пользовательскую категорию; системная категория защищена."""
+    if category.key:
+        raise TasksError("category_fixed", "title")
     title = _clean_title(title)
     if TaskCategory.objects.filter(title=title).exclude(pk=category.pk).exists():
         raise TasksError("category_title_taken", "title")
@@ -54,7 +88,9 @@ def rename(actor, category, title, position=None) -> TaskCategory:
 
 @transaction.atomic
 def delete(actor, category) -> None:
-    """Удалить категорию; у задач она снимается, задачи остаются."""
+    """Удалить пользовательскую категорию; системная категория защищена."""
+    if category.key:
+        raise TasksError("category_fixed", "title")
     category.delete()
 
 

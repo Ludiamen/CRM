@@ -94,5 +94,7 @@ def stand_reset() -> None:
                       TaskCategory, TaskSettings):
             model.objects.using(alias).all().delete()
         StoredFile.objects.using(alias).filter(purpose=FILE_PURPOSE).delete()
+        for position, (key, title) in enumerate(TaskCategory.Key.choices):
+            TaskCategory.objects.using(alias).create(key=key, title=title, position=position)
         TaskSettings.objects.using(alias).get_or_create(pk=1, defaults={"retention_years": 3})
         transaction.on_commit(lambda: core_files.remove_paths(paths), using=anchor.alias)

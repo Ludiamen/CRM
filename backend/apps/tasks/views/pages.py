@@ -13,7 +13,7 @@ from apps.core.views.common import is_fragment, render_page
 from apps.core.models import User, UserKind
 from apps.core.widgets import moscow_today
 from apps.tasks.models import Task, TaskCategory
-from apps.tasks.services import access, boards, list as task_list, plan
+from apps.tasks.services import access, boards, categories, list as task_list, plan
 from apps.tasks.services import card, links
 from apps.tasks.services import reminders, tasks as task_service
 
@@ -60,10 +60,15 @@ def list_page(request):
         if card is not None and not access.visible(request.user, card):
             card = None
     selected = card_context(request, card) if card else {}
+    category_rows = categories.ordered_categories()
+    counts = data.get("category_counts", {})
+    category_options = [{"value": categories.value_of(row), "title": row.title,
+                         "count": counts.get(categories.value_of(row), 0)} for row in category_rows]
     return render_page(request, "tasks/page.html", {
         "presets": PRESETS, "preset": request.GET.get("preset", "mine"), "filters": _filters(request),
         "sort": request.GET.get("sort", ""), "data": data, "rows": data["rows"], "card": card,
-        "categories": TaskCategory.objects.all(),
+        "categories": category_rows, "category_options": category_options,
+        "category_counts": counts,
         "workgroups": _workgroups(request.user),
         **selected,
     })
@@ -110,7 +115,7 @@ def card_context(request, task, custom_errors: dict | None = None):
         "can_delete": access.can_delete(request.user, task),
         "can_comment": access.can_comment(request.user, task),
         "columns": plan.columns_of(task.assignee),
-        "categories": TaskCategory.objects.all(),
+        "categories": categories.ordered_categories(),
         "ticket": ticket_for_task(request.user, task),
         "source": sources.brief(request.user, task),
         "source_label": sources.source_label(task.source_type) if task.source_type else "",
@@ -190,7 +195,7 @@ def new_page(request):
     context = {
         "assignee": posted.get("assignee") or request.user,
         "people": User.objects.filter(kind=UserKind.EMPLOYEE).exclude(state="dismissed").order_by("full_name", "pk"),
-        "categories": TaskCategory.objects.order_by("position", "pk"),
+        "categories": categories.ordered_categories(),
         "can_manage_categories": permissions.has_permission(request.user, "settings.portal"),
         "today": moscow_today().isoformat(),
         "workgroups": _workgroups(request.user),

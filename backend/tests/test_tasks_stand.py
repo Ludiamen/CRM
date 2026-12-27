@@ -120,17 +120,20 @@ def test_stand_reset_returns_settings_and_does_not_restore_categories(protected_
     author, reader = _person("Автор Настроек Стенда"), _person("Читатель Настроек Стенда")
     _stand_data(author, reader, protected_root)
     assert _on("tasks.TaskSettings").get(pk=1).retention_years == 7
-    assert _on("tasks.TaskCategory").count() == 1
+    assert _on("tasks.TaskCategory").count() == 9
+    fixed_titles = list(_on("tasks.TaskCategory").filter(key__isnull=False)
+                        .order_by("position", "pk").values_list("title", flat=True))
+    assert len(fixed_titles) == 8
 
     with _commit_callbacks(django_capture_on_commit_callbacks):
         stand_reset()
 
     settings, categories = _row_state()
     assert settings == [(1, 3, None, None)], settings
-    assert categories == [], "сброс вернул категории администратора"
+    assert categories == fixed_titles, "сброс должен вернуть фиксированный справочник"
     first = _counts()
     assert first == {"TaskFile": 0, "TaskComment": 0, "TaskReminder": 0, "TaskMember": 0, "Task": 0,
-                     "PlanColumn": 0, "TaskCategory": 0, "TaskSettings": 1}, first
+                     "PlanColumn": 0, "TaskCategory": 8, "TaskSettings": 1}, first
 
     with _commit_callbacks(django_capture_on_commit_callbacks):
         stand_reset()
@@ -163,7 +166,7 @@ def test_stand_reset_wipes_tables_and_task_files_after_commit(protected_root, dj
     _on("tasks.TimeClosureRequest").create(timer=timer_entry, token=timer_entry.token, user=author,
                                            revoked_at=now)
     assert _counts() == {"TaskFile": 4, "TaskComment": 1, "TaskReminder": 1, "TaskMember": 1, "Task": 1,
-                         "PlanColumn": 1, "TaskCategory": 1, "TaskSettings": 1}
+                         "PlanColumn": 1, "TaskCategory": 9, "TaskSettings": 1}
     assert [item["path"].exists() for item in data["files"]] == [True, True, True, False]
     kept_stored, kept_path = data["kept"]
     assert kept_path.exists()
@@ -178,7 +181,7 @@ def test_stand_reset_wipes_tables_and_task_files_after_commit(protected_root, dj
         assert not _on("tasks.TimerSlot").exists()
         assert not _on("tasks.TimeClosureRequest").exists()
         assert _counts() == {"TaskFile": 0, "TaskComment": 0, "TaskReminder": 0, "TaskMember": 0, "Task": 0,
-                             "PlanColumn": 0, "TaskCategory": 0, "TaskSettings": 1}, "остались строки задач"
+                             "PlanColumn": 0, "TaskCategory": 8, "TaskSettings": 1}, "остались строки задач"
         assert not _on("core.StoredFile").filter(purpose="task").exists(), "StoredFile задачи остался"
         for item in data["files"]:
             assert item["path"].exists() == item["write"], "файл на диске тронут до фиксации"

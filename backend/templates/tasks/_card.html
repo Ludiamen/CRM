@@ -2,6 +2,7 @@
   <header class="d-flex flex-wrap gap-2 align-items-center">
     <h1 class="h4 mb-0">#{{ task.pk }} <span data-task-title>{{ task.title }}</span></h1>
     <span class="badge" data-status>{{ task.get_status_display }}</span>
+    {% if task.category %}<span class="badge text-bg-light" data-task-category="{{ task.category.key|default:'' }}">{{ task.category.title }}</span>{% endif %}
     <a class="btn btn-sm btn-outline-secondary" href="/tasks/">Назад</a>
     <form method="post" action="/me/favorites/object/" class="d-inline">
       {% csrf_token %}
@@ -108,7 +109,7 @@
     {% csrf_token %}
     <select class="form-select" name="category" data-task-field="category">
       <option value="">Без категории</option>
-      {% for category in categories %}<option value="{{ category.pk }}"{% if task.category_id == category.pk %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
+      {% for category in categories %}<option value="{{ category.key|default:category.pk }}" data-category-key="{{ category.key }}"{% if task.category_id == category.pk %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
     </select>
     <button class="btn btn-outline-primary" type="submit">Категория</button>
   </form>

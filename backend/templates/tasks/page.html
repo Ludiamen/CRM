@@ -40,9 +40,9 @@
     </label>
     <label class="portal-filter-field"><span>Категория</span>
       <select name="category" class="form-select" data-task-filter="category">
-        <option value="">Любая категория</option>
-        {% for category in categories %}<option value="{{ category.pk }}"{% if filters.category == category.pk|stringformat:"s" %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
-        <option value="none"{% if filters.category == "none" %} selected{% endif %}>Без категории</option>
+        <option value="" data-category-count="{{ category_counts.all }}">Все ({{ category_counts.all }})</option>
+        {% for option in category_options %}<option value="{{ option.value }}" data-category-count="{{ option.count }}"{% if filters.category == option.value %} selected{% endif %}>{{ option.title }} ({{ option.count }})</option>{% endfor %}
+        <option value="none" data-category-count="{{ category_counts.none }}"{% if filters.category == "none" %} selected{% endif %}>Без категории ({{ category_counts.none }})</option>
       </select>
     </label>
     <label class="portal-filter-field"><span>Группа</span>

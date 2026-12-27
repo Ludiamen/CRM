@@ -57,7 +57,7 @@
       </div>
       <select class="form-select mt-1" id="id_category" name="category" data-task-field="category">
         <option value="">Без категории</option>
-        {% for category in categories %}<option value="{{ category.pk }}"{% if category.pk|stringformat:"s" == selected_category|stringformat:"s" %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
+        {% for category in categories %}<option value="{{ category.key|default:category.pk }}" data-category-key="{{ category.key }}"{% if selected_category == category.key or selected_category == category.pk|stringformat:"s" %} selected{% endif %}>{{ category.title }}</option>{% endfor %}
       </select>
       {% if error.field == 'category' %}<div class="text-danger" data-error="category" data-code="{{ error.code }}">{{ error.message }}</div>{% endif %}
     </div>{% endif %}

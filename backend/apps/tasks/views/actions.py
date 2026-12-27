@@ -15,7 +15,7 @@ from apps.core.services import permissions
 from apps.core.views.common import is_fragment, render_page
 from apps.core.widgets import moscow_today
 from apps.tasks.models import Task, TaskCategory, TaskLink
-from apps.tasks.services import access, boards, links, plan
+from apps.tasks.services import access, boards, categories, links, plan
 from apps.tasks.services import tasks as service
 from apps.tasks.services.errors import TasksError
 
@@ -47,10 +47,10 @@ def _user(value, default=None):
 def _category(value):
     if value in (None, "", "none"):
         return None
-    try:
-        return TaskCategory.objects.get(pk=int(value))
-    except (TypeError, ValueError, TaskCategory.DoesNotExist):
-        return None
+    category = categories.resolve(value)
+    if category is None:
+        raise TasksError("category_invalid", "category")
+    return category
 
 
 def _deadline(value):
@@ -98,7 +98,7 @@ def _form(request, error=None, task=None, ticket=None, parent=None):
         "task": task,
         "assignee": _user(request.POST.get("assignee"), request.user),
         "people": People.objects.exclude(state="dismissed").order_by("full_name", "pk"),
-        "categories": Categories.objects.order_by("position", "pk"),
+        "categories": categories.ordered_categories(),
         "can_manage_categories": permissions.has_permission(request.user, "settings.portal"),
         "workgroups": _workgroups(request.user),
         "today": moscow_today().isoformat(),
@@ -191,7 +191,10 @@ def update(request, task_id):
     if "members" in request.POST:
         changes["members"] = _people(request)
     if "category" in request.POST:
-        changes["category"] = _category(request.POST.get("category"))
+        try:
+            changes["category"] = _category(request.POST.get("category"))
+        except TasksError as exc:
+            return _card(request, task, _error(exc))
     if "group" in request.POST:
         value = request.POST.get("group") or None
         if value is not None:

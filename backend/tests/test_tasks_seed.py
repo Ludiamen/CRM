@@ -25,6 +25,7 @@ pytestmark = pytest.mark.django_db
 REFUSAL = "Команда работает только на стенде приёмочных проходов (E2E_STAND=1); ничего не изменено."
 LINE = "e2e_tasks_seed: tasks=3 categories=2\n"
 CATEGORIES = {"Работа", "Личное"}
+FIXED_TITLES = ['1С и другие ИС', 'Рабочие места и техника', 'Серверы и сети', 'Связь и ГЛОНАСС', 'Доступы и ИБ', 'Закупки и бюджет', 'Отчётность и аналитика', 'Управление отделом']
 
 
 # --- помощники файла --------------------------------------------------------------------------------------
@@ -100,17 +101,16 @@ def test_settings_get_keeps_existing_values():
 
 
 def test_installation_does_not_create_categories():
-    """FR-683, FR-696 (CONTRACT-009, 1.3): категории — данные администратора, а не установки: на свежей базе
-    справочник пуст, `settings.get()` его не наполняет; после удаления категорий повторный `get()` их не возвращает."""
+    """Фиксированный справочник создаётся миграцией (8 категорий), а `settings.get()` его не меняет."""
     from apps.tasks.services import settings as tasks_settings
 
-    assert _categories().objects.count() == 0, "установка создала категории"
+    assert _categories().objects.filter(key__isnull=False).count() == 8
     tasks_settings.get()
-    assert _categories().objects.count() == 0
+    assert _categories().objects.filter(key__isnull=False).count() == 8
     support_tasks.make_category("Работа")
-    _categories().objects.all().delete()
+    _categories().objects.filter(key__isnull=True).delete()
     tasks_settings.get()
-    assert _categories().objects.count() == 0
+    assert _categories().objects.count() == 8
 
 
 # --- команда e2e_tasks_seed -------------------------------------------------------------------------------
@@ -124,8 +124,9 @@ def test_e2e_tasks_seed_creates_categories_three_tasks_and_line(monkeypatch):
     out = _seed()
 
     assert out == LINE, repr(out)
-    assert set(_categories().objects.values_list("title", flat=True)) == CATEGORIES
-    assert _categories().objects.count() == 2
+    assert _categories().objects.filter(key__isnull=False).count() == 8
+    assert set(_categories().objects.values_list("title", flat=True)) == set(FIXED_TITLES)
+    assert _categories().objects.count() == 8
     tasks = list(_tasks().objects.all())
     assert len(tasks) == 3, f"задач создано: {len(tasks)}"
     authors = {task.author_id for task in tasks}
@@ -150,7 +151,7 @@ def test_e2e_tasks_seed_twice_does_not_duplicate(monkeypatch):
     categories = list(_categories().objects.order_by("pk").values_list("pk", flat=True))
     tasks = list(_tasks().objects.order_by("pk").values_list("pk", flat=True))
     members = list(_members().objects.order_by("pk").values_list("pk", flat=True))
-    assert len(categories) == 2 and len(tasks) == 3
+    assert len(categories) == 8 and len(tasks) == 3
 
     assert _seed() == LINE
     assert list(_categories().objects.order_by("pk").values_list("pk", flat=True)) == categories
@@ -171,7 +172,7 @@ def test_e2e_tasks_seed_refuses_without_e2e_stand(monkeypatch):
         with pytest.raises(CommandError) as refused:
             _seed()
         assert str(refused.value) == REFUSAL, repr(value)
-        assert _categories().objects.count() == 0
+        assert _categories().objects.count() == 8
         assert _tasks().objects.count() == 0
         assert _members().objects.count() == 0
     monkeypatch.setenv("E2E_STAND", "1")

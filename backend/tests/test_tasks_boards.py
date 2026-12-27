@@ -332,7 +332,10 @@ def test_category_columns_follow_position_and_put_none_last():
 
     columns = _service().category_columns(owner)
 
-    assert [column["title"] for column in columns] == ["Раньше", "Позже", "Без категории"]
+    assert [column["title"] for column in columns] == ["1С и другие ИС", "Рабочие места и техника", "Серверы и сети",
+                                                      "Связь и ГЛОНАСС", "Доступы и ИБ", "Закупки и бюджет",
+                                                      "Отчётность и аналитика", "Управление отделом",
+                                                      "Раньше", "Позже", "Без категории"]
     assert columns[-1]["key"] == "none"
     by_title = {column["title"]: column for column in columns}
     assert {task.pk for task in by_title["Раньше"]["tasks"]} == {in_low.pk}
@@ -356,7 +359,10 @@ def test_category_board_page_orders_columns_and_keeps_none_last():
     root = tree(response)
     assert q(root, data_board="category")
     columns = _columns(root)
-    assert [_column_title(column) for column in columns] == ["Раньше", "Позже", "Без категории"]
+    assert [_column_title(column) for column in columns] == ["1С и другие ИС", "Рабочие места и техника", "Серверы и сети",
+                                                             "Связь и ГЛОНАСС", "Доступы и ИБ", "Закупки и бюджет",
+                                                             "Отчётность и аналитика", "Управление отделом",
+                                                             "Раньше", "Позже", "Без категории"]
     assert columns[-1].attrs["data-column"] == "none"
     by_title = {_column_title(column): column for column in columns}
     assert _ids(by_title["Раньше"]) == {in_low.pk}

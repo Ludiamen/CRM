@@ -6,6 +6,7 @@
     <span data-task-assignee>{{ task.assignee.display_name }}</span>
     <span data-deadline="{{ task.deadline|date:'Y-m-d' }}">{{ task.deadline|date:"d.m.Y"|default:"без срока" }}</span>
     <span data-status>{{ task.get_status_display }}</span>
+    {% if task.category %}<span class="badge text-bg-light" data-task-category="{{ task.category.key|default:'' }}">{{ task.category.title }}</span>{% endif %}
     {% if task.time_overrun %}<span class="badge bg-danger" data-time-overrun>Превышение плана</span>{% endif %}
   </li>
   {% endfor %}
