@@ -17,7 +17,7 @@ def test_task_threshold_runs_once_and_status_change_is_published(django_capture_
 
     author = support.make_employee()
     task = support_tasks.make_task(author=author, assignee=author,
-                                   deadline=timezone.localdate() - timedelta(days=1))
+                                   deadline=timezone.localdate() - timedelta(days=10))
     rule = make_rule(author, subject_type="task", trigger="task_threshold", enabled=True)
     make_action(rule, 1, "comment", {"text": "Просрочено"})
     with django_capture_on_commit_callbacks(execute=True):
