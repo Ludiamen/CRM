@@ -77,3 +77,18 @@ class FeedbackSupport(models.Model):
         default_permissions = ()
         constraints = [models.UniqueConstraint(fields=["item", "user"], name="feedback_support_item_user_uniq")]
         indexes = [models.Index(fields=["item", "-created_at"], name="feedback_support_item_time")]
+
+class FeedbackComment(models.Model):
+    """Комментарий к обращению (SPEC-046)."""
+
+    item = models.ForeignKey(FeedbackItem, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey("core.User", on_delete=models.PROTECT, related_name="+")
+    text = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+    edited_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("created_at", "id")
+        indexes = [models.Index(fields=["item", "created_at", "id"], name="feedback_comment_item_idx")]

@@ -47,7 +47,7 @@ EXTERNAL_CHANNELS = ("email", "push", "telegram", "max")
 # таблица «код вида → модуль» (CONTRACT-008, 7.4): двадцать два вида семи модулей
 MODULE_COUNTS = {"Сервис-деск": 7, "База знаний": 3, "Списки": 1, "Лента": 8, "Мессенджер": 3, "Задачи": 9,
                  "Поручения": 10, "Ядро": 3, "Уведомления": 1, "Автоматизация": 1, "Согласования": 5,
-                 "Календарь": 4, "Группы": 4, "Обратная связь": 2}
+                 "Календарь": 4, "Группы": 4, "Обратная связь": 3}
 
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -246,8 +246,8 @@ def test_catalog_has_40_kinds_and_two_messenger_rows():
     catalog = notify_kinds.catalog()
     employee = _employee("Проверяющий Каталог")
 
-    assert len(catalog) == 69, f"видов в каталоге: {len(catalog)}"
-    assert len({kind.code for kind in catalog}) == 69, "коды видов в каталоге повторяются"
+    assert len(catalog) == 70, f"видов в каталоге: {len(catalog)}"
+    assert len({kind.code for kind in catalog}) == 70, "коды видов в каталоге повторяются"
     modules = [kind.module for kind in catalog]
     for module, count in MODULE_COUNTS.items():
         assert modules.count(module) == count, f"видов модуля «{module}»: {modules.count(module)}"

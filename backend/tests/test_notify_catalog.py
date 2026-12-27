@@ -53,6 +53,9 @@ TABLE = [
      "Новое обращение в обратной связи"),
     # два вида модуля «Мессенджер» (CONTRACT-008, раздел 7.1): order 80 и 81, каналы «На портале» и «Почта»
     *MESSENGER_KINDS,
+    # комментарий к обращению (SPEC-046, FR-1318): order 83, портальный
+    ("feedback.comment", "Новый комментарий к обращению", "Обратная связь", 83, False, ("portal",), (),
+     "Новый комментарий к обращению"),
     ("core.new_device", "Вход с нового устройства", "Ядро", 110, True, ("portal",), ("core.new_device",), ""),
     ("core.password_changed", "Пароль изменён", "Ядро", 120, True, ("portal",), ("core.password_changed",), ""),
     ("core.second_factor_reset", "Второй фактор сброшен", "Ядро", 130, True, ("portal",),
@@ -217,7 +220,7 @@ def test_catalog_contains_eight_kinds_from_three_modules():
     assert [kind.code for kind in catalog] == [row[0] for row in TABLE]
     assert {kind.module for kind in catalog} == {"Сервис-деск", "Ядро", "Уведомления", "База знаний", "Списки", "Лента",
                                                  "Мессенджер", "Задачи", "Поручения", "Автоматизация", "Согласования", "Календарь", "Группы", "Отсутствия", "Рабочие отчёты", "Обратная связь"}
-    assert [kind.module for kind in catalog].count("Обратная связь") == 2
+    assert [kind.module for kind in catalog].count("Обратная связь") == 3
     assert [kind.module for kind in catalog].count("Сервис-деск") == 7
     assert [kind.module for kind in catalog].count("Ядро") == 3
     assert [kind.module for kind in catalog].count("Уведомления") == 1

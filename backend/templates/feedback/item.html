@@ -70,6 +70,56 @@
     {% endif %}
   </section>
 
+  <section class="card card-body mb-3" data-feedback-comments>
+    <h2 class="h6">Обсуждение</h2>
+    {% if comments %}
+    <ul class="feedback-comments">
+      {% for comment in comments %}
+      <li class="feedback-comment{% if comment.deleted_at %} feedback-comment-deleted{% endif %}"
+          id="feedback-comment-{{ comment.pk }}" data-feedback-comment="{{ comment.pk }}"{% if comment.deleted_at %} data-comment-deleted{% endif %}>
+        <div class="feedback-comment-head small text-muted">
+          <strong>{{ comment.author.full_name }}</strong>
+          <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"d.m.Y H:i" }}</time>
+          {% if comment.edited_at and not comment.deleted_at %}<span data-comment-edited>изменено</span>{% endif %}
+        </div>
+        {% if comment.deleted_at %}
+        <p class="feedback-comment-text text-muted mb-1">Комментарий удалён</p>
+        {% else %}
+        <p class="feedback-comment-text mb-1">{{ comment.text|linebreaksbr }}</p>
+        {% if comment.author_id == request.user.pk %}
+        <details class="feedback-comment-edit"{% if edit_comment_id == comment.pk %} open{% endif %}>
+          <summary>Изменить</summary>
+          {% if comment_error and edit_comment_id == comment.pk %}<div class="invalid-feedback d-block" data-comment-error="text">{{ comment_error }}</div>{% endif %}
+          <form method="post" action="/feedback/comments/{{ comment.pk }}/edit/" data-comment-edit-form>
+            {% csrf_token %}
+            <label class="visually-hidden" for="comment-edit-{{ comment.pk }}">Текст комментария</label>
+            <textarea class="form-control mb-2" id="comment-edit-{{ comment.pk }}" name="text" rows="2" maxlength="2000">{% if edit_comment_id == comment.pk %}{{ edit_text }}{% else %}{{ comment.text }}{% endif %}</textarea>
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Сохранить</button>
+          </form>
+        </details>
+        {% endif %}
+        {% if comment.author_id == request.user.pk or can_manage %}
+        <form method="post" action="/feedback/comments/{{ comment.pk }}/delete/" class="d-inline" data-comment-delete-form>
+          {% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted" data-comments-empty>Комментариев пока нет.</p>
+    {% endif %}
+    <form method="post" action="/feedback/{{ item.pk }}/comments/" class="feedback-comment-form" data-comment-form>
+      {% csrf_token %}
+      <label class="form-label" for="comment-text">Комментарий</label>
+      {% if comment_error and not edit_comment_id %}<div class="invalid-feedback d-block" data-comment-error="text">{{ comment_error }}</div>{% endif %}
+      <textarea class="form-control mb-2" id="comment-text" name="text" rows="3" maxlength="2000" required>{% if not edit_comment_id %}{{ comment_text }}{% endif %}</textarea>
+      <button class="btn btn-primary" type="submit">Добавить комментарий</button>
+    </form>
+  </section>
+
   <section class="card card-body" data-feedback-polls>
     <h2 class="h6">Опросы по обращению</h2>
     {% if item.poll_options.all %}

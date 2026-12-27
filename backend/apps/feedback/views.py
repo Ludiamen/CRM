@@ -15,8 +15,8 @@ from apps.core.services.permissions import has_permission, require_permission
 from apps.core.views.common import flash, render_page
 from apps.core.widgets import moscow_today
 from apps.feedback import forms
-from apps.feedback.models import FeedbackAttachment, FeedbackItem
-from apps.feedback.services import files, items, links, polls as poll_service, support
+from apps.feedback.models import FeedbackAttachment, FeedbackComment, FeedbackItem
+from apps.feedback.services import comments, files, items, links, polls as poll_service, support
 from apps.feedback.services.errors import FeedbackError
 
 PAGE_SIZE = 20
@@ -80,20 +80,28 @@ def list_page(request):
     })
 
 
-@login_required
-@require_GET
-def card(request, item_id):
-    _deny_guest(request)
+def _card_response(request, item, *, comment_error=None, comment_text="", edit_comment_id=None,
+                   edit_text=""):
     item = get_object_or_404(
         FeedbackItem.objects.select_related("author").prefetch_related(
-            "links", "attachments__file", "supports__user", "poll_options__question__poll"),
-        pk=item_id)
+            "links", "attachments__file", "supports__user", "poll_options__question__poll",
+            "comments__author"),
+        pk=item.pk)
     _decorate([item], request.user)
     return render_page(request, "feedback/item.html", {
         "item": item, "can_edit": item.can_edit,
         "can_manage": has_permission(request.user, "feedback.manage"),
         "kind_label": item.get_kind_display(), "status_label": item.get_status_display(),
+        "comments": item.comments.all(), "comment_error": comment_error, "comment_text": comment_text,
+        "edit_comment_id": edit_comment_id, "edit_text": edit_text,
     })
+
+
+@login_required
+@require_GET
+def card(request, item_id):
+    _deny_guest(request)
+    return _card_response(request, get_object_or_404(FeedbackItem, pk=item_id))
 
 
 def _form_context(request, item, values, error=None):
@@ -188,6 +196,42 @@ def file_thumb(request, item_id, attachment_id):
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "no-store"
     return response
+
+
+@login_required
+@require_POST
+def comment_add(request, item_id):
+    _deny_guest(request)
+    item = get_object_or_404(FeedbackItem, pk=item_id)
+    text = request.POST.get("text", "")
+    try:
+        comment = comments.add(request.user, item, text)
+    except FeedbackError as exc:
+        return _card_response(request, item, comment_error=exc, comment_text=text)
+    return HttpResponseRedirect(f"/feedback/{item.pk}/#feedback-comment-{comment.pk}")
+
+
+@login_required
+@require_POST
+def comment_edit(request, comment_id):
+    _deny_guest(request)
+    comment = get_object_or_404(FeedbackComment.objects.select_related("item"), pk=comment_id)
+    text = request.POST.get("text", "")
+    try:
+        comments.edit(request.user, comment, text)
+    except FeedbackError as exc:
+        return _card_response(request, comment.item, comment_error=exc,
+                              edit_comment_id=comment.pk, edit_text=text)
+    return HttpResponseRedirect(f"/feedback/{comment.item_id}/#feedback-comment-{comment.pk}")
+
+
+@login_required
+@require_POST
+def comment_delete(request, comment_id):
+    _deny_guest(request)
+    comment = get_object_or_404(FeedbackComment.objects.select_related("item"), pk=comment_id)
+    comments.remove(request.user, comment)
+    return HttpResponseRedirect(f"/feedback/{comment.item_id}/#feedback-comment-{comment.pk}")
 
 
 @require_permission("feedback.manage")

@@ -14,8 +14,11 @@ import pytest
 
 from tests import support
 from tests.support_feed import FEED_BOXED, FEED_CODES, FEED_LIKE, FEED_MODULE, FEED_TITLES
-FEEDBACK_CODES = ["feedback.status", "feedback.new"]
-FEEDBACK_TITLES = {"feedback.status": "Статус обращения изменён", "feedback.new": "Новое обращение"}
+FEEDBACK_CODES = ["feedback.status", "feedback.new", "feedback.comment"]
+FEEDBACK_HEAD = FEEDBACK_CODES[:2]
+FEEDBACK_TAIL = FEEDBACK_CODES[2:]
+FEEDBACK_TITLES = {"feedback.status": "Статус обращения изменён", "feedback.new": "Новое обращение",
+                   "feedback.comment": "Новый комментарий к обращению"}
 FEEDBACK_MODULE = "Обратная связь"
 from tests.support_messenger import MESSENGER_CODES, MESSENGER_MODULE, MESSENGER_TITLES
 from tests import support_notify as notify
@@ -262,7 +265,7 @@ def test_effective_table_rows_are_available_non_mandatory_kinds_in_order():
     prefs = _svc("prefs")
     user, _ = _queue_member()
     table = prefs.effective(user)
-    assert [row.kind.code for row in table.rows] == SD_CODES + ["knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + FEEDBACK_CODES + list(MESSENGER_CODES) + SLA_CODES + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES
+    assert [row.kind.code for row in table.rows] == SD_CODES + ["knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + FEEDBACK_HEAD + list(MESSENGER_CODES) + FEEDBACK_TAIL + SLA_CODES + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES
     expected = [kind.code for kind in _svc("kinds").catalog() if not kind.mandatory and kind.available(user)]
     assert [row.kind.code for row in table.rows] == expected
     for row in table.rows:
@@ -271,7 +274,7 @@ def test_effective_table_rows_are_available_non_mandatory_kinds_in_order():
         assert row.cells["portal"] is True
     outsider = support.make_employee()
     assert [row.kind.code for row in prefs.effective(outsider).rows] == [
-        "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + FEEDBACK_CODES + list(MESSENGER_CODES) + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES, (
+        "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + FEEDBACK_HEAD + list(MESSENGER_CODES) + FEEDBACK_TAIL + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES, (
         "посторонний видит двенадцать строк: виды «по подписке», «Срок в записи списка», восемь видов ленты и два вида "
         "мессенджера доступны всем")
 
@@ -342,7 +345,7 @@ def test_available_other_sd_kinds_false_without_tickets_menu_item():
         for code in SD_CODES:
             assert catalog[code].available(user) is False, code
         assert [row.kind.code for row in _svc("prefs").effective(user).rows] == [
-            "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + FEEDBACK_CODES + list(MESSENGER_CODES) + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES
+            "knowledge.rubric_subscription", LISTS_KIND] + FEED_CODES + FEEDBACK_HEAD + list(MESSENGER_CODES) + FEEDBACK_TAIL + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES
 
 
 # --- какие значения действуют (FR-322) --------------------------------------------------------------
@@ -520,7 +523,7 @@ def test_my_notifications_page_has_five_channel_columns_portal_checked_and_fixed
     assert [head.attrs["data-channel"] for head in heads] == list(CHANNELS)
     assert [head.text for head in heads] == [HEADERS[channel] for channel in CHANNELS]
     rows = _kind_rows(root)
-    assert list(rows) == SD_CODES + [RUBRIC, LISTS_KIND] + FEED_CODES + FEEDBACK_CODES + list(MESSENGER_CODES) + SLA_CODES + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES
+    assert list(rows) == SD_CODES + [RUBRIC, LISTS_KIND] + FEED_CODES + FEEDBACK_HEAD + list(MESSENGER_CODES) + FEEDBACK_TAIL + SLA_CODES + [AUTOMATION] + CAL_CODES + ORG_CODES + REPORT_CODES
     for row in rows.values():
         cells = row.find_all("td", {"data-channel": True})
         assert [cell.attrs["data-channel"] for cell in cells] == list(CHANNELS)

@@ -9,8 +9,11 @@ def audit_labels() -> dict:
             "feedback.item_status_changed": "Статус обращения изменён",
             "feedback.item_moderated": "Обращение модерировано",
             "feedback.item_reordered": "Порядок обращения изменён",
+            "feedback.comment_added": "Комментарий добавлен",
+            "feedback.comment_edited": "Комментарий изменён",
+            "feedback.comment_deleted": "Комментарий удалён",
         },
-        "object_types": {"feedback.item": "обращение"},
+        "object_types": {"feedback.item": "обращение", "feedback.comment": "комментарий обращения"},
         "fields": {"release_label": "метка релиза", "rank": "порядок", "status": "статус", "kind": "вид",
                    "direction": "направление"},
     }

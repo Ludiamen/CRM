@@ -23,3 +23,13 @@
   .feedback-moderation { flex-direction: column; align-items: stretch; }
   .feedback-moderate-form .form-select, .feedback-moderate-form .form-control { width: 100%; flex: 1 1 100%; }
 }
+/* Комментарии обращения (SPEC-046). */
+.feedback-comments { list-style: none; padding-left: 0; margin: 0 0 0.75rem; }
+.feedback-comment { padding: 0.5rem 0; border-bottom: 1px solid var(--bs-border-color); overflow-wrap: anywhere; }
+.feedback-comment:last-child { border-bottom: 0; }
+.feedback-comment-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; margin-bottom: 0.25rem; }
+.feedback-comment-deleted .feedback-comment-text { font-style: italic; }
+.feedback-comment-text { white-space: normal; }
+.feedback-comment-edit { margin: 0.25rem 0; }
+.feedback-comment-edit summary { cursor: pointer; color: var(--bs-link-color); }
+.feedback-comment-form .form-label { margin-bottom: 0.25rem; }

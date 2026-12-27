@@ -14,4 +14,9 @@ def notification_kinds() -> list[NotificationKind]:
             default_channels=("portal",), order=79,
             external_text="Новое обращение в обратной связи",
         ),
+        NotificationKind(
+            code="feedback.comment", title="Новый комментарий к обращению", module="Обратная связь",
+            default_channels=("portal",), order=83,
+            external_text="Новый комментарий к обращению",
+        ),
     ]
