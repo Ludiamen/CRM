@@ -38,7 +38,7 @@ id: TASKS-041
   комнаты и предупреждение вместимости в форме события, без новых пунктов
   меню — `backend/apps/calendar/views/rooms.py`, `forms.py`, `views/events.py`,
   `urls.py`, `templates/calendar/` — (FR-1277, FR-1278, FR-1281).
-- [ ] T-41005 [review] Независимое ревью этапа 1 —
+- [x] T-41005 [review] Независимое ревью этапа 1 —
   `docs/reviews/CODE-041-stage1.md` — (FR-1276…1281, NFR-898).
 
 ## Этап 2 — публичная ссылка (CAP-108)
@@ -65,7 +65,7 @@ id: TASKS-041
   `calendar.public_booking` — `views/public.py`, `urls.py`, `forms.py`,
   `templates/calendar/public/`, `notify_kinds.py`, `notify.py` — (FR-1283,
   FR-1285, FR-1286, FR-1288).
-- [ ] T-41010 [review] Независимое ревью этапа 2 (безопасность, лимиты,
+- [x] T-41010 [review] Независимое ревью этапа 2 (безопасность, лимиты,
   ПДн, письма) — `docs/reviews/CODE-041-stage2.md` — (FR-1282…1290,
   NFR-899/900/905).
 
@@ -97,15 +97,15 @@ id: TASKS-041
 
 ## Этап 4 — приёмка
 
-- [ ] T-41016 [arch] Браузер: комнаты, публичная страница, 360 px, подключение
+- [x] T-41016 [arch] Браузер: комнаты, публичная страница, 360 px, подключение
   внешнего календаря; артефакты — `crm-work/slice041/browser/` — (FR-1276…1297,
   NFR-899, NFR-906).
-- [ ] T-41017 [arch] Полный серверный прогон `systemd-run --user`, замер
+- [x] T-41017 [arch] Полный серверный прогон `systemd-run --user`, замер
   публичной страницы (p95 ≤500 мс, 50 посетителей) и SQL планировщика —
   `crm-work/slice041/full.*`, `crm-work/slice041/load/` — (NFR-899, NFR-904).
-- [ ] T-41018 [code] Отчёт приёмки — `specs/041-calendar-tails/acceptance.md` —
+- [x] T-41018 [code] Отчёт приёмки — `specs/041-calendar-tails/acceptance.md` —
   (все FR/NFR).
-- [ ] T-41019 [review] Независимое ревью приёмки —
+- [x] T-41019 [review] Независимое ревью приёмки —
   `docs/reviews/ACCEPT-041.md` — (все).
 - [ ] T-41020 [code] После приёмки — REF-CAP: CAP-55/56/108 → MVP, ворота и
   счётчики; отдельная подпись владельца — `docs/reference/capabilities.md` —
