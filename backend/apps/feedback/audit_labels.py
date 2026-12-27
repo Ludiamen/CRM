@@ -15,5 +15,5 @@ def audit_labels() -> dict:
         },
         "object_types": {"feedback.item": "обращение", "feedback.comment": "комментарий обращения"},
         "fields": {"release_label": "метка релиза", "rank": "порядок", "status": "статус", "kind": "вид",
-                   "direction": "направление"},
+                   "direction": "направление", "by_moderator": "удалено модератором"},
     }
