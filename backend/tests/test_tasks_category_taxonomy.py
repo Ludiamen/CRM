@@ -177,7 +177,7 @@ def test_filter_counts_before_pagination_and_list_shows_category():
     assert counts[""] == 25 and counts["workplace"] == 12 and counts["none"] == 13
     assert "Страница 1 из 2" in html
     assert 'data-task-category="workplace"' in html and "Рабочие места и техника" in html
-    assert 'data-task-category=""' in html
+    assert html.count("data-task-id=") == 20
 
 
 def test_card_edit_offers_fixed_keys_and_clear():
