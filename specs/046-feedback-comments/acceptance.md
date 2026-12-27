@@ -45,7 +45,7 @@ id: ACCEPT-046
 | FR-1316 | `test_feedback_comments.py` (правка/удаление своего, чужой 403, модератор удаляет чужой, удалённый нельзя править/удалить) |
 | FR-1317 | `test_feedback_comments.py` (мягкое удаление, текст отсутствует в разметке/журнале/уведомлениях) |
 | FR-1318 | `test_feedback_comments.py` (получатели, self/дубли, без текста/ПДн, url), `test_notify_catalog*.py`, `test_notify_prefs.py` |
-| FR-1319 | `test_feedback_comments.py` (три события, русские подписи, отсутствие текста/ПДн/ссылок, `audit.view`) |
+| FR-1319 | `test_feedback_comments.py` (три события, русские подписи, отсутствие текста/ПДн/ссылок), `test_audit.py` (подписи), существующие тесты прав `/audit/` (`audit.view`) |
 | FR-1320 | `test_feedback_comments.py` (разметка/экранирование/отсутствие inline), `test_theme.py`, браузер 360 px |
 | FR-1321 | регрессия `test_feedback_*`, `test_notify_catalog*`, `test_notify_prefs`, `test_kb_boundaries`, `test_collabs_deploy`, `test_messenger_deploy`, `test_zabbix_deploy`, `test_messenger_notify_2`, полный прогон |
 | NFR-911 | `test_feedback_comments.py` (SQL 1 и 50 комментариев равны), стенд `crm-work/slice046/perf.log`: 32/32, p95 55,3 мс |
@@ -82,7 +82,7 @@ id: ACCEPT-046
 - **Ревью кода:** независимый ревьюер `alibaba-token-plan/qwen3.8-flash`:
   этап 1 — «Годен», этап 2 — «Годен», блокеров нет
   (`docs/reviews/CODE-046-stage1.md`, `CODE-046-stage2.md`).
-- **Ревью приёмки:** `docs/reviews/ACCEPT-046.md` — {{REVIEW}}.
+- **Ревью приёмки:** независимый ревьюер `alibaba-token-plan/qwen3.8-flash` — **«Годна», блокеров нет** (`docs/reviews/ACCEPT-046.md`, версия 1).
 
 ## Остаточные замечания (не блокеры)
 
@@ -94,3 +94,6 @@ id: ACCEPT-046
   segfault Python/GC при создании отдельной тестовой БД в
   `test_feed_retention.py` остаются известными ограничениями полного прогона
   (не связаны с кодом 046).
+- Отдельные узкие тесты на CSRF-отказ, ровно 2000 знаков и 404-кейсы
+  комментария не выделены; границы 1/2001, права 403/302, экранирование и
+  отсутствие утечек закрыты; общий CSRF-механизм портала сохраняется.
