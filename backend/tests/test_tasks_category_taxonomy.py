@@ -126,7 +126,7 @@ def test_unknown_key_on_create_refused_and_field_error():
 
 def test_filter_counts_include_other_filters_exclude_category_and_sum_matches_all():
     viewer = support_tasks.staff_user()
-    peer = support_tasks.staff_user(full_name="Ограниченный сотрудник")
+    peer = support.make_with_permissions("tasks.use", full_name="Ограниченный сотрудник")
     today = timezone.localdate()
     cat = _cat("systems")
     infra = _cat("infra")
