@@ -320,7 +320,6 @@ def test_comment_routes_csrf_and_missing_objects():
     assert client.post("/feedback/999999/comments/", {"text": "Нет"}).status_code == 404
     assert client.post("/feedback/comments/999999/edit/", {"text": "Нет"}).status_code == 404
     assert client.post("/feedback/comments/999999/delete/", {}).status_code == 404
-    # комментарий из другого обращения по адресу чужого item — 404/403
-    other = _item(client, title="Другое обращение", text="Текст")
-    assert client.post(f"/feedback/comments/{comment.pk}/edit/", {"text": "Чужое обращение"}).status_code == 403
-    assert client.get(f"/feedback/{other.pk}/").status_code == 200
+    other = support.logged_in(_employee())
+    assert other.post(f"/feedback/comments/{comment.pk}/edit/", {"text": "Чужое"}).status_code == 403
+    assert other.post(f"/feedback/comments/{comment.pk}/delete/", {}).status_code == 403
