@@ -1,5 +1,42 @@
 # Передача между сессиями — портал ИТ-отдела (CRM)
 
+**Дата: 2026-12-28. Срез 047 «Уведомления о старте опроса по предложениям» принят; категории задач закрыты проверками.**
+
+- **047 (SPEC/PLAN/TASKS подписаны 2026-12-28, `4f4a749c`):** вид
+  `polls.feedback_started` (order 84, модуль «Опросы», портальный, каталог
+  70 → 71), служба `polls.services.notifications.feedback_poll_started` —
+  авторы связанных обращений + держатели `feedback.manage` без автора опроса
+  и дублей, один запрос авторов, текст/url/object_ref без обращения и ПДн;
+  вызов из `create_poll` после транзакции; миграций нет.
+- **Проверено:** `test_poll_notifications.py` — 7 passed; полный серверный
+  прогон — **6693 passed, 5 deselected, 0 failed** за 54:46, `exit=0` на
+  HEAD `7cbcb4a4` (`crm-work/slice047/full.*`); браузер 047 — 12/12
+  (`crm-work/slice047/browser/results.json`); стенд health 200, каталог 71,
+  `makemigrations --check` — без изменений (`crm-work/slice047/stand-check.log`);
+  NFR-915 — 1 запрос к `feedback_feedbackitem` при 2 и 4 обращениях
+  (`crm-work/slice047/perf.md`); ворота SDD — 0 ошибок, tools — 176 OK
+  (1 skipped).
+- **Ревью:** код этапа 1 — Qwen «Годен» (`docs/reviews/CODE-047-stage1.md`),
+  приёмка — Qwen «Годна», блокеров нет (`docs/reviews/ACCEPT-047.md`);
+  приёмка — `specs/047-poll-notifications/acceptance.md`.
+- **Категории задач (задача `DeepSeek_categories.md`):** 8 фиксированных
+  ключей/названий, миграция `tasks 0012_taskcategory_key`, пустой выбор по
+  умолчанию, частичное сохранение/очистка, отклонение неизвестных ключей,
+  компактная метка в списке, фильтр и счётчики с правами; полный прогон
+  показал одно устаревшее ожидание `test_group_task_query_count_constant`,
+  счётчики оптимизированы до постоянного числа запросов, браузер стенда 9/9
+  (`crm-work/slice047/browser/categories_results.json`). Полный прогон
+  перезапущен уже в составе 047 — 6693 passed.
+- **Техдолг:** `support.login` снимает остаточные тестовые блокировки и
+  повторяет шаг пароля один раз; тесты комментариев дополнены CSRF, границей
+  2000/2001 и 404/403 (`test_feedback_comments.py` — 11 passed).
+- **Ветка/HEAD:** `main` = `db8ae98e` (после коммита приёмки и правки
+  приёмки/задач — текущий HEAD); неотслеживаемые артефакты
+  `crm-work/slice045/`, `crm-work/slice046/`, `crm-work/slice047/` не
+  коммитить вслепую. Прежние предупреждения SDD: `specs/029-polls/acceptance.md`
+  ссылается на отсутствующие PLAN-029/TASKS-029, `SPEC-029` отсутствует
+  в git (CAP-57 остаётся без спеки).
+
 **Дата: 2026-12-24. ПК подключён к GitHub, создана ВМ со стендом, следующий шаг — приёмка 041.**
 
 - **GitHub:** репозиторий на этом ПК связан с `git@github.com:Ludiamen/CRM.git`,

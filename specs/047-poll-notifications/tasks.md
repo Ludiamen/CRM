@@ -51,5 +51,5 @@ id: TASKS-047
 - [x] T-47006 [arch] Полный серверный прогон в исправленном окружении и
   проверка NFR-915; артефакты — `crm-work/slice047/full.*`,
   `crm-work/slice047/perf.*` — (FR-1326, NFR-915).
-- [ ] T-47007 [code] Отчёт приёмки — `specs/047-poll-notifications/acceptance.md`;
+- [x] T-47007 [code] Отчёт приёмки — `specs/047-poll-notifications/acceptance.md`;
   независимое ревью — `docs/reviews/ACCEPT-047.md` — (все FR/NFR).

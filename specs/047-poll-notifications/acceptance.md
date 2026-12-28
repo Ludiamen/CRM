@@ -53,8 +53,8 @@ id: ACCEPT-047
 - **Целевые тесты:** `test_poll_notifications.py` — **7 passed** (включая
   добавленный после ревью этапа 1 тест дедупликации «автор обращения =
   модератор ≠ создатель опроса»); целевой прогон этапа 1 и регрессии —
-  **139 passed** до уточнения двух ожиданий тестов, затем **30 passed**
-  (`test_poll_notifications.py`, `test_notify_catalog_2.py`); независимый
+  **139 passed** до уточнения двух ожиданий тестов, затем **30 passed** на 6 тестах до добавления теста дедупликации
+  (`test_poll_notifications.py`, `test_notify_catalog_2.py`; с ним — 31); независимый
   ревьюер Qwen прогнал самостоятельно целевые файлы, шесть файлов точных чисел
   и регрессию опросов — **164 passed** на HEAD `4f4a749c`.
 - **Полный серверный прогон (T-47006):** `crm-work/slice047/full.log` — **6693 passed, 5 deselected,
@@ -82,7 +82,7 @@ id: ACCEPT-047
   — **«Годен», блокеров нет** (`docs/reviews/CODE-047-stage1.md`); замечание
   об усилении теста пересечения групп закрыто тестом
   `test_item_author_who_is_moderator_but_not_poll_author_gets_one_notification`.
-- **Ревью приёмки:** ожидает независимого ревью `docs/reviews/ACCEPT-047.md`.
+- **Ревью приёмки:** независимый ревьюер `alibaba-token-plan/qwen3.8-flash` — **«Годна», блокеров нет** (`docs/reviews/ACCEPT-047.md`).
 
 ## Остаточные замечания (не блокеры)
 
