@@ -14,6 +14,9 @@
 Сам обмен с SMTP — в `tasks.py`.
 """
 from datetime import date, datetime, timedelta
+from email.utils import formataddr, parseaddr
+
+from django.conf import settings
 
 from apps.core import extensions
 
@@ -100,16 +103,28 @@ def renderer_for(template: str):
     return None
 
 
+def portal_sender() -> str:
+    """Отправитель писем портала (`Имя <адрес>`): имя из `SMTP_FROM_NAME` или `SMTP_FROM`, иначе название портала."""
+    from apps.core.services import portal_settings
+
+    name, address = parseaddr(settings.DEFAULT_FROM_EMAIL or "")
+    name = settings.SMTP_FROM_NAME or name or portal_settings.get().name
+    return formataddr((name, address)) if address else (settings.DEFAULT_FROM_EMAIL or "")
+
+
 def send_rendered(template: str, to: str, *, subject: str, cc: list[str], reply_to: str, message_id: str,
                   references: str, auto_submitted: str, related_ref: str, attachments: list[str],
-                  context: dict) -> MailMessage:
-    """Ставит в очередь письмо приложения (заявки): тело соберёт рендерер своего префикса в момент отправки."""
+                  context: dict, from_email: str = "") -> MailMessage:
+    """Ставит в очередь письмо приложения (заявки): тело соберёт рендерер своего префикса в момент отправки.
+
+    `from_email` — отправитель вида `Имя <адрес>`; пусто — отправитель портала (`portal_sender()`).
+    """
     if renderer_for(template) is None:
         raise ValueError(f"нет рендерера для шаблона письма: {template}")
     message = MailMessage.objects.create(
         to=to, template=template, subject=subject, status=MailStatus.QUEUED, cc=", ".join(cc),
-        reply_to=reply_to, message_id=message_id, references=references, auto_submitted=auto_submitted,
-        related_ref=related_ref, attachments=[str(item) for item in attachments])
+        reply_to=reply_to, from_email=from_email, message_id=message_id, references=references,
+        auto_submitted=auto_submitted, related_ref=related_ref, attachments=[str(item) for item in attachments])
     enqueue(message.pk, {"context": public_context(context)})
     return message
 

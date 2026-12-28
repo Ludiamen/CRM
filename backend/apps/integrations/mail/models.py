@@ -30,6 +30,8 @@ class MailMessage(models.Model):
     related_user = models.ForeignKey("core.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     cc = models.TextField(blank=True)
     reply_to = models.CharField(max_length=254, blank=True)
+    # Отправитель письма (`Имя <адрес>`) на момент постановки; пусто — отправитель портала на момент отправки
+    from_email = models.CharField(max_length=254, blank=True, default="")
     message_id = models.CharField(max_length=255, blank=True, db_index=True)
     references = models.TextField(blank=True)
     auto_submitted = models.CharField(max_length=16, blank=True, choices=AutoSubmitted.choices)

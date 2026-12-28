@@ -260,6 +260,8 @@ EMAIL_PORT = env.int("SMTP_PORT")
 EMAIL_HOST_USER = env("SMTP_USER", default="")
 EMAIL_HOST_PASSWORD = env("SMTP_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = env("SMTP_FROM")
+# Подпись отправителя писем портала и уведомлений; пусто — имя портала из настроек
+SMTP_FROM_NAME = env("SMTP_FROM_NAME", default="")
 _защита_smtp = env("SMTP_SECURITY", default="none")
 if _защита_smtp not in ("starttls", "ssl", "none"):
     raise ImproperlyConfigured("SMTP_SECURITY: допустимо starttls, ssl или none")
@@ -285,6 +287,8 @@ IMAP_PASSWORD = env("IMAP_PASSWORD", default="")
 IMAP_FOLDER = env("IMAP_FOLDER", default="INBOX")
 IMAP_TIMEOUT = env.int("IMAP_TIMEOUT", default=30)
 SERVICEDESK_MAILBOX = env("SERVICEDESK_MAILBOX", default="")
+# Отправитель писем по заявкам (`Имя <адрес>` или адрес); пусто — отправитель портала (`SMTP_FROM` / `SMTP_FROM_NAME`)
+SERVICEDESK_FROM = env("SERVICEDESK_FROM", default="")
 
 # --- Уведомления, боты и Web Push (PLAN-004, «Запуск» → «Переменные окружения») ---
 # Здесь только чтение переменных; пусто — канал выключен.
