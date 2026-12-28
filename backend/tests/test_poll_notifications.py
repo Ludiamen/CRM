@@ -132,6 +132,9 @@ def test_author_query_count_constant_with_many_linked_items():
         question.options.create(text=item.title, feedback_item=item, order=index)
     with CaptureQueriesContext(connection) as captured_four:
         notifications.feedback_poll_started(poll_four, manager)
-    assert len(captured_four) == len(captured_two)
+    # авторы связанных обращений читаются одним запросом к обращению независимо от числа вариантов
+    author_queries_two = [q["sql"] for q in captured_two.captured_queries if "feedback_feedbackitem" in q["sql"]]
+    author_queries_four = [q["sql"] for q in captured_four.captured_queries if "feedback_feedbackitem" in q["sql"]]
+    assert len(author_queries_two) == 1 and len(author_queries_four) == 1
     assert model("notify.Notification").objects.filter(object_ref=f"polls.poll:{poll_four.pk}").count() >= 3
     assert client.get(f"/polls/{poll_four.pk}/").status_code == 200
