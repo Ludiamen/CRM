@@ -12,7 +12,7 @@ id: TASKS-047
 
 ## Этап 1 — вид, служба и отправка уведомлений
 
-- [ ] T-47001 [code] RED: вид `polls.feedback_started` (order 84, модуль
+- [x] T-47001 [code] RED: вид `polls.feedback_started` (order 84, модуль
   «Опросы», портальный, без текста/ПДн); уведомление авторам связанных обращений
   и держателям `feedback.manage`, кроме автора опроса, без дублей; ручной опрос
   без обращений и ошибка создания без уведомлений; текст/url/object_ref без
@@ -27,7 +27,7 @@ id: TASKS-047
   `backend/tests/test_zabbix_deploy.py`,
   `backend/tests/test_messenger_notify_2.py`,
   `backend/tests/test_feedback_comments.py` — (FR-1322…1326, NFR-914…915).
-- [ ] T-47002 [code] Реализация: `polls/notify_kinds.py`, регистрация в
+- [x] T-47002 [code] Реализация: `polls/notify_kinds.py`, регистрация в
   `PollsConfig.ready()`, служба `polls/services/notifications.py`
   (`feedback_poll_started`), вызов из `polls/services/create.py` после
   транзакции; миграций нет —
@@ -35,7 +35,7 @@ id: TASKS-047
   `backend/apps/polls/services/notifications.py`,
   `backend/apps/polls/services/create.py`,
   `backend/apps/polls/apps.py` — (FR-1322…1326, NFR-914…915).
-- [ ] T-47003 [review] Независимое ревью этапа 1 (вид, получатели, приватность,
+- [x] T-47003 [review] Независимое ревью этапа 1 (вид, получатели, приватность,
   совместимость) — `docs/reviews/CODE-047-stage1.md` — (FR-1322…1326).
 
 ## Этап 2 — приёмка

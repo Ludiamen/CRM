@@ -69,6 +69,19 @@ def test_poll_from_items_notifies_authors_and_moderators_once():
             assert secret not in note.text + note.url + note.object_ref
 
 
+def test_item_author_who_is_moderator_but_not_poll_author_gets_one_notification():
+    author_moderator = support.make_with_permissions("feedback.manage")
+    other_author = support.make_employee()
+    actor = support.make_with_permissions("feedback.manage")
+    items = [_item(author_moderator, "Идея модератора"), _item(other_author, "Идея сотрудника")]
+    response = _create_from_items(support.logged_in(actor), items)
+    assert response.status_code == 302
+    notifications = model("notify.Notification").objects.filter(kind="polls.feedback_started")
+    assert notifications.filter(user_id=author_moderator.pk).count() == 1
+    assert notifications.filter(user_id=other_author.pk).count() == 1
+    assert notifications.filter(user_id=actor.pk).count() == 0
+
+
 def test_poll_author_who_is_also_moderator_and_item_author_is_not_notified_twice():
     author = support.make_with_permissions("feedback.manage")
     other = support.make_employee()
