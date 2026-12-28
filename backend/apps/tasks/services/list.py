@@ -128,8 +128,7 @@ def category_counts(viewer, *, preset="mine", filters=None) -> dict:
     query = _filtered(viewer, preset, filters, ignore_category=True)
     by_id = {row["category_id"]: row["total"]
              for row in query.values("category_id").annotate(total=Count("id", distinct=True))}
-    all_count = query.count()
-    result = {"all": all_count, "none": by_id.get(None, 0)}
+    result = {"all": sum(by_id.values()), "none": by_id.get(None, 0)}
     for category in categories.ordered_categories():
         result[category.key or str(category.pk)] = by_id.get(category.pk, 0)
     return result

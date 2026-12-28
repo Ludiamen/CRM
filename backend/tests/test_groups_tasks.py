@@ -161,7 +161,8 @@ def test_group_task_query_count_constant():
     with CaptureQueriesContext(connection) as captured:
         rows = task_list.rows(owner, filters={"group": group.pk})["rows"]
     assert len(rows) == 20
-    assert len(captured) <= 8
+    # 8 исходных запросов списка + 2 постоянных запроса счётчиков категорий (распределение и справочник)
+    assert len(captured) <= 10
 
 
 def test_archived_comment_edit_delete_and_checklist_mark():

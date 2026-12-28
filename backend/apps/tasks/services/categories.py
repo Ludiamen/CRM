@@ -14,15 +14,18 @@ FIXED_KEYS = tuple(TaskCategory.Key.values)
 
 
 def fixed_categories() -> list[TaskCategory]:
-    """Фиксированные категории в установленном порядке ключей."""
+    """Фиксированные категории в установленном порядке ключей (один запрос)."""
     rows = {category.key: category for category in TaskCategory.objects.filter(key__in=FIXED_KEYS)}
     return [rows[key] for key in FIXED_KEYS if key in rows]
 
 
 def ordered_categories() -> list[TaskCategory]:
-    """Фиксированные категории первыми в своём порядке, затем пользовательские по порядку."""
-    custom = list(TaskCategory.objects.filter(Q(key__isnull=True) | Q(key="")).order_by("position", "pk"))
-    return fixed_categories() + custom
+    """Фиксированные категории первыми в своём порядке, затем пользовательские по порядку (один запрос)."""
+    rows = list(TaskCategory.objects.order_by("position", "pk"))
+    fixed = sorted((row for row in rows if row.key in FIXED_KEYS),
+                   key=lambda row: FIXED_KEYS.index(row.key))
+    custom = [row for row in rows if not row.key]
+    return fixed + custom
 
 
 def all() -> list[TaskCategory]:
