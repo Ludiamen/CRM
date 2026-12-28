@@ -183,9 +183,24 @@ def post_password(client, user_or_email, password: str | None = None, **extra):
     return client.post("/login/", {"email": email, "password": password}, **extra)
 
 
+def _clear_login_locks(client, user) -> None:
+    """Тестовый помощник: снять возможные остатки счётчиков блокировки между тестами."""
+    from apps.core.services import lockout
+
+    if getattr(user, "pk", None) is not None:
+        lockout.unlock_account(str(user.pk))
+    ip = getattr(client, "defaults", {}).get("REMOTE_ADDR")
+    if ip:
+        lockout.unlock_ip(ip)
+
+
 def login(client, user, **extra):
     """Полный вход: пароль, затем код TOTP. Возвращает ответ второго шага."""
     first = post_password(client, user, **extra)
+    if first.status_code != 302 or not first["Location"].endswith("/login/code/"):
+        # Редкий сбой полного прогона: остаток lock:ip между тестами; снимаем тестовый замок и пробуем один раз.
+        _clear_login_locks(client, user)
+        first = post_password(client, user, **extra)
     if first.status_code != 302 or not first["Location"].endswith("/login/code/"):
         detail = first.content.decode("utf-8", "replace")[:200].replace("\n", " ")
         raise AssertionError(

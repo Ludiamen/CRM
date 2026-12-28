@@ -288,3 +288,39 @@ def test_card_query_count_constant_with_many_comments_and_template_clean():
     for marker in (".feedback-comments", ".feedback-comment", ".feedback-comment-deleted",
                    ".feedback-comment-edit", ".feedback-comment-form"):
         assert marker in css, marker
+
+
+def test_comment_boundary_2000_accepted_and_2001_refused():
+    author = _employee()
+    client = support.logged_in(author)
+    item = _item(client)
+    body = "к" * 2000
+    ok = _add(client, item, body)
+    assert ok.status_code == 302
+    comment = model("feedback.FeedbackComment").objects.get()
+    assert len(comment.text) == 2000 and comment.text == body
+    bad = _add(client, item, "к" * 2001)
+    assert bad.status_code == 200 and 'data-comment-error="text"' in bad.content.decode()
+    assert model("feedback.FeedbackComment").objects.count() == 1
+
+
+def test_comment_routes_csrf_and_missing_objects():
+    author = _employee()
+    client = support.logged_in(author)
+    item = _item(client)
+    _add(client, item, "Комментарий")
+    comment = model("feedback.FeedbackComment").objects.get()
+    # без CSRF-токена POST отклоняется
+    csrf_client = support.logged_in(_employee())
+    csrf_client.enforce_csrf_checks = True
+    refused = csrf_client.post(f"/feedback/{item.pk}/comments/", {"text": "Без токена"})
+    assert refused.status_code == 403
+    assert model("feedback.FeedbackComment").objects.count() == 1
+    # несуществующие обращение и комментарий — 404
+    assert client.post("/feedback/999999/comments/", {"text": "Нет"}).status_code == 404
+    assert client.post("/feedback/comments/999999/edit/", {"text": "Нет"}).status_code == 404
+    assert client.post("/feedback/comments/999999/delete/", {}).status_code == 404
+    # комментарий из другого обращения по адресу чужого item — 404/403
+    other = _item(client, title="Другое обращение", text="Текст")
+    assert client.post(f"/feedback/comments/{comment.pk}/edit/", {"text": "Чужое обращение"}).status_code == 403
+    assert client.get(f"/feedback/{other.pk}/").status_code == 200
