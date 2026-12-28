@@ -82,7 +82,7 @@ def test_unchanged_exact_numbers_points_notifications_file_purposes():
     from apps.notify.services import kinds as notify_kinds
 
     assert len(extensions.POINTS) == 35
-    assert len(notify_kinds.catalog()) == 70
+    assert len(notify_kinds.catalog()) == 71
     assert len(tuple(StoredFile.Purpose.values)) == 12
 
 

@@ -247,7 +247,7 @@ def test_catalog_has_feedback_comment_kind():
     assert (comment.title, comment.module, comment.order) == (
         "Новый комментарий к обращению", "Обратная связь", 83)
     assert tuple(comment.default_channels) == ("portal",) and comment.channels is None
-    assert len(catalog) == 70
+    assert len(catalog) == 71
 
 
 def test_card_query_count_constant_with_many_comments_and_template_clean():

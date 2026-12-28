@@ -4,6 +4,7 @@ from django.db import transaction
 from apps.core.services import audit
 from apps.core.widgets import moscow_today, parse_date
 from apps.polls.models import Poll, PollOption, PollQuestion
+from apps.polls.services import notifications
 
 MAX_QUESTIONS = 10
 MIN_OPTIONS = 2
@@ -88,4 +89,5 @@ def create_poll(author, *, title, anonymity: str, ends_at=None, questions=()) ->
             ])
         audit.record("poll.created", actor=author, object_type="polls.poll", object_id=poll.pk,
                      after={"title": poll.title, "anonymity": anonymity, "questions": len(prepared)})
+    notifications.feedback_poll_started(poll, author)
     return poll
