@@ -312,7 +312,7 @@ def test_comment_routes_csrf_and_missing_objects():
     comment = model("feedback.FeedbackComment").objects.get()
     # без CSRF-токена POST отклоняется
     csrf_client = support.logged_in(_employee())
-    csrf_client.enforce_csrf_checks = True
+    csrf_client.handler.enforce_csrf_checks = True
     refused = csrf_client.post(f"/feedback/{item.pk}/comments/", {"text": "Без токена"})
     assert refused.status_code == 403
     assert model("feedback.FeedbackComment").objects.count() == 1
