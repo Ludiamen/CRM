@@ -249,6 +249,7 @@ def test_login_email_code_flow_and_history(django_capture_on_commit_callbacks):
     assert done.status_code == 302 and done["Location"].endswith("/me/security/backup-codes/")
     assert model("core.EmailFactorDevice").objects.filter(user=user, confirmed=True).exists()
     assert not model("core.EncryptedTOTPDevice").objects.filter(user=user).exists()
+    assert client.get("/me/security/backup-codes/").status_code == 200
     assert client.post("/me/security/backup-codes/", {"confirm": "1"}).status_code == 302
     assert client.get("/me/").status_code == 200
     assert email_otp.has_confirmed(user)
@@ -310,6 +311,7 @@ def test_activation_wizard_email_factor_path():
     raw = code_value(user)
     done = client.post("/activate/email/", {"action": "confirm", "code": raw})
     assert done.status_code == 302 and done["Location"].endswith("/activate/codes/")
+    assert client.get("/activate/codes/").status_code == 200
     assert client.post("/activate/codes/", {"confirm": "1"}).status_code == 302
     user.refresh_from_db()
     assert user.state == "active" and user.activated_at is not None
@@ -387,7 +389,7 @@ def test_reset_email_change_and_password_change_clear_email_factor():
     email_factor(other)
     issue_code(other, ip="198.51.100.77")
     new_email = factories.new_email("changed")
-    accounts.update_profile(other, actor=admin, email=new_email)
+    accounts.update_profile(other, actor=admin, email=new_email, full_name=other.full_name, position="Инженер")
     other.refresh_from_db()
     assert other.email == new_email and not email_otp.has_confirmed(other)
     assert not model("core.EmailOTPCode").objects.filter(user=other).exists()
