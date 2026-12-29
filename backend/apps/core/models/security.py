@@ -72,6 +72,30 @@ class EncryptedTOTPDevice(Device):
         return True
 
 
+class EmailFactorDevice(Device):
+    """Подтверждённый второй фактор «код на почту»: секрета устройства нет, код одноразовый."""
+
+    class Meta(Device.Meta):
+        default_permissions = ()
+
+
+class EmailOTPCode(models.Model):
+    """Одноразовый код входа на почту: HMAC для проверки и Fernet-копия для письма."""
+
+    user = models.ForeignKey("core.User", on_delete=models.CASCADE, related_name="email_otp_codes")
+    code_hash = models.CharField(max_length=64, db_index=True)
+    code_encrypted = models.TextField(blank=True)
+    session_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=now)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        indexes = [models.Index(fields=["user", "expires_at"], name="core_emailotp_user_exp")]
+
+
 class BackupCodeDevice(Device):
     """Набор резервных кодов; сами коды — строки BackupCode с HMAC."""
 

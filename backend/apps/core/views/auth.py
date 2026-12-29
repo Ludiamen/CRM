@@ -12,7 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core import extensions
 from apps.core.models import User, UserKind
-from apps.core.services import backup_codes, devices, links, login, passwords, sessions
+from apps.core.services import backup_codes, devices, email_otp, links, login, passwords, second_factor, sessions
 
 from .common import flash, render_page, safe_next, user_agent
 
@@ -31,6 +31,9 @@ LAST_CODE_REMINDER = ("Вы вошли по последнему резервн�
                       "без кодов при потере телефона войти не получится.")
 LOGIN_FAILED = "Не удалось войти: проверьте почту и пароль и попробуйте ещё раз."
 CODE_FAILED = "Код не подошёл. Проверьте код в приложении или введите резервный код и попробуйте ещё раз."
+CODE_FAILED_EMAIL = "Код не подошёл. Проверьте код из письма или введите резервный код и попробуйте ещё раз."
+CODE_ISSUE_FAILED = "Код сейчас не отправлен: подождите минуту или войдите по резервному коду."
+CODE_SENT = "Новый код отправлен на почту. Прежний код больше не действует."
 RESET_DEAD = ("Ссылка недействительна: срок её действия истёк (ссылка просрочена), она уже использована "
               "или заменена новой. Запросите восстановление пароля ещё раз.")
 RESET_FORGOT_SENT = ("Если запись с такой почтой есть и она активна, мы отправили на неё письмо со ссылкой "
@@ -98,19 +101,29 @@ def login_view(request):
         request.session[PENDING_USER] = step.user.pk
         request.session[PENDING_NEXT] = next_url
         request.session[PENDING_AT] = time.time()
+        request.session.save()
+        if step.factor == "email":
+            code = email_otp.issue(step.user, session_key=request.session.session_key, ip=request.client_ip)
+            if code is None:
+                flash(request, CODE_ISSUE_FAILED, error=True)
         return _redirect(CODE_URL)
     return render_page(request, "auth/login.html", context)
 
 
 @require_http_methods(["GET", "POST"])
 def login_code(request):
-    """Шаг 2: код приложения или резервный код."""
+    """Шаг 2: код приложения, код из письма или резервный код."""
     user = _pending_user(request)
     if user is None:
         return _redirect(LOGIN_URL)
-    context = {}
+    factor = second_factor.method(user)
+    if factor is None:
+        _forget_pending(request.session)
+        return _redirect(LOGIN_URL)
+    context = {"factor": factor, "email_hint": email_otp.mask_email(user.email) if factor == "email" else ""}
     if request.method == "POST":
         step = login.check_code(user, code=request.POST.get("code", ""), backup_code=request.POST.get("backup_code", ""),
+                                factor=factor, session_key=request.session.session_key,
                                 ip=request.client_ip, user_agent=user_agent(request))
         if step.ok:
             target = safe_next(request, request.session.get(PENDING_NEXT), "/")
@@ -124,9 +137,22 @@ def login_code(request):
             response = _redirect(target)
             set_device_cookie(response, done.device_key)
             return response
-        context["error"] = CODE_FAILED
+        context["error"] = CODE_FAILED_EMAIL if factor == "email" else CODE_FAILED
         context["use_backup"] = bool(request.POST.get("backup_code"))
     return render_page(request, "auth/login_code.html", context)
+
+
+@require_POST
+def login_code_resend(request):
+    """Повторная отправка кода на почту в пределах лимитов; прежний код гаснет при успешном выпуске."""
+    user = _pending_user(request)
+    if user is None:
+        return _redirect(LOGIN_URL)
+    if second_factor.method(user) != "email":
+        return _redirect(CODE_URL)
+    code = email_otp.issue(user, session_key=request.session.session_key or "", ip=request.client_ip)
+    flash(request, CODE_SENT if code is not None else CODE_ISSUE_FAILED, error=code is None)
+    return _redirect(CODE_URL)
 
 
 @require_POST

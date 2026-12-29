@@ -9,11 +9,11 @@ from django.http import Http404, HttpResponseRedirect
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core.models import UserState
-from apps.core.services import accounts, devices, links, login, passwords, security_settings, totp
+from apps.core.services import accounts, devices, links, login, passwords, second_factor, security_settings
 
 from .auth import set_device_cookie
 from .common import render_page, user_agent
-from .factor import codes_step, totp_step
+from .factor import codes_step, email_step, totp_step
 
 ACTIVATION_LINK = "activation_link_id"
 PROFILE_DONE = "activation_profile_done"
@@ -40,7 +40,7 @@ def _first_open(request, user) -> str:
         return "profile"
     if not session.get(PW_STEP_DONE):
         return "password"
-    if not totp.has_confirmed(user):
+    if not second_factor.has_second_factor(user):
         return "totp"
     return "codes"
 
@@ -71,16 +71,19 @@ def exchange(request):
 
 @require_http_methods(["GET", "POST"])
 def step(request, step: str):
-    if step not in STEPS:
+    if step not in STEPS and step != "email":
         raise Http404
     link = links.get_live(request.session.get(ACTIVATION_LINK))
     if link is None or link.user.state != UserState.INVITED:
         return _redirect("/activate/")
     user = link.user
     open_step = _first_open(request, user)
-    if STEPS.index(step) > STEPS.index(open_step):
+    if step == "email":
+        if open_step != "totp":
+            return _redirect(_step_url(open_step))
+    elif STEPS.index(step) > STEPS.index(open_step):
         return _redirect(_step_url(open_step))
-    handler = {"profile": _profile, "password": _password, "totp": _totp, "codes": _codes}[step]
+    handler = {"profile": _profile, "password": _password, "totp": _totp, "email": _email, "codes": _codes}[step]
     return handler(request, user, link)
 
 
@@ -128,7 +131,13 @@ def _password(request, user, link):
 
 def _totp(request, user, link):
     return totp_step(request, user, template="activation/totp.html", done_url=_step_url("codes"),
-                     context={"step": 3, "post_url": _step_url("totp")})
+                     context={"step": 3, "post_url": _step_url("totp"), "email_url": _step_url("email")})
+
+
+def _email(request, user, link):
+    return email_step(request, user, template="activation/email_code.html", done_url=_step_url("codes"),
+                      self_url=_step_url("email"),
+                      context={"step": 3, "post_url": _step_url("email"), "totp_url": _step_url("totp")})
 
 
 def _codes(request, user, link):

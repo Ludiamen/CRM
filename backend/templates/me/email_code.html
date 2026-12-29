@@ -1,0 +1,7 @@
+{% extends layout %}
+{% block title %}Второй фактор: код на почту{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Код на почту</h1>
+<p class="text-muted">Введите код из письма, чтобы подключить его как второй фактор.</p>
+{% include "_email_code_body.html" %}
+{% endblock %}

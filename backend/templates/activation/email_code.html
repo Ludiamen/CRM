@@ -1,0 +1,8 @@
+{% extends layout %}
+{% block title %}Активация: второй фактор{% endblock %}
+{% block content %}
+{% include "activation/_steps.html" %}
+<h1 class="h4 mb-3">Подключите код на почту</h1>
+<p class="text-muted">Вход в портал защищён вторым фактором: код придёт на вашу рабочую почту.</p>
+{% include "_email_code_body.html" %}
+{% endblock %}

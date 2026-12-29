@@ -17,7 +17,7 @@ from apps.core import events
 from apps.core.models import LoginAttempt, LoginResult, User, UserSession, UserState
 from apps.integrations.mail import services as mail
 
-from . import audit, backup_codes, crypto, devices, lockout, sessions, totp
+from . import audit, backup_codes, crypto, devices, email_otp, lockout, second_factor, sessions, totp
 
 _dummy_hash: str | None = None
 
@@ -30,14 +30,15 @@ REASON_IP_LOCKED = "ip_locked"
 class PasswordStep:
     ok: bool
     user: User | None = None
-    limited: bool = False       # у записи нет подтверждённого второго фактора
+    limited: bool = False       # у записи нет подтверждённого доступного второго фактора
+    factor: str = ""            # "totp" или "email"
     reason: str = ""
 
 
 @dataclass(frozen=True)
 class CodeStep:
     ok: bool
-    via: str = ""               # "totp" или "backup"
+    via: str = ""               # "totp", "email" или "backup"
     reason: str = ""
 
 
@@ -123,11 +124,13 @@ def check_password(email: str, password: str, *, ip: str, user_agent: str = "") 
             audit.record("login.failed", object_type="user", object_id=user.pk if user else "",
                          after={"result": LoginResult.BAD_PASSWORD}, ip=ip)
         return PasswordStep(False, reason=REASON_BAD)
-    return PasswordStep(True, user=user, limited=not totp.has_confirmed(user))
+    factor = second_factor.method(user) or ""
+    return PasswordStep(True, user=user, limited=not factor, factor=factor)
 
 
-def check_code(user, *, code: str = "", backup_code: str = "", ip: str, user_agent: str = "") -> CodeStep:
-    """Шаг 2: код приложения или резервный код. Неверный код — такая же неудача, как неверный пароль."""
+def check_code(user, *, code: str = "", backup_code: str = "", factor: str = "totp",
+               session_key: str | None = None, ip: str, user_agent: str = "") -> CodeStep:
+    """Шаг 2: код приложения, код из письма или резервный код. Неверный код — такая же неудача, как неверный пароль."""
     key = str(user.pk)
     if lockout.is_ip_locked(ip):
         _refuse(user, ip, user_agent, LoginResult.IP_LOCKED)
@@ -138,6 +141,8 @@ def check_code(user, *, code: str = "", backup_code: str = "", ip: str, user_age
 
     if backup_code:
         ok, via = backup_codes.verify(user, backup_code), "backup"
+    elif factor == "email":
+        ok, via = email_otp.verify(user, code, session_key=session_key or ""), "email"
     else:
         ok, via = totp.verify(user, code), "totp"
     if ok:
@@ -154,14 +159,19 @@ def complete(request, user, *, ip: str, user_agent: str = "", device_key: str | 
              via: str = "totp", limited: bool = False) -> Completed:
     """Открывает сессию: устройство, история, журнал, письмо о новом устройстве, обнуление счётчика.
 
-    `via`: `totp`, `backup` (резервный код) или `activation` (последний шаг мастера активации).
+    `via`: `totp`, `email` (код из письма), `backup` (резервный код) или `activation` (последний шаг мастера активации).
     Ограниченная сессия (`limited=True`, нет второго фактора) устройство не запоминает: оно ещё
     не подтверждено вторым фактором; запоминание — в `finish_limited`.
     """
     with transaction.atomic():
         known_before = devices.has_history(user)
         touched = None if limited else devices.touch(user, device_key, user_agent)
-        result = LoginResult.BACKUP_CODE if via == "backup" else LoginResult.SUCCESS
+        if via == "backup":
+            result = LoginResult.BACKUP_CODE
+        elif via == "email":
+            result = LoginResult.EMAIL_CODE
+        else:
+            result = LoginResult.SUCCESS
         _attempt(user, ip, user_agent, result, device=touched.device if touched else None)
         lockout.register_success(str(user.pk))
         sessions.start(request, user, device=touched.device if touched else None, ip=ip, limited=limited)

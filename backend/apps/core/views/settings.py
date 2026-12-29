@@ -23,6 +23,7 @@ SECURITY_GROUPS = (
     ("Блокировка записи", ("account_lock_limit", "account_lock_minutes")),
     ("Блокировка адреса", ("ip_lock_limit", "ip_lock_min_accounts", "ip_lock_window_minutes", "ip_lock_minutes")),
     ("История входов", ("login_history_days",)),
+    ("Второй фактор", ("email_otp_enabled",)),
 )
 
 
@@ -55,9 +56,14 @@ def _security_fields(values: dict, errors: dict) -> list:
     for title, names in SECURITY_GROUPS:
         fields = []
         for field in names:
-            bound = security_settings.BOUNDS[field]
             raw = values.get(field)
-            fields.append({"name": field, "title": bound.title, "unit": bound.unit, "low": bound.low,
+            if field in security_settings.BOOL_FIELDS:
+                fields.append({"name": field, "kind": "bool",
+                               "title": "Разрешить сотрудникам код на почту как второй фактор",
+                               "value": bool(raw), "error": errors.get(field, "")})
+                continue
+            bound = security_settings.BOUNDS[field]
+            fields.append({"name": field, "kind": "number", "title": bound.title, "unit": bound.unit, "low": bound.low,
                            "high": bound.high, "optional": bound.optional,
                            "value": "" if raw is None else raw, "error": errors.get(field, "")})
         rows.append({"title": title, "fields": fields})
@@ -71,6 +77,7 @@ def security(request):
     values = security_settings.as_dict(security_settings.get())
     if request.method == "POST":
         values = {name: request.POST.get(name, "") for name in security_settings.FIELDS}
+        values.update({name: request.POST.get(name, "") == "1" for name in security_settings.BOOL_FIELDS})
         try:
             security_settings.update(values, actor=request.user, ip=request.client_ip)
         except security_settings.SettingsError as error:

@@ -25,6 +25,7 @@ class LoginResult(models.TextChoices):
     LOCKED = "locked", "блокировка записи"
     IP_LOCKED = "ip_locked", "блокировка адреса"
     BACKUP_CODE = "backup_code", "вход по резервному коду"
+    EMAIL_CODE = "email_code", "вход по коду из письма"
 
 
 class LoginAttempt(models.Model):

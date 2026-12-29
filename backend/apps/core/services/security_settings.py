@@ -1,4 +1,4 @@
-"""Политика и пороги безопасности (T-201, FR-027, FR-036, NFR-005).
+"""Политика и пороги безопасности (T-201, FR-027, FR-036, NFR-005, SPEC-049).
 
 Значения читаются из базы при каждом обращении, без кэша. Администратор может
 только ужесточать утверждённые значения (границы — CONTRACT.md, «Решения Opus»);
@@ -18,6 +18,7 @@ FIELDS = (
     "account_lock_limit", "account_lock_minutes", "ip_lock_limit", "ip_lock_min_accounts",
     "ip_lock_window_minutes", "ip_lock_minutes", "login_history_days",
 )
+BOOL_FIELDS = ("email_otp_enabled",)
 
 
 @dataclass(frozen=True)
@@ -58,7 +59,9 @@ def get() -> SecuritySettings:
 
 
 def as_dict(row: SecuritySettings) -> dict:
-    return {name: getattr(row, name) for name in FIELDS}
+    data = {name: getattr(row, name) for name in FIELDS}
+    data.update({name: bool(getattr(row, name)) for name in BOOL_FIELDS})
+    return data
 
 
 def _parse(name: str, raw) -> int | None:
@@ -79,12 +82,28 @@ def _parse(name: str, raw) -> int | None:
     return value
 
 
+def _parse_bool(name: str, raw) -> bool:
+    if isinstance(raw, bool):
+        return raw
+    value = str(raw or "").strip().lower()
+    if value in ("1", "on", "true", "да", "yes"):
+        return True
+    if value in ("", "0", "off", "false", "нет", "no"):
+        return False
+    raise ValueError("Недопустимое значение переключателя.")
+
+
 def validate(data: dict) -> dict:
     """Проверяет форму целиком; при ошибках — SettingsError, ничего не меняя."""
     cleaned, errors = {}, {}
     for name in FIELDS:
         try:
             cleaned[name] = _parse(name, data.get(name))
+        except ValueError as e:
+            errors[name] = str(e)
+    for name in BOOL_FIELDS:
+        try:
+            cleaned[name] = _parse_bool(name, data.get(name))
         except ValueError as e:
             errors[name] = str(e)
     if errors:
