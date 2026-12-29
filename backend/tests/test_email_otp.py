@@ -403,3 +403,16 @@ def test_reset_email_change_and_password_change_clear_email_factor():
     assert done.status_code == 302
     code = model("core.EmailOTPCode").objects.filter(user=changer).order_by("-id").first()
     assert code is not None and code.revoked_at is not None and not code.code_encrypted
+
+
+def test_dismiss_clears_email_factor_and_active_codes():
+    """FR-1333: увольнение удаляет email-фактор и активные коды."""
+    from apps.core.services import accounts
+
+    admin = support.make_admin()
+    user = email_user()
+    email_factor(user)
+    issue_code(user, ip="198.51.100.80")
+    accounts.dismiss(user, actor=admin)
+    assert not model("core.EmailFactorDevice").objects.filter(user=user).exists()
+    assert not model("core.EmailOTPCode").objects.filter(user=user).exists()

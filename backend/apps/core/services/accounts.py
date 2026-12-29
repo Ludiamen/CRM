@@ -266,6 +266,7 @@ def dismiss(user: User, *, actor, ip=None) -> None:
         user.blocked_from, user.blocked_reason = "", ""
         user.save(update_fields=["state", "dismissed_at", "dismissed_by", "blocked_from", "blocked_reason"])
         links.revoke(user)
+        email_otp.delete_factor(user)
         sessions.close_all(user)
         user.roles.clear()
         audit.record("user.dismissed", actor=actor, object_type="user", object_id=user.pk,

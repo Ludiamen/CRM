@@ -18,8 +18,8 @@ pytestmark = pytest.mark.django_db
 PORTAL_NAME = "Портал для писем"
 
 
-def six_letters(capture, mailpit):
-    """Запускает по настоящему сценарию все шесть писем и доставляет их; возвращает {шаблон: (письмо Mailpit, данные)}."""
+def eight_letters(capture, mailpit):
+    """Запускает по настоящему сценарию все восемь писем и доставляет их; возвращает {шаблон: (письмо Mailpit, данные)}."""
     model("core.PortalSettings").objects.update(name=PORTAL_NAME)
     admin_user = support.make_admin()
     admin = support.logged_in(admin_user, ip="198.51.100.130")
@@ -53,14 +53,25 @@ def six_letters(capture, mailpit):
         client = support.logged_in(changer, ip="198.51.100.135")
         client.post("/me/security/password/", {"current_password": old, "password1": new, "password2": new})
         data["password_changed"] = (changer, (old, new))
+        from apps.core.services import email_otp, second_factor, totp
+
+        mailed = support.make_employee(totp=False)
+        mail_code = email_otp.issue(mailed, session_key="mail-test", ip="198.51.100.152")
+        data["login_code"] = (mailed, support.fernet().decrypt(mail_code.code_encrypted.encode()).decode())
+        switcher = support.make_employee(totp=False)
+        model("core.EmailFactorDevice").objects.create(user=switcher, name="email", confirmed=True)
+        totp.begin_enrollment(switcher)
+        second_factor.confirm_totp(switcher, factories.totp_code(support.pending_device_key(switcher)))
+        data["second_factor_changed"] = (switcher, None)
     deliver()
     return {template: (mailpit.wait_for(user.email), user, extra) for template, (user, extra) in data.items()}
 
 
-def test_six_letter_templates_in_russian_with_portal_name(mailpit, django_capture_on_commit_callbacks):
-    """FR-052, FR-054, NFR-010: шесть писем среза, все по-русски, с названием портала из настроек."""
-    letters = six_letters(django_capture_on_commit_callbacks, mailpit)
-    assert set(letters) == {"invitation", "password_reset", "account_locked", "new_device", "second_factor_reset", "password_changed"}
+def test_eight_letter_templates_in_russian_with_portal_name(mailpit, django_capture_on_commit_callbacks):
+    """FR-052, FR-054, NFR-010, FR-1333: восемь писем портала, все по-русски, с названием портала из настроек."""
+    letters = eight_letters(django_capture_on_commit_callbacks, mailpit)
+    assert set(letters) == {"invitation", "password_reset", "account_locked", "new_device", "second_factor_reset",
+                            "second_factor_changed", "login_code", "password_changed"}
     for template, (letter, user, _) in letters.items():
         text = letter["Text"]
         assert letter["Subject"].strip() and re.search("[а-яА-Я]{4,}", letter["Subject"] + text), template
@@ -145,7 +156,7 @@ def test_each_attempt_writes_mailattempt_visible_in_mail_log(settings, django_ca
 
 def test_mail_body_not_stored_in_database(mailpit, django_capture_on_commit_callbacks):
     """FR-054: тело письма в базе не хранится: у MailMessage и MailAttempt нет полей тела, значений-фрагментов письма нет в таблицах почты."""
-    letters = six_letters(django_capture_on_commit_callbacks, mailpit)
+    letters = eight_letters(django_capture_on_commit_callbacks, mailpit)
     for label in ("mail.MailMessage", "mail.MailAttempt"):
         names = {f.name for f in model(label)._meta.get_fields()}
         assert not names & {"body", "text", "html", "content", "message_body", "payload"}, f"{label}: {names}"
@@ -159,7 +170,7 @@ def test_mail_body_not_stored_in_database(mailpit, django_capture_on_commit_call
 
 def test_no_passwords_or_codes_in_any_letter(mailpit, django_capture_on_commit_callbacks):
     """FR-054: в письмах нет паролей, кодов второго фактора и резервных кодов."""
-    letters = six_letters(django_capture_on_commit_callbacks, mailpit)
+    letters = eight_letters(django_capture_on_commit_callbacks, mailpit)
     old, new = letters["password_changed"][2]
     user = letters["second_factor_reset"][1]
     forbidden = [old, new, user.test_password, factories.totp_code(user.test_totp_key), *letters["second_factor_reset"][2]]
@@ -174,7 +185,7 @@ def test_links_only_in_invitation_and_reset_letters(mailpit, django_capture_on_c
     """FR-054, секреты-в-url: ссылка активации — только в приглашении, ссылка восстановления — только в письме восстановления."""
     from django.conf import settings
 
-    letters = six_letters(django_capture_on_commit_callbacks, mailpit)
+    letters = eight_letters(django_capture_on_commit_callbacks, mailpit)
     invitation, reset = letters["invitation"], letters["password_reset"]
     assert f"{settings.PORTAL_URL}/activate/#{invitation[2]}" in invitation[0]["Text"]
     assert f"{settings.PORTAL_URL}/password/reset/#{reset[2]}" in reset[0]["Text"]

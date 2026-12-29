@@ -15,12 +15,13 @@ from tests.support_mail import deliver
 pytestmark = pytest.mark.django_db
 
 PORTAL_NAME = "Портал-проверка писем"
-TEMPLATES = {"invitation", "password_reset", "account_locked", "new_device", "second_factor_reset", "password_changed"}
+TEMPLATES = {"invitation", "password_reset", "account_locked", "new_device", "second_factor_reset",
+             "second_factor_changed", "login_code", "password_changed"}
 
 
 def make_all(capture, mailpit):
-    """Шесть писем через сервисы; возвращает {шаблон: (письмо Mailpit, пользователь, секреты)}."""
-    from apps.core.services import accounts, links
+    """Восемь писем через сервисы; возвращает {шаблон: (письмо Mailpit, пользователь, секреты)}."""
+    from apps.core.services import accounts, email_otp, links, second_factor, totp
     from apps.core.services.second_factor import issue_backup_codes
 
     model("core.PortalSettings").objects.update(name=PORTAL_NAME)
@@ -50,6 +51,14 @@ def make_all(capture, mailpit):
         client = support.logged_in(changer, ip="198.51.100.135")
         client.post("/me/security/password/", {"current_password": changer.test_password, "password1": new, "password2": new})
         made["password_changed"] = (changer, (changer.test_password, new))
+        mailed = support.make_employee(totp=False)
+        mail_code = email_otp.issue(mailed, session_key="pipeline", ip="198.51.100.152")
+        made["login_code"] = (mailed, support.fernet().decrypt(mail_code.code_encrypted.encode()).decode())
+        switcher = support.make_employee(totp=False)
+        model("core.EmailFactorDevice").objects.create(user=switcher, name="email", confirmed=True)
+        totp.begin_enrollment(switcher)
+        second_factor.confirm_totp(switcher, factories.totp_code(support.pending_device_key(switcher)))
+        made["second_factor_changed"] = (switcher, None)
     deliver()
     return {t: (mailpit.wait_for(user.email), user, extra) for t, (user, extra) in made.items()}
 
@@ -63,8 +72,8 @@ def header(mailpit, letter, name):
     return next((v[0] for k, v in headers.items() if k.lower() == name.lower()), "")
 
 
-def test_six_letters_russian_named_with_template_header(mailpit, django_capture_on_commit_callbacks):
-    """Шесть шаблонов: по-русски, название портала, заголовок X-Portal-Template, статус sent, без паролей и кодов."""
+def test_eight_letters_russian_named_with_template_header(mailpit, django_capture_on_commit_callbacks):
+    """Восемь шаблонов: по-русски, название портала, заголовок X-Portal-Template, статус sent, без паролей и чужих кодов."""
     letters = make_all(django_capture_on_commit_callbacks, mailpit)
     assert set(letters) == TEMPLATES
     forbidden = []
