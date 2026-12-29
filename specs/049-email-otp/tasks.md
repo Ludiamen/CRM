@@ -78,6 +78,6 @@ id: TASKS-049
 - [x] T-49011 [arch] Полный серверный прогон через `systemd-run --user` с
   `crm-work/slice049/full.*`, проверить `makemigrations --check`, ворота
   `sdd.py проверить` и `tools` — (NFR-919).
-- [ ] T-49012 [code] Отчёт приёмки `specs/049-email-otp/acceptance.md`,
+- [x] T-49012 [code] Отчёт приёмки `specs/049-email-otp/acceptance.md`,
   независимое ревью `docs/reviews/ACCEPT-049.md`, обновление HANDOFF —
   (все FR/NFR).

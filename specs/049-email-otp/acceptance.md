@@ -48,12 +48,12 @@ id: ACCEPT-049
 | FR-1331 | `test_email_otp.py` (HMAC/Fernet, отсутствие кода в `job.meta`/теме/БД, `CodeGone`, `rotate_field_keys`, очистка) |
 | FR-1332 | `test_email_otp.py` (переключатель, запрет четырёх прав, блокировка при получении права, гости) |
 | FR-1333 | `test_email_otp.py` (уведомление о смене, сброс, смена почты, увольнение, смена пароля) |
-| FR-1334 | `test_email_otp.py` (история и аудит), `test_shell.py`, `test_pages_stage3b.py` (интерфейс, 360 px — без отдельного браузерного прохода) |
+| FR-1334 | `test_email_otp.py` (история и аудит), `test_shell.py`, `test_pages_stage3b.py`; браузерный smoke на стенде — 10/10 (`crm-work/slice049/browser/results.json`), включая 360 px |
 | FR-1335 | `test_email_otp.py`, `test_totp.py`, `test_activation.py`, `test_login.py`, `test_mail.py`, `test_mail_pipeline.py` |
 | NFR-916 | `test_email_otp.py` (секреты, HMAC, `select_for_update`; гонка отдельным потоковым тестом не запускалась) |
 | NFR-917 | `test_capacity.py` (число запросов истории входов не растёт); отдельный замер 1 секунды не выполнялся |
 | NFR-918 | `test_email_otp.py` (письмо с кодом, отсутствие кода в журнале/теме, `CodeGone`) |
-| NFR-919 | целевые и регрессионные прогоны ниже; браузерный проход и живой стенд — впереди |
+| NFR-919 | целевые и регрессионные прогоны, полный прогон и браузерный smoke на стенде — ниже; остаток — только прогон письма через Mailpit (T-49009) |
 
 ## Проверки
 
