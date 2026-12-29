@@ -4,6 +4,7 @@
 ожидающему входу (хеш ключа сессии). В базе — HMAC и Fernet-копия для письма;
 работник почты берёт живой код из базы, в очередь и журналы код не попадает.
 """
+import hmac
 from datetime import timedelta
 
 from django.db import transaction
@@ -13,7 +14,7 @@ from django.utils import timezone
 from apps.core.models import EmailFactorDevice, EmailOTPCode, UserKind
 from apps.integrations.mail import services as mail
 
-from . import audit, crypto, lockout, permissions, security_settings, valkey
+from . import audit, crypto, permissions, security_settings, valkey
 
 CODE_DIGITS = 6
 CODE_TTL = timedelta(minutes=10)
@@ -69,6 +70,11 @@ def _allow_issue(user, ip: str) -> bool:
     return allowed
 
 
+def clear_cooldown(user) -> None:
+    """Сбрасывает 60-секундную паузу повторной отправки (после успешного входа/подтверждения)."""
+    valkey.conn().delete(f"emailotp:cooldown:{user.pk}")
+
+
 def issue(user, *, session_key: str, ip: str = "") -> EmailOTPCode | None:
     """Выпускает новый код (прежний гаснет) и ставит письмо в очередь; None при лимите/запрете."""
     if not session_key or not is_allowed(user):
@@ -119,12 +125,14 @@ def verify(user, code_value: str, *, session_key: str) -> bool:
         code = (EmailOTPCode.objects.select_for_update()
                 .filter(user=user, used_at__isnull=True, revoked_at__isnull=True, expires_at__gt=now)
                 .order_by("-id").first())
-        if code is None or code.code_hash != digest or code.session_hash != session_hash:
+        if (code is None or not hmac.compare_digest(code.code_hash, digest)
+                or not hmac.compare_digest(code.session_hash, session_hash)):
             return False
         code.used_at = now
         code.code_encrypted = ""
         code.save(update_fields=["used_at", "code_encrypted"])
         audit.record("email_otp.code_used", actor=user, object_type="user", object_id=user.pk)
+    clear_cooldown(user)
     return True
 
 
