@@ -53,18 +53,26 @@ def mask_email(email: str) -> str:
     return f"{local[:1]}***@{domain}" if local else f"***@{domain}"
 
 
+_INCR_EXPIRE = """
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+end
+return count
+"""
+
+
 def _allow_issue(user, ip: str) -> bool:
     """Лимиты выпуска в Valkey: 60 секунд на повтор, 5/час запись, 10/час IP."""
     conn = valkey.conn()
     if not conn.set(f"emailotp:cooldown:{user.pk}", "1", nx=True, ex=RESEND_COOLDOWN_SECONDS):
         return False
+    script = conn.register_script(_INCR_EXPIRE)
     allowed = True
     keys = ((f"emailotp:acct:{user.pk}", RESEND_PER_ACCOUNT_HOUR),
             (f"emailotp:ip:{ip or 'unknown'}", RESEND_PER_IP_HOUR))
     for key, limit in keys:
-        count = conn.incr(key)
-        if count == 1:
-            conn.expire(key, 3600)
+        count = int(script(keys=[key], args=[3600]))
         if count > limit:
             allowed = False
     return allowed

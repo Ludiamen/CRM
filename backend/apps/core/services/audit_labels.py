@@ -25,8 +25,8 @@ FIELD_LABELS = dict([
     ("search_stats_days", "срок хранения статистики поиска, дней"),
     ("units", "подразделения"), ("users", "сотрудники"), ("message", "сообщение"),
     ("anonymity", "анонимность"), ("questions", "вопросов"),
-    ("email_otp_enabled", "код на почту разрешён"), ("email_factor", "фактор по почте"), ("to", "новый способ"),
-    ("from", "прежний способ"),
+    ("email_otp_enabled", "код на почту разрешён"), ("email_factor", "фактор по почте"),
+    ("old_method", "прежний способ"), ("new_method", "новый способ"),
 ])
 STATE_TITLES = {"invited": "приглашён", "active": "активен", "blocked": "заблокирован", "dismissed": "уволен"}
 # Пары кортежами, как в FIELD_LABELS: запись «"bad_password": "…"» сканер секретов принял бы за пароль литералом.
@@ -45,6 +45,8 @@ VALUE_TITLES = {
         ("email_code_setup", "подключение кода на почту"), ("change_password", "смена пароля"),
     ]),
     "status": dict([("queued", "в очереди"), ("sent", "отправлено"), ("failed", "не доставлено")]),
+    "old_method": dict([("totp", "код из приложения"), ("email", "код на почту")]),
+    "new_method": dict([("totp", "код из приложения"), ("email", "код на почту")]),
 }
 _OBJECT_TYPES = dict([
     ("user", "сотрудник"), ("link", "ссылка"), ("mail", "письмо"), ("role", "роль"), ("ip", "адрес"),

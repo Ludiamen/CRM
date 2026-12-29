@@ -35,7 +35,7 @@ def confirm_totp(user, code: str, *, ip=None) -> bool:
         email_otp.delete_factor(user)
         with transaction.atomic():
             audit.record("second_factor.changed", actor=user, object_type="user", object_id=user.pk,
-                         after={"from": "email", "to": "totp"}, ip=ip)
+                         after={"old_method": "email", "new_method": "totp"}, ip=ip)
             mail.send("second_factor_changed", user.email,
                       {"full_name": user.full_name, "method": "приложение-генератор кодов"},
                       related_user=user)
@@ -59,14 +59,14 @@ def confirm_email(user, code: str, *, session_key: str, ip=None) -> bool:
                      after={"confirmed": True}, ip=ip)
         if had_totp:
             audit.record("second_factor.changed", actor=user, object_type="user", object_id=user.pk,
-                         after={"from": "totp", "to": "email"}, ip=ip)
+                         after={"old_method": "totp", "new_method": "email"}, ip=ip)
             mail.send("second_factor_changed", user.email,
                       {"full_name": user.full_name, "method": "код на почту"}, related_user=user)
     return True
 
 
-def verify_code(user, code: str, *, session_key: str | None = None) -> bool:
-    return email_otp.verify(user, code, session_key=session_key or "")
+def verify_code(user, code: str) -> bool:
+    return totp.verify(user, code)
 
 
 def verify_email_code(user, code: str, *, session_key: str) -> bool:

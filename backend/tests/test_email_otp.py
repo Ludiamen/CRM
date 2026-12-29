@@ -97,6 +97,18 @@ def test_resend_cooldown_revokes_previous_and_account_limit():
     assert issue_code(user, ip="198.51.100.11") is None, "шестой код за час запрещён"
 
 
+def test_successful_verify_clears_resend_cooldown():
+    """FR-1330: после успешного входа новый код можно запросить без ожидания 60 секунд."""
+    from apps.core.services import email_otp
+
+    user = email_user()
+    code = issue_code(user, session_key="s1", ip="198.51.100.19")
+    raw = support.fernet().decrypt(code.code_encrypted.encode()).decode()
+    assert email_otp.verify(user, raw, session_key="s1") is True
+    again = issue_code(user, session_key="s1", ip="198.51.100.19")
+    assert again is not None and again.pk != code.pk
+
+
 def test_ip_hour_limit():
     """FR-1330: не больше 10 выпусков в час с одного IP."""
     from apps.core.services import email_otp
@@ -354,6 +366,27 @@ def test_security_permission_gained_blocks_email_on_next_login():
     assert "недоступен" in page
     assert client.post("/me/security/email-code/", {"action": "send"}).status_code == 200
     assert not support.mails(to=user.email, template="login_code").exists()
+
+
+def test_wrong_code_at_email_enrollment_counts_failure_and_toggle_blocks_login():
+    """FR-1329, FR-1332: неверный код при подключении — неудача; выключенный переключатель уводит на TOTP."""
+    from apps.core.services import email_otp
+
+    user = email_user()
+    client = support.make_client(ip="198.51.100.81")
+    assert support.post_password(client, user)["Location"].endswith("/me/security/totp/")
+    assert client.post("/me/security/email-code/", {"action": "confirm", "code": "000000"}).status_code == 200
+    assert support.valkey_int(f"fail:acct:{user.pk}") == 1
+    assert not model("core.EmailFactorDevice").objects.filter(user=user).exists()
+
+    other = email_user()
+    email_factor(other)
+    support.set_security(email_otp_enabled=False)
+    fresh = support.make_client(ip="198.51.100.82")
+    done = support.post_password(fresh, other)
+    assert done.status_code == 302 and done["Location"].endswith("/me/security/totp/")
+    assert email_otp.has_confirmed(other)
+    support.set_security(email_otp_enabled=True)
 
 
 def test_settings_toggle_email_factor_and_audit():
