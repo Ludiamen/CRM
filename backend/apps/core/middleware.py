@@ -13,8 +13,8 @@ LOGIN_URL = "/login/"
 GUEST_LOGIN_URL = "/collab/login/"
 TOTP_URL = "/me/security/totp/"
 PASSWORD_URL = "/me/security/password/"
-# Ограниченная сессия (нет второго фактора) видит только эти страницы (FR-021, NFR-004)
-LIMITED_ALLOWED = (TOTP_URL, "/me/security/backup-codes/", "/logout/")
+# Ограниченная сессия (нет второго фактора) видит только эти страницы (FR-021, NFR-004, SPEC-049)
+LIMITED_ALLOWED = (TOTP_URL, "/me/security/email-code/", "/me/security/backup-codes/", "/logout/")
 # Истёкший срок пароля: только смена пароля и выход
 EXPIRED_ALLOWED = (PASSWORD_URL, "/logout/")
 PUBLIC_PREFIXES = ("/static/", "/media/", "/health/")

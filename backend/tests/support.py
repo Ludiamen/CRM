@@ -234,8 +234,10 @@ def post_security_settings(client, **changes):
     """Форма политики безопасности: прежние значения плюс изменения."""
     current = model("core.SecuritySettings").objects.get()
     data = {name: getattr(current, name) for name in SECURITY_FIELDS}
+    data["email_otp_enabled"] = "1" if current.email_otp_enabled else ""
     data.update(changes)
-    data = {k: ("" if v is None else v) for k, v in data.items()}
+    data = {k: ("1" if k == "email_otp_enabled" and v else ("" if v is None or (k == "email_otp_enabled" and not v) else v))
+            for k, v in data.items()}
     return client.post("/settings/security/", data)
 
 

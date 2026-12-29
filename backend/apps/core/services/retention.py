@@ -25,9 +25,11 @@ def purge_login_history() -> int:
 def purge_expired_links() -> int:
     """Стирает коды просроченных ссылок и удаляет давно просроченные; возвращает число затронутых."""
     now = timezone.now()
+    from . import email_otp
+
     erased = OneTimeLink.objects.filter(expires_at__lte=now).exclude(code_encrypted="").update(code_encrypted="")
     deleted = OneTimeLink.objects.filter(expires_at__lt=now - LINK_KEEP).delete()[0]
-    return erased + deleted
+    return erased + deleted + email_otp.purge_expired(now=now)
 
 
 def purge_expired_sessions() -> int:

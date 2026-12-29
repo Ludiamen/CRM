@@ -29,8 +29,8 @@ PRESETS = {
     "settings": "Настройки",
 }
 PRESET_PREFIXES = {
-    "access": ("login.", "logout", "account.", "ip.", "totp.", "backup_code", "invitation.", "password.", "link.",
-               "sessions.", "user."),
+    "access": ("login.", "logout", "account.", "ip.", "totp.", "email_otp.", "second_factor.", "backup_code",
+               "invitation.", "password.", "link.", "sessions.", "user."),
     "roles": ("role.",),
     "settings": ("security_settings.", "portal_settings."),
 }
@@ -46,6 +46,8 @@ _ACTION_TITLES = dict([
     ("user.unblocked", "Запись разблокирована"), ("user.activated", "Запись активирована"),
     ("invitation.sent", "Приглашение отправлено"), ("link.revealed", "Ссылка активации показана администратору"),
     ("totp.enrolled", "Второй фактор подключён"), ("totp.reset", "Второй фактор сброшен"),
+    ("email_otp.enrolled", "Второй фактор по почте подключён"), ("email_otp.code_issued", "Код на почту выпущен"),
+    ("email_otp.code_used", "Код из письма использован"), ("second_factor.changed", "Тип второго фактора изменён"),
     ("backup_code.used", "Использован резервный код"), ("backup_codes.issued", "Выпущены резервные коды"),
     ("sessions.closed", "Сессии закрыты после восстановления пароля"),
     ("sessions.logout_everywhere", "Выход со всех устройств"),

@@ -40,6 +40,10 @@ class LinkGone(Exception):
     """Ссылка для письма уже недействительна: отправлять нечего, повторять незачем."""
 
 
+class CodeGone(Exception):
+    """Одноразовый код входа уже недействителен: письмо не отправляется и не повторяется."""
+
+
 def _fresh_connection() -> None:
     """В долгом рабочем процессе соединение с базой могло протухнуть (в транзакции теста не трогаем)."""
     if not connection.in_atomic_block:
@@ -63,8 +67,8 @@ def _record_status(message: MailMessage, old: str, new: str) -> None:
 
 
 def build_context(message: MailMessage, public: dict) -> dict:
-    """Контекст письма: данные из задания плюс то, что берётся из базы (название портала, ссылка)."""
-    from apps.core.services import crypto, links, portal_settings
+    """Контекст письма: данные из задания плюс то, что берётся из базы (название портала, ссылка, код)."""
+    from apps.core.services import crypto, email_otp, links, portal_settings
 
     context = dict(public)
     for key in TIME_KEYS:
@@ -79,6 +83,12 @@ def build_context(message: MailMessage, public: dict) -> dict:
             raise LinkGone
         context["link"] = links.url_for(purpose, crypto.decrypt(link.code_encrypted).decode())
         context["expires_at"] = link.expires_at
+    if message.template == "login_code":
+        code = email_otp.current_live(message.related_user) if message.related_user_id else None
+        if code is None or not code.code_encrypted:
+            raise CodeGone
+        context["code"] = crypto.decrypt(code.code_encrypted).decode()
+        context["expires_at"] = code.expires_at
     return context
 
 
@@ -134,6 +144,10 @@ def deliver_message(message_id: int) -> None:
             ).send(fail_silently=False)
     except LinkGone:
         _finish(message, ok=False, error="Ссылка в письме уже недействительна: письмо не отправлено.",
+                final=MailStatus.FAILED)
+        return
+    except CodeGone:
+        _finish(message, ok=False, error="Код в письме уже недействителен: письмо не отправлено.",
                 final=MailStatus.FAILED)
         return
     except Exception as exc:  # noqa: BLE001 — любая ошибка обмена: записать попытку и дать RQ повторить

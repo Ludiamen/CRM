@@ -17,7 +17,7 @@ from apps.core import events
 from apps.core.models import BackupCodeDevice, EncryptedTOTPDevice, KnownDevice, Role, User, UserKind, UserState
 from apps.integrations.mail import services as mail
 
-from . import audit, backup_codes, links, lockout, permissions, roles, sessions, totp
+from . import audit, backup_codes, email_otp, links, lockout, permissions, roles, second_factor, sessions
 
 SORTABLE = {"full_name", "email", "position", "state", "created_at", "activated_at"}
 PROFILE_FIELDS = ("full_name", "position", "phone", "email", "contacts", "internal_phone", "workplace")
@@ -200,6 +200,8 @@ def update_profile(user: User, *, actor, ip=None, **fields) -> User:
         user.save()
         after_all = _card_snapshot(user)
         changed = [name for name in new if before_all[name] != after_all[name]]
+        if "email" in changed:
+            email_otp.delete_factor(user)
         if changed:
             audit.record("user.updated", actor=actor, object_type="user", object_id=user.pk,
                          before={n: before_all[n] for n in changed}, after={n: after_all[n] for n in changed}, ip=ip)
@@ -264,6 +266,7 @@ def dismiss(user: User, *, actor, ip=None) -> None:
         user.blocked_from, user.blocked_reason = "", ""
         user.save(update_fields=["state", "dismissed_at", "dismissed_by", "blocked_from", "blocked_reason"])
         links.revoke(user)
+        email_otp.delete_factor(user)
         sessions.close_all(user)
         user.roles.clear()
         audit.record("user.dismissed", actor=actor, object_type="user", object_id=user.pk,
@@ -283,6 +286,7 @@ def rehire(user: User, *, actor, ip=None) -> None:
         user.set_unusable_password()
         user.save(update_fields=["state", "dismissed_at", "dismissed_by", "password"])
         EncryptedTOTPDevice.objects.filter(user=user).delete()
+        email_otp.delete_factor(user)
         BackupCodeDevice.objects.filter(user=user).delete()  # коды удаляются каскадом
         KnownDevice.objects.filter(user=user).delete()
         user.roles.set([staff])
@@ -338,11 +342,14 @@ def reset_second_factor(user: User, *, actor, ip=None) -> None:
         raise AccountError("Свой второй фактор сбросить нельзя: это делает другой администратор.")
     with transaction.atomic():
         devices = EncryptedTOTPDevice.objects.filter(user=user).count()
+        email_factor = email_otp.has_confirmed(user)
         EncryptedTOTPDevice.objects.filter(user=user).delete()
+        email_otp.delete_factor(user)
         BackupCodeDevice.objects.filter(user=user).delete()  # коды удаляются каскадом
         sessions.close_all(user)
         audit.record("totp.reset", actor=actor, object_type="user", object_id=user.pk,
-                     before={"devices": devices}, after={"devices": 0}, ip=ip)
+                     before={"devices": devices, "email_factor": email_factor},
+                     after={"devices": 0, "email_factor": False}, ip=ip)
         mail.send("second_factor_reset", user.email, {"full_name": user.full_name}, related_user=user)
         events.publish("core.second_factor_reset", user_id=user.pk, actor_id=actor.pk if actor else None)
 
@@ -358,7 +365,7 @@ def complete_activation(user: User, link=None, *, ip=None) -> None:
     `link=None` — активацию завершают из ограниченной сессии (прервали мастер после пароля):
     действующая ссылка, если она есть, гасится.
     """
-    if not totp.has_confirmed(user) or backup_codes.device_of(user) is None:
+    if not second_factor.has_second_factor(user) or backup_codes.device_of(user) is None:
         raise AccountError("Подключите второй фактор и сохраните резервные коды.")
     if not user.has_usable_password():
         raise AccountError("Сначала задайте пароль.")

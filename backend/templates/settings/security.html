@@ -12,6 +12,13 @@
     <div class="card-body">
       <h2 class="h6">{{ group.title }}</h2>
       {% for field in group.fields %}
+      {% if field.kind == "bool" %}
+      <div class="form-check mb-3">
+        <input class="form-check-input{% if field.error %} is-invalid{% endif %}" id="id_{{ field.name }}" name="{{ field.name }}" type="checkbox" value="1"{% if field.value %} checked{% endif %}>
+        <label class="form-check-label" for="id_{{ field.name }}">{{ field.title }}</label>
+        {% if field.error %}<div class="invalid-feedback">{{ field.error }}</div>{% endif %}
+      </div>
+      {% else %}
       <div class="mb-3">
         <label class="form-label" for="id_{{ field.name }}">{{ field.title }}</label>
         <div class="input-group">
@@ -20,6 +27,7 @@
         </div>
         <div class="form-text">Допустимо от {{ field.low }} до {{ field.high }}{% if field.optional %}; пусто — без ограничения{% endif %}.</div>
       </div>
+      {% endif %}
       {% endfor %}
     </div>
   </section>

@@ -14,7 +14,7 @@ from apps.core import events
 from apps.core.models import PasswordHistory
 from apps.integrations.mail import services as mail
 
-from . import audit, security_settings, sessions
+from . import audit, email_otp, security_settings, sessions
 
 
 class PolicyError(Exception):
@@ -81,6 +81,7 @@ def change_password(user, current_password: str, new_password: str, *, request, 
     with transaction.atomic():
         validate(user, new_password)
         _store(user, new_password)
+        email_otp.revoke(user)
         sessions.close_all(user, except_key=request.session.session_key)
         sessions.keep_after_password_change(request, user)
         audit.record("password.changed", actor=user, object_type="user", object_id=user.pk,
@@ -99,6 +100,7 @@ def reset_password(user, new_password: str, *, link=None, ip=None) -> None:
     with transaction.atomic():
         validate(user, new_password)
         _store(user, new_password)
+        email_otp.revoke(user)
         if link is not None:
             links.consume(link)
         closed = sessions.close_all(user)

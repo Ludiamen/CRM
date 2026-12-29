@@ -21,6 +21,7 @@ class SecuritySettings(models.Model):
     ip_lock_window_minutes = models.PositiveIntegerField(default=15)
     ip_lock_minutes = models.PositiveIntegerField(default=15)
     login_history_days = models.PositiveIntegerField(default=365)
+    email_otp_enabled = models.BooleanField(default=True)
 
     class Meta:
         default_permissions = ()

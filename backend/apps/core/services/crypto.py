@@ -49,6 +49,19 @@ def new_backup_code() -> str:
     return "".join(secrets.choice(BACKUP_ALPHABET) for _ in range(BACKUP_CODE_LENGTH))
 
 
+def new_email_code() -> str:
+    """Шестизначный одноразовый код входа на почту (ведущие нули сохраняются)."""
+    return "".join(secrets.choice("0123456789") for _ in range(6))
+
+
+def email_code_hash(code: str) -> str:
+    """HMAC-SHA256 шестизначного кода; неверный формат — пустая строка."""
+    value = re.sub(r"\s+", "", str(code or ""))
+    if len(value) != 6 or not (value.isascii() and value.isdigit()):
+        return ""
+    return hmac.new(settings.BACKUP_CODE_PEPPER.encode(), value.encode(), hashlib.sha256).hexdigest()
+
+
 def normalize_backup_code(value: str) -> str:
     """Дефисы и пробелы отбрасываются, регистр не важен (решение Opus, CONTRACT.md)."""
     return re.sub(r"[\s\-]+", "", str(value or "")).upper()

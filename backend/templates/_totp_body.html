@@ -1,3 +1,9 @@
+{% if email_allowed %}
+<div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <span>Вместо приложения можно подключить второй фактор кодом на рабочую почту.</span>
+  <a class="btn btn-outline-primary btn-sm" href="{{ email_url }}">Выбрать код на почту</a>
+</div>
+{% endif %}
 <ol class="ps-3">
   <li>Установите на телефон приложение-генератор кодов (любое, что умеет TOTP).</li>
   <li>Отсканируйте QR-код или введите ключ вручную.</li>

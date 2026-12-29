@@ -13,20 +13,22 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.core import extensions
 from apps.core.models import UserSession
-from apps.core.services import accounts, backup_codes, devices, files, lockout, login, passwords, sessions, totp
+from apps.core.services import (accounts, backup_codes, devices, email_otp, files, lockout, login, passwords,
+                                second_factor, security_settings, sessions, totp)
 
 from apps.core.widgets import PortalDateInput, parse_date
 
 from .activation import profile_errors
 from .auth import set_device_cookie
 from .common import flash, is_fragment, render_page, user_agent
-from .factor import codes_step, totp_step
+from .factor import codes_step, email_step, totp_step
 
 SECURITY_URL = "/me/security/"
 HISTORY_PAGE_SIZE = 50
 RESULT_TITLES = dict([
     ("success", "Вход выполнен"),
     ("backup_code", "Вход по резервному коду"),
+    ("email_code", "Вход по коду из письма"),
     ("bad_password", "Неверный пароль"),
     ("bad_code", "Неверный код"),
     ("locked", "Отказ: запись заблокирована"),
@@ -66,8 +68,11 @@ def _redirect(url: str) -> HttpResponseRedirect:
 
 def _security_context(user) -> dict:
     """Данные блока «Безопасность» (общий для вкладки `/me/` и слайдера `/me/security/`)."""
-    return {"backup_remaining": backup_codes.remaining(user), "has_totp": totp.has_confirmed(user),
-            "password_changed_at": passwords.changed_at(user)}
+    method = second_factor.method(user)
+    email_allowed = email_otp.is_allowed(user, row=security_settings.get())
+    return {"backup_remaining": backup_codes.remaining(user), "has_totp": method == "totp",
+            "has_email": method == "email", "email_allowed": email_allowed,
+            "factor_method": method or "", "password_changed_at": passwords.changed_at(user)}
 
 
 def _birth_field(text: str) -> str:
@@ -184,9 +189,18 @@ def logout_everywhere(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def totp_page(request):
-    """Подключение второго фактора (сюда ведёт ограниченная сессия); новое устройство заменяет прежнее."""
+    """Подключение TOTP (сюда ведёт ограниченная сессия); новое устройство заменяет прежний фактор."""
     return totp_step(request, request.user, template="me/totp.html", done_url=_after_totp(request),
-                     context={"post_url": "/me/security/totp/"})
+                     context={"post_url": "/me/security/totp/", "email_url": "/me/security/email-code/"})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def email_code_page(request):
+    """Подключение второго фактора «код на почту» из «Безопасности» и ограниченной сессии."""
+    return email_step(request, request.user, template="me/email_code.html", done_url=_after_email(request),
+                      self_url="/me/security/email-code/",
+                      context={"post_url": "/me/security/email-code/", "totp_url": "/me/security/totp/"})
 
 
 def _after_totp(request) -> str:
@@ -194,6 +208,10 @@ def _after_totp(request) -> str:
     if sessions.is_limited(request) or backup_codes.device_of(request.user) is None:
         return "/me/security/backup-codes/"
     return SECURITY_URL
+
+
+def _after_email(request) -> str:
+    return _after_totp(request)
 
 
 @login_required
