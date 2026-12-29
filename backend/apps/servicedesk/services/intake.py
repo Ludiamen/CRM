@@ -83,7 +83,7 @@ def classify(message, sender):
 
     `message` — `ParsedMail` (признак автоматического письма он уже несёт); `sender` — адрес строчными, пустой — нет адреса.
     """
-    own = {sd_settings.mailbox_address().strip().lower(),
+    own = {sd_settings.mailbox_address().strip().lower(), sd_settings.sending_address(),
            parseaddr(dj_settings.DEFAULT_FROM_EMAIL or "")[1].strip().lower()} - {""}
     if sender and sender in own:
         return Outcome.REJECTED_SELF.value
@@ -128,7 +128,7 @@ def find_ticket(parsed):
 
 def corporate_cc(parsed, requester_email):
     """Пары (адрес, имя) из копии: домены из списка, без ящика, адреса отправки портала, заявителя и повторов."""
-    skip = {sd_settings.mailbox_address().strip().lower(),
+    skip = {sd_settings.mailbox_address().strip().lower(), sd_settings.sending_address(),
             parseaddr(dj_settings.DEFAULT_FROM_EMAIL or "")[1].strip().lower(),
             (requester_email or "").strip().lower()} - {""}
     pairs = {}

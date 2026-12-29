@@ -3,6 +3,7 @@
 Строка настроек одна (`pk=1`). Внутри модуля `django.conf.settings` импортируется как `dj_settings`.
 """
 import re
+from email.utils import parseaddr
 
 from django.conf import settings as dj_settings
 from django.db import transaction
@@ -81,6 +82,11 @@ def is_configured() -> bool:
 def mailbox_address() -> str:
     """Адрес ящика заявок — только для чтения."""
     return dj_settings.SERVICEDESK_MAILBOX
+
+
+def sending_address() -> str:
+    """Адрес отправителя писем по заявкам (`SERVICEDESK_FROM`), строчными; пусто — не задан."""
+    return parseaddr(dj_settings.SERVICEDESK_FROM or "")[1].strip().lower()
 
 
 def _int_in_range(field: str, value) -> int:

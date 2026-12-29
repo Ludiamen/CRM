@@ -4,7 +4,7 @@
 отправки из базы: в `MailMessage` и в задание очереди тело и адреса не попадают. В ленту и журнал модуль ничего
 не пишет: это дело вызывающей службы. Исполнителям писем о заявках нет (FR-259).
 """
-from email.utils import make_msgid, parseaddr
+from email.utils import formataddr, make_msgid, parseaddr
 
 from django.conf import settings
 from django.db import transaction
@@ -58,9 +58,19 @@ def subject_of(ticket) -> str:
     return f"[#{ticket.number}] {subject}" if subject else f"[#{ticket.number}]"
 
 
+def sender() -> str:
+    """Отправитель писем по заявкам: `SERVICEDESK_FROM` (`Имя <адрес>` или адрес); без него — отправитель портала."""
+    raw = settings.SERVICEDESK_FROM or ""
+    if raw:
+        name, address = parseaddr(raw)
+        return formataddr((name, address)) if address else raw
+    return mail_services.portal_sender()
+
+
 def new_message_id() -> str:
-    """Свой `Message-ID` с доменом ящика заявок (без ящика — домен адреса `SMTP_FROM`)."""
-    address = settings.SERVICEDESK_MAILBOX or parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
+    """Свой `Message-ID` с доменом ящика заявок (без ящика — домен отправителя заявок или `SMTP_FROM`)."""
+    address = (settings.SERVICEDESK_MAILBOX or parseaddr(settings.SERVICEDESK_FROM or "")[1]
+               or parseaddr(settings.DEFAULT_FROM_EMAIL)[1])
     domain = address.rpartition("@")[2] if "@" in address else None
     return make_msgid(domain=domain or None)
 
@@ -128,7 +138,7 @@ def send(ticket, template: str, *, entry=None, extra=None) -> None:
         to, cc = recipients(ticket, template)
         message = mail_services.send_rendered(
             template, to, subject=subject_of(ticket), cc=cc, reply_to=settings.SERVICEDESK_MAILBOX,
-            message_id=new_message_id(), references=" ".join(references_of(ticket)),
+            from_email=sender(), message_id=new_message_id(), references=" ".join(references_of(ticket)),
             auto_submitted=auto_submitted(ticket, template), related_ref=f"ticket:{ticket.pk}",
             attachments=attachment_ids(entry) if template == "ticket.reply" else [],
             context=_context(ticket, entry, after_hours, template, extra))

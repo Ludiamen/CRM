@@ -8,7 +8,6 @@
 import os
 import pathlib
 from datetime import datetime
-from email.utils import formataddr
 
 import django
 from django.apps import apps as _apps
@@ -87,9 +86,8 @@ def _app_email(message: MailMessage, rendered) -> EmailMessage:
     """Письмо приложения (заявки): заголовки из полей `MailMessage`; пустые значения не пишутся.
 
     `Message-ID` из `headers` Django не заменяет своим (`EmailMessage.message()` добавляет его только при отсутствии).
+    Отправитель — сохранённый в письме, иначе отправитель портала на момент отправки.
     """
-    from apps.core.services import portal_settings
-
     references = message.references.split()
     headers = {TEMPLATE_HEADER: message.template}
     if message.message_id:
@@ -101,7 +99,7 @@ def _app_email(message: MailMessage, rendered) -> EmailMessage:
         headers["Auto-Submitted"] = message.auto_submitted
     email = EmailMessage(
         subject=message.subject, body=rendered.body,
-        from_email=formataddr((portal_settings.get().name, settings.DEFAULT_FROM_EMAIL)), to=[message.to],
+        from_email=message.from_email or services.portal_sender(), to=[message.to],
         cc=[a.strip() for a in message.cc.split(",") if a.strip()],
         reply_to=[message.reply_to] if message.reply_to else None,
         headers=headers, connection=get_connection(SMTP_BACKEND))
@@ -131,7 +129,7 @@ def deliver_message(message_id: int) -> None:
             context = build_context(message, public)
             body = render_to_string(f"mail/{message.template}.txt", context)
             EmailMessage(
-                subject=message.subject, body=body, from_email=settings.DEFAULT_FROM_EMAIL, to=[message.to],
+                subject=message.subject, body=body, from_email=services.portal_sender(), to=[message.to],
                 headers={TEMPLATE_HEADER: message.template}, connection=get_connection(SMTP_BACKEND),
             ).send(fail_silently=False)
     except LinkGone:
