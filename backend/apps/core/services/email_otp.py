@@ -27,11 +27,11 @@ FORBIDDEN_PERMISSIONS = frozenset({
 PURGE_KEEP = timedelta(days=30)
 
 
-def is_allowed(user) -> bool:
+def is_allowed(user, *, row=None) -> bool:
     """Email-фактор доступен сотруднику при включённом переключателе и без прав безопасности."""
     if user is None or getattr(user, "kind", None) != UserKind.EMPLOYEE:
         return False
-    if not security_settings.get().email_otp_enabled:
+    if not (row or security_settings.get()).email_otp_enabled:
         return False
     return not permissions.has_any_permission(user, FORBIDDEN_PERMISSIONS)
 

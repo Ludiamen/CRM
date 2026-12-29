@@ -132,7 +132,7 @@ def test_activation_publishes_transition_id_once(monkeypatch, django_capture_on_
 
     _general_chat()
     user = support.make_employee(state="invited", full_name="Активируемый")
-    monkeypatch.setattr(accounts.totp, "has_confirmed", lambda _user: True)
+    monkeypatch.setattr(accounts.second_factor, "has_second_factor", lambda _user: True)
     monkeypatch.setattr(accounts.backup_codes, "device_of", lambda _user: object())
     captured = []
 

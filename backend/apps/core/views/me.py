@@ -14,7 +14,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from apps.core import extensions
 from apps.core.models import UserSession
 from apps.core.services import (accounts, backup_codes, devices, email_otp, files, lockout, login, passwords,
-                                second_factor, sessions, totp)
+                                second_factor, security_settings, sessions, totp)
 
 from apps.core.widgets import PortalDateInput, parse_date
 
@@ -68,10 +68,11 @@ def _redirect(url: str) -> HttpResponseRedirect:
 
 def _security_context(user) -> dict:
     """Данные блока «Безопасность» (общий для вкладки `/me/` и слайдера `/me/security/`)."""
-    return {"backup_remaining": backup_codes.remaining(user), "has_totp": totp.has_confirmed(user),
-            "has_email": email_otp.has_confirmed(user), "email_allowed": email_otp.is_allowed(user),
-            "factor_method": second_factor.method(user) or "",
-            "password_changed_at": passwords.changed_at(user)}
+    method = second_factor.method(user)
+    email_allowed = email_otp.is_allowed(user, row=security_settings.get())
+    return {"backup_remaining": backup_codes.remaining(user), "has_totp": method == "totp",
+            "has_email": method == "email", "email_allowed": email_allowed,
+            "factor_method": method or "", "password_changed_at": passwords.changed_at(user)}
 
 
 def _birth_field(text: str) -> str:
